@@ -1,0 +1,55 @@
+# Industry rotation and ETF put hedging
+
+Two independent Python studies explore how a forecast changes a trade. One compares monthly industry portfolios. The other tracks every cash flow from buying one ETF put to unwinding its stock hedge.
+
+**All example inputs are synthetic.** The examples exercise the decision rules and accounting. They make no historical performance claim. Both replays use only the Python 3.10+ standard library and work offline.
+
+## Run both examples
+
+From the repository root, run either script independently. Each writes CSV to standard output.
+
+```sh
+python rotation.py --csv examples/industries.csv --slots 10 --bps 5 > portfolios.csv
+python hedge.py --csv examples/put.csv --threshold 5 --bps 1 --fee 0.65 > ledger.csv
+python -m unittest -v
+```
+
+Omit `--csv` to use the same built-in examples. The Python functions also accept iterables of dictionaries.
+
+## 1. Industry rotation from model scores
+
+[rotation.py](rotation.py) takes [one row per industry and entry date](examples/industries.csv). The example compares ten equal-weight positions across 49 industries for three consecutive months. Each portfolio sorts by one score.
+
+| Rule | Sort from highest to lowest |
+| --- | --- |
+| rank | Predicted cross-sectional rank |
+| top | Probability of finishing in the top group |
+| top_minus_bottom | Top-group probability less bottom-group probability |
+
+Use ISO entry dates in increasing order with one cross-section per month. Supply `asset`, `rank_score`, `p_top` and `p_bottom` known before entry. The replay accepts saved predictions, including random forest outputs. The caller is responsible for training cutoffs and aligning scores with the entry date. Equal scores break ties alphabetically.
+
+`next_return` is a decimal holding-period return. Only after selection does it enter the return and drift calculations. Turnover sums absolute changes from the previous portfolio's drifted weights, including sales of industries leaving the selection. Initial deployment is 1. A complete switch is 2. A per-side charge of 5 basis points gives a cost multiplier of `1 - 0.0005 * turnover` before each period's gross return. The final portfolio remains invested.
+
+In the first synthetic month the top-minus-bottom rule earns 2.5% gross and 2.44875% net. Try `--slots 5` or `--bps 20` to see how concentration and fees change the outcome.
+
+## 2. Delta hedging with lagged Greeks
+
+[hedge.py](hedge.py) reads [six successive closes for a single put](examples/put.csv). The first row buys one 100-share contract at the ask. The sixth sells at the bid and closes all shares. Use consistent dollar prices per share and an ISO date for each row.
+
+* **lag** holds the rounded negative prior put delta times 100.
+* **gamma** updates prior delta with prior gamma times the change from the prior close to the price observed 30 minutes before the close, including that day's cash dividend. Leave `late` blank for a missing observation and the rule uses lagged delta.
+* **band** skips intermediate changes smaller than the share threshold. Opening and liquidation always trade.
+
+Positions are clipped to 0–100 shares. Shares trade at the close. Dividends accrue on the previous position. Funding is zero. The example charges 1 basis point on stock turnover and $0.65 each way for the option. Intermediate cash excludes open positions. Only the final row reports net P&L.
+
+| Synthetic policy | Initial shares | Final net P&L per contract |
+| --- | ---: | ---: |
+| Lagged delta | 50 | −$8.89 |
+| Gamma adjustment | 45 | $14.08 |
+| Five-share band | 45 | $1.12 |
+
+The caller supplies the contract, ordered sessions, contemporaneous Greeks and correctly timed quotes. The simulator cannot validate exchange calendars or quote timestamps from daily rows. One path cannot establish which policy has lower hedging risk.
+
+## Verification
+
+The tests perturb forward returns and fill prices, check turnover after portfolio drift, exercise missing prices and threshold boundaries, and independently reconcile terminal cash against stock gains, dividends, option proceeds and fees.

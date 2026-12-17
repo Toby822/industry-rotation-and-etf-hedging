@@ -1,0 +1,96 @@
+"""Replay one long ETF put over five sessions. Default prices and Greeks are synthetic."""
+import argparse
+import csv
+import math
+import sys
+from datetime import date
+
+
+def example():
+    # First five closes are decisions. Last close settles the position.
+    for i, (close, late, delta, gamma, div) in enumerate([
+        (100, 100.2, -.50, .04, 0), (101, 101.1, -.49, .04, 0),
+        (98, 98.1, -.45, .04, .3), (97, "", -.57, .05, 0),
+        (99, 98.7, -.61, .05, 0), (96, "", "", "", 0)
+    ]):
+        yield dict(date=f"2025-03-{[3,4,5,6,7,10][i]:02d}", close=close,
+                   prior_close=99 if i == 0 else [100,101,98,97,99][i-1],
+                   late=late, prior_delta=delta, prior_gamma=gamma, dividend=div,
+                   put_ask=3.2 if i == 0 else "", put_bid=5.1 if i == 5 else "")
+
+
+def price(raw, minimum=0):
+    x = float(raw)
+    if not math.isfinite(x) or x < minimum:
+        raise ValueError("Invalid price, Greek or cost")
+    return x
+
+
+def replay(rows, mode="gamma", threshold=5, bps=1, fee=.65):
+    rows = list(rows)
+    if len(rows) != 6 or mode not in {"lag", "gamma", "band"}:
+        raise ValueError("Provide six closes for one contract and a valid mode")
+    if not 0 <= threshold <= 100:
+        raise ValueError("Threshold must be between 0 and 100 shares")
+    bps, fee = price(bps), price(fee)
+    shares, cash, last = 0, 0.0, None
+    for i, r in enumerate(rows):
+        day = date.fromisoformat(r["date"])
+        if last and day <= last:
+            raise ValueError("Dates must strictly increase")
+        last = day
+        close, dividend = price(r["close"]), price(r["dividend"])
+        if not close:
+            raise ValueError("ETF close must be positive")
+        target, source = 0, "exit"
+        if i < 5:
+            prior, delta = price(r["prior_close"]), price(r["prior_delta"], -1)
+            if not prior or delta > 0 or (i and prior != float(rows[i-1]["close"])):
+                raise ValueError("Check prior close and put delta")
+            source = "lag" if mode == "lag" else "fallback"
+            if mode != "lag" and r["late"] != "":
+                late = price(r["late"])
+                if not late:
+                    raise ValueError("Intraday price must be positive or blank")
+                delta += price(r["prior_gamma"]) * (late + dividend - prior)
+                source = "gamma"
+            target = min(100, max(0, round(-100 * delta)))
+            if mode == "band" and i and abs(target - shares) < threshold:
+                target, source = shares, source + " held"
+        traded = target - shares
+        income = shares * dividend
+        option = -100 * price(r["put_ask"]) if i == 0 else (
+            100 * price(r["put_bid"]) if i == 5 else 0)
+        fees = abs(traded) * close * bps / 10000 + (fee if i in (0, 5) else 0)
+        cash += income + option - traded * close - fees
+        shares = target
+        yield dict(mode=mode, date=r["date"], source=source, position=shares,
+                   trade=traded, close=close, dividend_income=income, option_flow=option,
+                   costs=fees, cash=cash, net_pnl=cash if i == 5 else "")
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--csv")
+    p.add_argument("--threshold", type=int, default=5)
+    p.add_argument("--bps", type=float, default=1)
+    p.add_argument("--fee", type=float, default=.65)
+    args = p.parse_args()
+    try:
+        if args.csv:
+            with open(args.csv, newline="", encoding="utf-8-sig") as f:
+                rows = list(csv.DictReader(f))
+        else:
+            print("Synthetic one-contract path. Zero financing.", file=sys.stderr)
+            rows = list(example())
+        out = [line for mode in ("lag", "gamma", "band")
+               for line in replay(rows, mode, args.threshold, args.bps, args.fee)]
+    except (ValueError, OSError, KeyError, TypeError) as exc:
+        p.error(str(exc))
+    writer = csv.DictWriter(sys.stdout, fieldnames=list(out[0]))
+    writer.writeheader()
+    writer.writerows(out)
+
+
+if __name__ == "__main__":
+    main()
