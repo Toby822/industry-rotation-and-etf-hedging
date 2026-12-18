@@ -163,6 +163,28 @@ def fee_table(paths, bps):
             + "</details>")
 
 
+def overlap_rows(paths):
+    """Count shared positions, excluding the full-universe benchmark."""
+    for rank, top, spread in zip(paths["Rank"], paths["Top probability"],
+                                 paths["Top − bottom"], strict=True):
+        if not rank["entry"] == top["entry"] == spread["entry"]:
+            raise ValueError("Cannot compare selections from different dates")
+        a, b, c = (set(r["holdings"]) for r in (rank, top, spread))
+        yield [rank["entry"], len(a | b | c), len(a & b), len(a & c), len(b & c),
+               len(a & b & c), sorted(a & b & c) or "—"]
+
+
+def overlap_panel(paths):
+    return ("<details><summary>Which industries do the rules share?</summary>"
+            "<p>Counts compare holdings on the same entry date. Spread means top minus bottom. "
+            "Distinct counts each selected industry once across all three rules. "
+            "The all-industry benchmark is excluded.</p>"
+            + table("Selection overlap", ["Entry", "Distinct", "Rank ∩ top", "Rank ∩ spread",
+                                          "Top ∩ spread", "All three", "Shared industries"],
+                    overlap_rows(paths))
+            + "</details>")
+
+
 def rotation_panel(rows, slots, bps):
     names = {"rank": "Rank", "top": "Top probability", "top_minus_bottom": "Top − bottom"}
     names["equal_weight"] = "All industries"
@@ -194,6 +216,7 @@ def rotation_panel(rows, slots, bps):
             + table("Portfolio comparison", ["Rule", "Turnover", "Gross", "Net", "vs all (pp)", "Drag (bps)", "Max drawdown"], summary)
             + download("portfolios", "portfolio comparison", export)
             + wealth_chart(curves)
+            + overlap_panel(paths)
             + fee_table(paths, bps)
             + "".join(details))
 

@@ -106,3 +106,18 @@ class ReportTests(unittest.TestCase):
         self.assertEqual(len(chosen), 1)
         self.assertEqual(chosen[0]["net"], files["hedges"][-1]["net_pnl"])
         self.assertEqual(float(chosen[0]["net"]), list(hedge.replay(hedge.example(), "band", 7, 2, .75))[-1]["net_pnl"])
+
+    def test_selection_overlap_ignores_benchmark_and_holding_order(self):
+        paths = {name: [dict(entry="2025-01-01", holdings=list(assets))]
+                 for name, assets in [("Rank", "ABC"), ("Top probability", "CBD"),
+                                      ("Top − bottom", "EBF"), ("All industries", "ABCDEFG")]}
+        self.assertEqual(list(report.overlap_rows(paths)),
+                         [["2025-01-01", 6, 2, 1, 1, 1, ["B"]]])
+        paths["Rank"][0]["entry"] = "2025-02-01"
+        with self.assertRaisesRegex(ValueError, "different dates"):
+            list(report.overlap_rows(paths))
+
+    def test_no_overlap_shows_zero(self):
+        paths = {name: [dict(entry="2025-01-01", holdings=[name])]
+                 for name in ["Rank", "Top probability", "Top − bottom"]}
+        self.assertEqual(next(report.overlap_rows(paths))[1:], [3, 0, 0, 0, 0, "—"])

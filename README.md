@@ -10,6 +10,8 @@ Run `python report.py` and open `report.html` in a browser. The charts compare c
 
 The growth chart starts at 100 before the first trade and compounds net returns in entry order. The holdings tables show end-of-period wealth and the percentage below the running peak, including the starting 100. Maximum drawdown uses only these period ends and can miss intramonth losses.
 
+Expand **Which industries do the rules share?** for monthly pairwise overlaps and the names held by all three strategies. For example, three identical ten-position portfolios give ten distinct assets and ten shared positions. This measures selection agreement only.
+
 Expand **Trading cost sensitivity** to compare each selection rule against the benchmark at 0, 5, 10, 25 and 50 bps per side plus the selected rate. Both sides of the comparison pay that rate. The replay charges costs before applying each holding return. Costs scale the whole portfolio, so the same drifted weights and turnover apply across scenarios.
 
 To also change the ETF stock fee, generate a second report.
