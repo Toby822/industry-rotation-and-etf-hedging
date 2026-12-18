@@ -82,25 +82,64 @@ def portfolio_totals(path):
     return gross, net, fsum(r["turnover"] for r in path)
 
 
+def wealth_path(path):
+    """Value and drawdown after each holding period, starting from 100."""
+    wealth = peak = 100.0
+    for r in path:
+        wealth *= 1 + r["net"]
+        peak = max(peak, wealth)
+        yield wealth, wealth / peak - 1
+
+
+def wealth_chart(paths):
+    series = {name: [100.0] + [w for w, _ in points] for name, points in paths.items()}
+    low = min(map(min, series.values()))
+    high = max(map(max, series.values()))
+    spread = high - low or 1
+
+    def y(value):
+        return 145 - (value - low) * 130 / spread
+
+    base = y(100)
+    lines = [f'<path d="M 0 {base:.3f} h 640" stroke="#8a9daf"/>']
+    keys = []
+    for (name, values), colour, dash in zip(series.items(),
+            ("#007366", "#a13918", "#544abe"), ("none", "9 4", "3 4")):
+        points = " ".join(f"{640*i/(len(values)-1):.3f},{y(v):.3f}" for i,v in enumerate(values))
+        lines.append(f'<polyline points="{points}" fill="none" stroke="{colour}" '
+                     f'stroke-dasharray="{dash}" stroke-width="3"/>')
+        keys.append(f'<span style="color:{colour}"><svg width="34" height="14" aria-hidden="true">'
+                    f'<path d="M0 9h30" stroke="{colour}" stroke-width="3" stroke-dasharray="{dash}"/>'
+                    f'</svg>{escape(name)} {values[-1]:.2f}</span>')
+    return (f'<figure><figcaption>Growth of 100 after costs</figcaption>'
+            f'<p>Range {low:.2f} to {high:.2f} · horizontal line at 100 · equal steps per period</p>'
+            f'<svg viewBox="0 0 640 160" width="100%" role="img" aria-label="Net wealth by period. '
+            f'Exact values appear in the holdings tables.">{"".join(lines)}</svg>'
+            f'<div style="display:flex;flex-wrap:wrap;gap:1rem">{"".join(keys)}</div></figure>')
+
+
 def rotation_panel(rows, slots, bps):
     names = {"rank": "Rank", "top": "Top probability", "top_minus_bottom": "Top − bottom"}
     paths = {name: [] for name in names.values()}
     for r in rotation.rotation(rows, slots, bps):
         paths[names[r["rule"]]].append(r)
     summary, values, details = [], {}, []
+    curves = {name: list(wealth_path(path)) for name, path in paths.items()}
     for name, path in paths.items():
         gross, net, turnover = portfolio_totals(path)
         values[name] = net
         summary.append([name, f"{turnover:.3f}×", f"{gross:.3%}", f"{net:.3%}",
-                        f"{(gross-net)*10000:.2f}"])
-        ledger = table(name + " holdings", ["Entry", "Turnover", "Gross", "Net", "Holdings"],
+                        f"{(gross-net)*10000:.2f}", f"{min(d for _, d in curves[name]):.2%}"])
+        ledger = table(name + " holdings", ["Entry", "Turnover", "Gross", "Net", "Wealth", "Drawdown", "Holdings"],
                        ([r["entry"], f'{r["turnover"]:.3f}×', f'{r["gross"]:.3%}',
-                         f'{r["net"]:.3%}', r["holdings"]] for r in path))
+                         f'{r["net"]:.3%}', f"{wealth:.2f}", f"{dd:.2%}", r["holdings"]]
+                        for r, (wealth, dd) in zip(path, curves[name])))
         details.append(f"<details><summary>{name} · monthly holdings</summary>{ledger}</details>")
     return (f"<p>{len(paths['Rank'])} periods · {slots} positions · {bps:g} bps per side. "
             "Drag is the gap between compounded gross and net returns. Turnover includes entry.</p>"
             + bars("Cumulative net return", values, "+.2%")
-            + table("Portfolio comparison", ["Rule", "Turnover", "Gross", "Net", "Drag (bps)"], summary)
+            + table("Portfolio comparison", ["Rule", "Turnover", "Gross", "Net", "Drag (bps)", "Max drawdown"], summary)
+            + wealth_chart(curves)
             + "".join(details))
 
 

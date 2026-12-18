@@ -44,3 +44,14 @@ class ReportTests(unittest.TestCase):
         ]:
             _, rows = report.source(Path(__file__).parent / "examples" / name, example)
             self.assertEqual(panel(rows, *params), panel(list(example()), *params))
+
+    def test_drawdown_includes_initial_capital_and_resets_at_new_peak(self):
+        curve = list(report.wealth_path([{"net": r} for r in (-.2, .5, -.25, 0)]))
+        for (value, dd), (expected, loss) in zip(curve, [(80, -.2), (120, 0), (90, -.25), (90, -.25)]):
+            self.assertAlmostEqual(value, expected)
+            self.assertAlmostEqual(dd, loss)
+
+    def test_flat_wealth_chart(self):
+        chart = report.wealth_chart({"A": [(100, 0)]})
+        self.assertIn("0.000,145.000 640.000,145.000", chart)
+        self.assertIn("A 100.00", chart)

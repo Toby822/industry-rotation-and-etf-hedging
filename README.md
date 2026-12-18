@@ -6,7 +6,9 @@ Two independent Python studies explore how a forecast changes a trade. One compa
 
 ## Compare the strategies offline
 
-Run `python report.py` and open `report.html` in a browser. The two charts compare cumulative net returns and terminal hedge P&L on separate scales. Expand a rule to audit holdings, trades or cash. No server or extra packages are needed.
+Run `python report.py` and open `report.html` in a browser. The charts compare cumulative net returns and terminal hedge P&L on separate scales. Expand a rule to audit holdings, trades or cash. No server or extra packages are needed.
+
+The growth chart starts at 100 before the first trade and compounds net returns in entry order. The holdings tables show end-of-period wealth and the percentage below the running peak, including the starting 100. Maximum drawdown uses only these period ends and can miss intramonth losses.
 
 To compare higher costs against the default report, keep both files open side by side.
 
