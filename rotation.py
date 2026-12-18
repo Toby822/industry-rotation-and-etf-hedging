@@ -6,6 +6,8 @@ import sys
 from datetime import date
 from itertools import groupby
 
+from replay_csv import read_rows
+
 
 def example():
     """Three synthetic monthly cross-sections with precomputed model scores."""
@@ -76,8 +78,7 @@ def main():
     args = parser.parse_args()
     try:
         if args.csv:
-            with open(args.csv, encoding="utf-8-sig", newline="") as f:
-                rows = list(csv.DictReader(f))
+            rows = read_rows(args.csv, next(example()))
         else:
             rows = example()
             print("Synthetic scores and returns. No model fitting.", file=sys.stderr)

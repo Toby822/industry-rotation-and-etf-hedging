@@ -5,6 +5,8 @@ import math
 import sys
 from datetime import date
 
+from replay_csv import read_rows
+
 
 def example():
     # First five closes are decisions. Last close settles the position.
@@ -78,8 +80,7 @@ def main():
     args = p.parse_args()
     try:
         if args.csv:
-            with open(args.csv, newline="", encoding="utf-8-sig") as f:
-                rows = list(csv.DictReader(f))
+            rows = read_rows(args.csv, next(example()))
         else:
             print("Synthetic one-contract path. Zero financing.", file=sys.stderr)
             rows = list(example())

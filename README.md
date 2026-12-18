@@ -28,6 +28,8 @@ python hedge.py --csv examples/put.csv --threshold 5 --bps 1 --fee 0.65 > ledger
 python -m unittest -v
 ```
 
+Keep `replay_csv.py` alongside the scripts. Use the example headers once each, in any order. Extra named columns are allowed. Keep placeholders for blank fields so each record has the same width as the header.
+
 Omit `--csv` to use the same built-in examples. The Python functions also accept iterables of dictionaries.
 
 ## 1. Industry rotation from model scores

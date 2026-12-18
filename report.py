@@ -1,12 +1,12 @@
 """Build a standalone offline comparison of the two replays."""
 import argparse
-import csv
 from html import escape
 from math import fsum, prod
 from pathlib import Path
 
 import hedge
 import rotation
+from replay_csv import read_rows
 
 
 STYLE = """
@@ -201,8 +201,7 @@ def hedge_panel(rows, threshold, bps, fee):
 def source(path, example):
     if path is None:
         return "Synthetic example", list(example())
-    with path.open(newline="", encoding="utf-8-sig") as f:
-        return "CSV · " + escape(path.name), list(csv.DictReader(f))
+    return "CSV · " + escape(path.name), read_rows(path, next(example()))
 
 
 def render(args):
