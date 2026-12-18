@@ -42,6 +42,8 @@ Omit `--csv` to use the same built-in examples. The Python functions also accept
 | top | Probability of finishing in the top group |
 | top_minus_bottom | Top-group probability less bottom-group probability |
 
+The report compares each rule with a monthly equal-weight benchmark across all supplied industries. Add `--benchmark` to `python rotation.py` to include its holdings and returns in the CSV. It pays the same per-side costs, including for additions and removals. The net gap is the difference in cumulative returns in percentage points. Supply a point-in-time universe to avoid survivorship bias.
+
 Use ISO entry dates in increasing order with one cross-section per month. Supply `asset`, `rank_score`, `p_top` and `p_bottom` known before entry. The replay accepts saved predictions, including random forest outputs. The caller is responsible for training cutoffs and aligning scores with the entry date. Equal scores break ties alphabetically.
 
 `next_return` is a decimal holding-period return. Only after selection does it enter the return and drift calculations. Turnover sums absolute changes from the previous portfolio's drifted weights, including sales of industries leaving the selection. Initial deployment is 1. A complete switch is 2. A per-side charge of 5 basis points gives a cost multiplier of `1 - 0.0005 * turnover` before each period's gross return. The final portfolio remains invested.

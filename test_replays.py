@@ -62,3 +62,26 @@ class HedgeTests(unittest.TestCase):
         for bad in (rows[:-1], rows[::-1], [dict(rows[0], prior_delta=.2)] + rows[1:]):
             with self.assertRaises(ValueError):
                 list(hedge.replay(bad))
+
+
+class BenchmarkTests(unittest.TestCase):
+    def test_changing_universe_and_drift(self):
+        rows = [dict(entry=date, asset=a, rank_score=1, p_top=.3, p_bottom=.2,
+                     next_return=r)
+                for date, assets in [("2025-01-01", [("A", 1), ("B", 0)]),
+                                     ("2025-02-01", [("B", 0), ("C", 0), ("D", 0)])]
+                for a, r in assets]
+        results = list(rotation.rotation(rows, 1, 5, benchmark=True))
+        first, second = [r for r in results if r["rule"] == "equal_weight"]
+        self.assertEqual(first["gross"], .5)
+        self.assertEqual(second["holdings"], ["B", "C", "D"])
+        self.assertAlmostEqual(second["turnover"], 4/3)
+        self.assertAlmostEqual(second["net"], -4/3 * .0005)
+        self.assertEqual([r for r in results if r["rule"] != "equal_weight"],
+                         list(rotation.rotation(rows, 1, 5)))
+
+    def test_full_selection_tracks_benchmark(self):
+        results = list(rotation.rotation(rotation.example(), 49, benchmark=True))
+        for r in results:
+            ref = next(b for b in results if b["entry"] == r["entry"] and b["rule"] == "equal_weight")
+            self.assertAlmostEqual(r["net"], ref["net"])

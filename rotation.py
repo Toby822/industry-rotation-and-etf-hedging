@@ -33,7 +33,7 @@ def select(signals, slots):
         yield rule, sorted(signals, key=lambda a: (-score(signals[a]), a))[:slots]
 
 
-def rotation(rows, slots=10, cost_bps=5):
+def rotation(rows, slots=10, cost_bps=5, *, benchmark=False):
     if not math.isfinite(cost_bps) or not 0 <= cost_bps < 5000:
         raise ValueError("Per-side cost must be in [0, 5000) bps")
     previous, last = {}, None
@@ -55,15 +55,19 @@ def rotation(rows, slots=10, cost_bps=5):
             realised[asset] = float(row["next_return"])
             if not math.isfinite(realised[asset]) or realised[asset] < -1:
                 raise ValueError("Invalid decimal holding return")
-        for rule, picks in select(signals, slots):
-            target = {a: 1 / slots for a in picks}
+        selections = list(select(signals, slots))
+        if benchmark:
+            selections.append(("equal_weight", sorted(signals)))
+        for rule, picks in selections:
+            count = len(picks)
+            target = {a: 1 / count for a in picks}
             prior = previous.get(rule, {})
             turnover = math.fsum(abs(target.get(a, 0) - prior.get(a, 0))
                                  for a in target.keys() | prior.keys())
-            gross = math.fsum(realised[a] / slots for a in picks)
+            gross = math.fsum(realised[a] / count for a in picks)
             if gross <= -1:
                 raise ValueError("Portfolio wiped out, no capital for next rebalance")
-            previous[rule] = {a: (1 + realised[a]) / slots / (1 + gross) for a in picks}
+            previous[rule] = {a: (1 + realised[a]) / count / (1 + gross) for a in picks}
             yield dict(entry=entry, rule=rule, holdings=picks, turnover=turnover,
                        gross=gross, net=(1 - turnover * cost_bps / 10000) * (1 + gross) - 1)
     if last is None:
@@ -75,6 +79,8 @@ def main():
     parser.add_argument("--csv", help="Monthly scores and decimal forward returns")
     parser.add_argument("--slots", type=int, default=10)
     parser.add_argument("--bps", type=float, default=5)
+    parser.add_argument("--benchmark", action="store_true",
+                        help="Include a monthly equal-weight portfolio of all supplied assets")
     args = parser.parse_args()
     try:
         if args.csv:
@@ -82,7 +88,7 @@ def main():
         else:
             rows = example()
             print("Synthetic scores and returns. No model fitting.", file=sys.stderr)
-        results = list(rotation(rows, args.slots, args.bps))
+        results = list(rotation(rows, args.slots, args.bps, benchmark=args.benchmark))
     except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
         parser.error(str(exc))
     writer = csv.DictWriter(sys.stdout, fieldnames=list(results[0]))
