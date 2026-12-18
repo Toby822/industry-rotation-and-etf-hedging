@@ -118,6 +118,32 @@ def wealth_chart(paths):
             f'<div style="display:flex;flex-wrap:wrap;gap:1rem">{"".join(keys)}</div></figure>')
 
 
+def fee_scenarios(paths, bps):
+    """Reprice the same trades. Fees scale wealth but do not change relative weights."""
+    for cost in sorted({0, 5, 10, 25, 50, bps}):
+        returns = {
+            name: prod((1 + r["gross"]) * (1 - cost * r["turnover"] / 10000)
+                       for r in path) - 1
+            for name, path in paths.items()
+        }
+        yield cost, returns
+
+
+def fee_table(paths, bps):
+    strategies = [name for name in paths if name != "All industries"]
+    rows = []
+    for cost, returns in fee_scenarios(paths, bps):
+        base = returns["All industries"]
+        label = f"{cost:g}" + (" (selected)" if cost == bps else "")
+        rows.append([label, f"{base:.3%}",
+                     *[f"{100*(returns[name]-base):+.3f}" for name in strategies]])
+    return ("<details><summary>Trading cost sensitivity</summary>"
+            "<p>The benchmark column shows net return. Strategy columns show the net gap "
+            "against that benchmark in percentage points at each fee. Holdings stay fixed.</p>"
+            + table("Fee scenarios", ["Bps per side", "All industries", *strategies], rows)
+            + "</details>")
+
+
 def rotation_panel(rows, slots, bps):
     names = {"rank": "Rank", "top": "Top probability", "top_minus_bottom": "Top − bottom"}
     names["equal_weight"] = "All industries"
@@ -144,6 +170,7 @@ def rotation_panel(rows, slots, bps):
             + bars("Cumulative net return", values, "+.2%")
             + table("Portfolio comparison", ["Rule", "Turnover", "Gross", "Net", "vs all (pp)", "Drag (bps)", "Max drawdown"], summary)
             + wealth_chart(curves)
+            + fee_table(paths, bps)
             + "".join(details))
 
 

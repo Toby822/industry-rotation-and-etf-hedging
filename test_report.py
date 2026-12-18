@@ -71,3 +71,16 @@ class ReportTests(unittest.TestCase):
         self.assertEqual(sweep[-1]["rebalances"], 0)
         self.assertEqual(sweep[-1]["fees"], 1.5)
         self.assertEqual(sweep[-1]["saved"], 0)
+
+    def test_repricing_matches_full_replay_at_each_cost(self):
+        paths = {}
+        for r in rotation.rotation(rotation.example(), 7, 3.5, benchmark=True):
+            paths.setdefault(r["rule"], []).append(r)
+        grid = list(report.fee_scenarios(paths, 3.5))
+        self.assertEqual([cost for cost, _ in grid], [0, 3.5, 5, 10, 25, 50])
+        for cost, values in grid:
+            replay = list(rotation.rotation(rotation.example(), 7, cost, benchmark=True))
+            for rule, value in values.items():
+                path = [r for r in replay if r["rule"] == rule]
+                self.assertAlmostEqual(value, report.portfolio_totals(path)[1])
+        self.assertEqual(len(list(report.fee_scenarios(paths, 5))), 5)
