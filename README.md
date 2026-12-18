@@ -18,6 +18,8 @@ To also change the ETF stock fee, generate a second report.
 python report.py --rotation-bps 20 --stock-bps 5 --output higher-costs.html
 ```
 
+Use the four **Download** links for portfolio summaries, fee scenarios, hedge attribution and band comparisons. The CSVs preserve unrounded values. Return and drawdown fields are decimals, monetary values are USD and `selected=1` marks the requested fee or threshold. The files are embedded locally and exclude individual asset names.
+
 Use `--industries scores.csv` or `--put quotes.csv` to replace either built-in example using the formats below. Omitted inputs remain synthetic. The report contains the input filenames, selected assets and trade details. Keep reports from private inputs local. Reusing an output name replaces that HTML file.
 
 ## Run both examples

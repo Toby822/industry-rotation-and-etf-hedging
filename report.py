@@ -1,5 +1,8 @@
 """Build a standalone offline comparison of the two replays."""
 import argparse
+import csv
+from io import StringIO
+from urllib.parse import quote
 from html import escape
 from math import fsum, prod
 from pathlib import Path
@@ -38,11 +41,23 @@ td,th{padding:9px 12px;border-bottom:1px solid #dae3ec}
 th{color:#36506b;background:#f1f5f8}
 tr>:first-child{text-align:left;position:sticky;left:0;background:#f5f8fa}
 td.wrap{white-space:normal;min-width:16rem;overflow-wrap:anywhere;text-align:left}
+section a{display:inline-block;color:#006b61;margin-bottom:14px}
 summary{cursor:pointer;color:#006b61;padding:8px 0}
 details{border-top:1px solid #dae3ec}
 @media(max-width:560px){.bar{grid-template-columns:1fr auto;gap:3px}
 .track{grid-row:2;grid-column:1/-1}td,th{padding:8px}}
 """
+
+
+def download(name, label, rows):
+    """Embed only calculated summaries with fixed labels, never raw asset names."""
+    stream = StringIO(newline="")
+    writer = csv.DictWriter(stream, fieldnames=list(rows[0]))
+    writer.writeheader()
+    writer.writerows(rows)
+    data = quote(stream.getvalue(), safe="")
+    return (f'<a download="{name}.csv" href="data:text/csv;charset=utf-8,{data}">'
+            f'Download {label} CSV</a>')
 
 
 def table(title, headings, rows):
@@ -131,9 +146,12 @@ def fee_scenarios(paths, bps):
 
 def fee_table(paths, bps):
     strategies = [name for name in paths if name != "All industries"]
-    rows = []
+    rows, export = [], []
     for cost, returns in fee_scenarios(paths, bps):
         base = returns["All industries"]
+        for name, net in returns.items():
+            export.append(dict(bps_per_side=cost, rule=name, net_return=net,
+                               excess_return=net-base, selected=int(cost == bps)))
         label = f"{cost:g}" + (" (selected)" if cost == bps else "")
         rows.append([label, f"{base:.3%}",
                      *[f"{100*(returns[name]-base):+.3f}" for name in strategies]])
@@ -141,6 +159,7 @@ def fee_table(paths, bps):
             "<p>The benchmark column shows net return. Strategy columns show the net gap "
             "against that benchmark in percentage points at each fee. Holdings stay fixed.</p>"
             + table("Fee scenarios", ["Bps per side", "All industries", *strategies], rows)
+            + download("fee-scenarios", "fee scenarios", export)
             + "</details>")
 
 
@@ -152,10 +171,14 @@ def rotation_panel(rows, slots, bps):
         paths[names[r["rule"]]].append(r)
     summary, values, details = [], {}, []
     benchmark_net = portfolio_totals(paths["All industries"])[1]
+    export = []
     curves = {name: list(wealth_path(path)) for name, path in paths.items()}
     for name, path in paths.items():
         gross, net, turnover = portfolio_totals(path)
         values[name] = net
+        export.append(dict(rule=name, bps_per_side=bps, turnover=turnover, gross_return=gross,
+                           net_return=net, excess_return=net-benchmark_net,
+                           drag_bps=(gross-net)*10000, max_drawdown=min(d for _, d in curves[name])))
         summary.append([name, f"{turnover:.3f}×", f"{gross:.3%}", f"{net:.3%}",
                         f"{(net-benchmark_net)*100:+.3f}", f"{(gross-net)*10000:.2f}", f"{min(d for _, d in curves[name]):.2%}"])
         ledger = table(name + " holdings", ["Entry", "Turnover", "Gross", "Net", "Wealth", "Drawdown", "Holdings"],
@@ -169,6 +192,7 @@ def rotation_panel(rows, slots, bps):
             "Differences are in percentage points after costs.</p>"
             + bars("Cumulative net return", values, "+.2%")
             + table("Portfolio comparison", ["Rule", "Turnover", "Gross", "Net", "vs all (pp)", "Drag (bps)", "Max drawdown"], summary)
+            + download("portfolios", "portfolio comparison", export)
             + wealth_chart(curves)
             + fee_table(paths, bps)
             + "".join(details))
@@ -198,7 +222,8 @@ def band_sweep(rows, threshold, bps, fee):
 
 
 def band_panel(rows, threshold, bps, fee):
-    sweep = band_sweep(rows, threshold, bps, fee)
+    sweep = [dict(r, stock_bps=bps, option_fee=fee, selected=int(r["band"] == threshold))
+             for r in band_sweep(rows, threshold, bps, fee)]
     comparison = table("Hedge threshold comparison",
                        ["Band", "Rebalances", "Shares traded", "Max gap", "Fees", "Fees saved", "Net P&L", "P&L change"],
                        ([str(r["band"]) + (" (selected)" if r["band"] == threshold else ""),
@@ -207,16 +232,21 @@ def band_panel(rows, threshold, bps, fee):
     return ("<h3>How much does skipping trades save?</h3>"
             "<p>Changes are in USD against the zero band (gamma). Rebalances exclude entry and exit. "
             "Share volume and fees include both. Max gap is the largest absolute difference in shares between the position and the rounded signal. This is one path, so it cannot identify an optimal band.</p>"
-            + comparison)
+            + comparison + download("bands", "hedge bands", sweep))
 
 
 def hedge_panel(rows, threshold, bps, fee):
     rows = list(rows)
     summary, values, details = [], {}, []
+    export = []
     for mode, name in [("lag", "Lagged delta"), ("gamma", "Gamma"), ("band", "Band")]:
         path = list(hedge.replay(rows, mode, threshold, bps, fee))
         totals = hedge_totals(path)
         values[name] = totals[-1]
+        export.append(dict(policy=name, stock_bps=bps, option_fee=fee,
+                           band=threshold if mode == "band" else "",
+                           stock=totals[0], put=totals[1], dividends=totals[2],
+                           fees=totals[3], net_pnl=totals[4]))
         summary.append([name, *[f"{x:.2f}" for x in totals]])
         ledger = table(name + " trades", ["Date", "Signal", "Target", "Shares", "Gap", "Trade", "Close", "Fees", "Cash"],
                        ([r["date"], r["source"], r["signal_shares"], r["position"], r["share_gap"], f'{r["trade"]:+d}',
@@ -226,6 +256,7 @@ def hedge_panel(rows, threshold, bps, fee):
             "All amounts in USD. Cash excludes open positions. Fallback uses lagged delta.</p>"
             + bars("Net P&L at exit (USD)", values, "+.2f")
             + table("Hedge attribution", ["Policy", "Stock", "Put", "Dividends", "Fees", "Net P&L"], summary)
+            + download("hedges", "hedge attribution", export)
             + "".join(details)
             + band_panel(rows, threshold, bps, fee))
 

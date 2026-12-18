@@ -84,3 +84,25 @@ class ReportTests(unittest.TestCase):
                 path = [r for r in replay if r["rule"] == rule]
                 self.assertAlmostEqual(value, report.portfolio_totals(path)[1])
         self.assertEqual(len(list(report.fee_scenarios(paths, 5))), 5)
+
+    def test_downloads_round_trip_unrounded_numbers(self):
+        import csv
+        import io
+        import re
+        from urllib.parse import unquote
+
+        page = report.rotation_panel(rotation.example(), 10, 3.5)
+        page += report.hedge_panel(hedge.example(), 7, 2, .75)
+        files = {}
+        for name, payload in re.findall(r'download="(.*?)\.csv" href="data:text/csv;charset=utf-8,([^"]+)"', page):
+            files[name] = list(csv.DictReader(io.StringIO(unquote(payload))))
+        self.assertEqual(set(files), {"portfolios", "fee-scenarios", "hedges", "bands"})
+        self.assertEqual(len(files["portfolios"]), 4)
+        selected = [r for r in files["fee-scenarios"] if r["selected"] == "1"]
+        self.assertEqual(len(selected), 4)
+        for scenario, rule in zip(selected, files["portfolios"]):
+            self.assertEqual(scenario["net_return"], rule["net_return"])
+        chosen = [r for r in files["bands"] if r["selected"] == "1"]
+        self.assertEqual(len(chosen), 1)
+        self.assertEqual(chosen[0]["net"], files["hedges"][-1]["net_pnl"])
+        self.assertEqual(float(chosen[0]["net"]), list(hedge.replay(hedge.example(), "band", 7, 2, .75))[-1]["net_pnl"])
