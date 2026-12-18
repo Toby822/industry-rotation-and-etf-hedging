@@ -4,6 +4,18 @@ Two independent Python studies explore how a forecast changes a trade. One compa
 
 **All example inputs are synthetic.** The examples exercise the decision rules and accounting. They make no historical performance claim. Both replays use only the Python 3.10+ standard library and work offline.
 
+## Compare the strategies offline
+
+Run `python report.py` and open `report.html` in a browser. The two charts compare cumulative net returns and terminal hedge P&L on separate scales. Expand a rule to audit holdings, trades or cash. No server or extra packages are needed.
+
+To compare higher costs against the default report, keep both files open side by side.
+
+```sh
+python report.py --rotation-bps 20 --stock-bps 5 --output higher-costs.html
+```
+
+Use `--industries scores.csv` or `--put quotes.csv` to replace either built-in example using the formats below. Omitted inputs remain synthetic. The report contains the input filenames, selected assets and trade details. Keep reports from private inputs local. Reusing an output name replaces that HTML file.
+
 ## Run both examples
 
 From the repository root, run either script independently. Each writes CSV to standard output.

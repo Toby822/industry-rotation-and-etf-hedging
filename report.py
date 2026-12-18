@@ -1,0 +1,179 @@
+"""Build a standalone offline comparison of the two replays."""
+import argparse
+import csv
+from html import escape
+from math import fsum, prod
+from pathlib import Path
+
+import hedge
+import rotation
+
+
+STYLE = """
+*{box-sizing:border-box}
+body{margin:0;background:#eff3f6;color:#14293d;font:16px/1.55 system-ui,sans-serif}
+main{max-width:980px;margin:auto;padding:clamp(12px,4vw,44px)}
+header{background:#132a42;color:white;padding:clamp(20px,4vw,40px);border-radius:18px}
+small{font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#007366}
+header small,header a{color:#91ebcd}
+h1,h2{line-height:1.15;letter-spacing:-.03em;margin:.35em 0}
+h1{font-size:clamp(30px,5vw,46px)}
+nav{display:flex;flex-wrap:wrap;gap:1.3rem}
+section{background:white;padding:clamp(14px,3vw,32px);border-radius:18px;margin:20px 0}
+p{max-width:75ch;color:#475b70}
+header p{color:#d9e8f2}
+figure{margin:1.4rem 0}
+figcaption,summary{font-weight:650}
+.bar{display:grid;grid-template-columns:9rem 1fr 6rem;gap:10px;align-items:center;
+margin:12px 0;font-variant-numeric:tabular-nums}
+.track{position:relative;height:18px;background:#edf2f6;border-radius:3px}
+.track:after{position:absolute;content:"";left:50%;height:100%;border-left:1px solid #647889}
+i{position:absolute;top:2px;height:14px;background:#00796b;border-radius:2px}
+.loss{background:#b34023}
+b,td,th{text-align:right}
+.scroll{overflow:auto;margin:15px 0 24px}
+table{border-collapse:collapse;min-width:100%;white-space:nowrap;font-size:.92rem;
+font-variant-numeric:tabular-nums}
+td,th{padding:9px 12px;border-bottom:1px solid #dae3ec}
+th{color:#36506b;background:#f1f5f8}
+tr>:first-child{text-align:left;position:sticky;left:0;background:#f5f8fa}
+td.wrap{white-space:normal;min-width:16rem;overflow-wrap:anywhere;text-align:left}
+summary{cursor:pointer;color:#006b61;padding:8px 0}
+details{border-top:1px solid #dae3ec}
+@media(max-width:560px){.bar{grid-template-columns:1fr auto;gap:3px}
+.track{grid-row:2;grid-column:1/-1}td,th{padding:8px}}
+"""
+
+
+def table(title, headings, rows):
+    head = "".join(f'<th scope="col">{escape(h)}</th>' for h in headings)
+    body = []
+    for row in rows:
+        cells = []
+        for value in row:
+            if isinstance(value, list):
+                cells.append('<td class="wrap">' + escape(", ".join(value)) + '</td>')
+            else:
+                cells.append(f'<td>{escape(str(value))}</td>')
+        body.append("<tr>" + "".join(cells) + "</tr>")
+    label = escape(title)
+    return (f'<div class="scroll" role="region" aria-label="{label}" tabindex="0">'
+            f'<table aria-label="{label}"><thead><tr>{head}</tr></thead>'
+            f'<tbody>{"".join(body)}</tbody></table></div>')
+
+
+def bars(title, values, fmt):
+    scale = max(map(abs, values.values())) or 1
+    lines = []
+    for name, value in values.items():
+        width = 50 * abs(value) / scale
+        start = 50 - width if value < 0 else 50
+        colour = "loss" if value < 0 else "gain"
+        lines.append(f'<div class="bar"><span>{escape(name)}</span>'
+                     f'<div class="track" aria-hidden="true"><i class="{colour}" '
+                     f'style="left:{start:.5f}%;width:{width:.5f}%"></i></div>'
+                     f'<b>{value:{fmt}}</b></div>')
+    return f'<figure><figcaption>{escape(title)}</figcaption>{"".join(lines)}</figure>'
+
+
+def portfolio_totals(path):
+    gross = prod(1 + r["gross"] for r in path) - 1
+    net = prod(1 + r["net"] for r in path) - 1
+    return gross, net, fsum(r["turnover"] for r in path)
+
+
+def rotation_panel(rows, slots, bps):
+    names = {"rank": "Rank", "top": "Top probability", "top_minus_bottom": "Top − bottom"}
+    paths = {name: [] for name in names.values()}
+    for r in rotation.rotation(rows, slots, bps):
+        paths[names[r["rule"]]].append(r)
+    summary, values, details = [], {}, []
+    for name, path in paths.items():
+        gross, net, turnover = portfolio_totals(path)
+        values[name] = net
+        summary.append([name, f"{turnover:.3f}×", f"{gross:.3%}", f"{net:.3%}",
+                        f"{(gross-net)*10000:.2f}"])
+        ledger = table(name + " holdings", ["Entry", "Turnover", "Gross", "Net", "Holdings"],
+                       ([r["entry"], f'{r["turnover"]:.3f}×', f'{r["gross"]:.3%}',
+                         f'{r["net"]:.3%}', r["holdings"]] for r in path))
+        details.append(f"<details><summary>{name} · monthly holdings</summary>{ledger}</details>")
+    return (f"<p>{len(paths['Rank'])} periods · {slots} positions · {bps:g} bps per side. "
+            "Drag is the gap between compounded gross and net returns. Turnover includes entry.</p>"
+            + bars("Cumulative net return", values, "+.2%")
+            + table("Portfolio comparison", ["Rule", "Turnover", "Gross", "Net", "Drag (bps)"], summary)
+            + "".join(details))
+
+
+def hedge_totals(path):
+    stock = fsum(a["position"] * (b["close"] - a["close"]) for a, b in zip(path, path[1:]))
+    option, income, fees = (fsum(r[key] for r in path)
+                            for key in ("option_flow", "dividend_income", "costs"))
+    return stock, option, income, fees, path[-1]["net_pnl"]
+
+
+def hedge_panel(rows, threshold, bps, fee):
+    summary, values, details = [], {}, []
+    for mode, name in [("lag", "Lagged delta"), ("gamma", "Gamma"), ("band", "Band")]:
+        path = list(hedge.replay(rows, mode, threshold, bps, fee))
+        totals = hedge_totals(path)
+        values[name] = totals[-1]
+        summary.append([name, *[f"{x:.2f}" for x in totals]])
+        ledger = table(name + " trades", ["Date", "Signal", "Shares", "Trade", "Close", "Fees", "Cash"],
+                       ([r["date"], r["source"], r["position"], f'{r["trade"]:+d}',
+                         f'{r["close"]:.2f}', f'{r["costs"]:.2f}', f'{r["cash"]:.2f}'] for r in path))
+        details.append(f"<details><summary>{name} · trades and cash</summary>{ledger}</details>")
+    return (f"<p>One put · {threshold} share band · {bps:g} bps on shares · ${fee:g} per option trade. "
+            "All amounts in USD. Cash excludes open positions. Fallback uses lagged delta.</p>"
+            + bars("Net P&L at exit (USD)", values, "+.2f")
+            + table("Hedge attribution", ["Policy", "Stock", "Put", "Dividends", "Fees", "Net P&L"], summary)
+            + "".join(details))
+
+
+def source(path, example):
+    if path is None:
+        return "Synthetic example", list(example())
+    with path.open(newline="", encoding="utf-8-sig") as f:
+        return "CSV · " + escape(path.name), list(csv.DictReader(f))
+
+
+def render(args):
+    industries, scores = source(args.industries, rotation.example)
+    contract, quotes = source(args.put, hedge.example)
+    return f"""<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Industry rotation and ETF hedging</title><style>{STYLE}</style></head>
+<body><main><header><small>Strategy comparison</small><h1>From signals to trades</h1>
+<p>Two independent replays. Each chart has its own scale with zero at the centre.
+The built-in paths are synthetic and cannot establish historical performance.</p>
+<nav><a href="#rotation">Industry rotation</a><a href="#hedging">ETF put hedging</a></nav></header>
+<section id="rotation"><small>01 · {industries}</small><h2>Industry rotation</h2>
+{rotation_panel(scores, args.slots, args.rotation_bps)}</section>
+<section id="hedging"><small>02 · {contract}</small><h2>ETF put hedging</h2>
+{hedge_panel(quotes, args.threshold, args.stock_bps, args.fee)}</section></main></body></html>"""
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--industries", type=Path)
+    p.add_argument("--put", type=Path)
+    p.add_argument("--slots", type=int, default=10)
+    p.add_argument("--rotation-bps", type=float, default=5)
+    p.add_argument("--threshold", type=int, default=5)
+    p.add_argument("--stock-bps", type=float, default=1)
+    p.add_argument("--fee", type=float, default=.65)
+    p.add_argument("--output", type=Path, default=Path("report.html"))
+    args = p.parse_args()
+    try:
+        if args.output.suffix.lower() != ".html" or any(
+                path and path.resolve() == args.output.resolve() for path in (args.industries, args.put)):
+            p.error("Choose a separate .html output file")
+        page = render(args)
+        args.output.write_text(page, encoding="utf-8")
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
+        p.error(str(exc))
+    print(args.output)
+
+
+if __name__ == "__main__":
+    main()
