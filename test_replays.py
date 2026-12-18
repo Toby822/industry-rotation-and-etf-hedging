@@ -85,3 +85,23 @@ class BenchmarkTests(unittest.TestCase):
         for r in results:
             ref = next(b for b in results if b["entry"] == r["entry"] and b["rule"] == "equal_weight")
             self.assertAlmostEqual(r["net"], ref["net"])
+
+
+class SignalGapTests(unittest.TestCase):
+    def test_band_gap_tracks_unconstrained_signal_even_on_missing_quote(self):
+        gamma = list(hedge.replay(hedge.example(), "gamma"))
+        band = list(hedge.replay(hedge.example(), "band", 100))
+        self.assertIn("fallback", band[3]["source"])
+        for actual, signal in zip(band[:-1], gamma[:-1]):
+            self.assertEqual(actual["signal_shares"], signal["position"])
+            self.assertEqual(actual["share_gap"], 45 - signal["position"])
+            self.assertEqual(signal["share_gap"], 0)
+        self.assertEqual(band[-1]["signal_shares"], "")
+        self.assertEqual(band[-1]["share_gap"], "")
+
+    def test_target_is_clipped_before_gap(self):
+        rows = list(hedge.example())
+        rows[1]["late"] = 150
+        rows[2]["late"] = 50
+        path = list(hedge.replay(rows, "band", 100))
+        self.assertEqual([r["share_gap"] for r in path[1:3]], [45, -55])

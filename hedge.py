@@ -45,6 +45,7 @@ def replay(rows, mode="gamma", threshold=5, bps=1, fee=.65):
         if not close:
             raise ValueError("ETF close must be positive")
         target, source = 0, "exit"
+        desired = residual = ""
         if i < 5:
             prior, delta = price(r["prior_close"]), price(r["prior_delta"], -1)
             if not prior or delta > 0 or (i and prior != float(rows[i-1]["close"])):
@@ -57,8 +58,11 @@ def replay(rows, mode="gamma", threshold=5, bps=1, fee=.65):
                 delta += price(r["prior_gamma"]) * (late + dividend - prior)
                 source = "gamma"
             target = min(100, max(0, round(-100 * delta)))
+            desired = target
             if mode == "band" and i and abs(target - shares) < threshold:
                 target, source = shares, source + " held"
+            # Signed stock gap to the rounded and clipped signal, before the band.
+            residual = target - desired
         traded = target - shares
         income = shares * dividend
         option = -100 * price(r["put_ask"]) if i == 0 else (
@@ -68,7 +72,8 @@ def replay(rows, mode="gamma", threshold=5, bps=1, fee=.65):
         shares = target
         yield dict(mode=mode, date=r["date"], source=source, position=shares,
                    trade=traded, close=close, dividend_income=income, option_flow=option,
-                   costs=fees, cash=cash, net_pnl=cash if i == 5 else "")
+                   costs=fees, cash=cash, net_pnl=cash if i == 5 else "",
+                   signal_shares=desired, share_gap=residual)
 
 
 def main():

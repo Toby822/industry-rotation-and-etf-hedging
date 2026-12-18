@@ -192,6 +192,7 @@ def band_sweep(rows, threshold, bps, fee):
             base_fees, base_net = total_fees, net
         yield dict(band=size, rebalances=sum(r["trade"] != 0 for r in path[1:-1]),
                    volume=sum(abs(r["trade"]) for r in path),
+                   max_gap=max(abs(r["share_gap"]) for r in path[:-1]),
                    fees=total_fees, saved=base_fees - total_fees,
                    net=net, change=net - base_net)
 
@@ -199,13 +200,13 @@ def band_sweep(rows, threshold, bps, fee):
 def band_panel(rows, threshold, bps, fee):
     sweep = band_sweep(rows, threshold, bps, fee)
     comparison = table("Hedge threshold comparison",
-                       ["Band", "Rebalances", "Shares traded", "Fees", "Fees saved", "Net P&L", "P&L change"],
+                       ["Band", "Rebalances", "Shares traded", "Max gap", "Fees", "Fees saved", "Net P&L", "P&L change"],
                        ([str(r["band"]) + (" (selected)" if r["band"] == threshold else ""),
-                         r["rebalances"], r["volume"], f'{r["fees"]:.2f}', f'{r["saved"]:+.2f}',
+                         r["rebalances"], r["volume"], r["max_gap"], f'{r["fees"]:.2f}', f'{r["saved"]:+.2f}',
                          f'{r["net"]:.2f}', f'{r["change"]:+.2f}'] for r in sweep))
     return ("<h3>How much does skipping trades save?</h3>"
             "<p>Changes are in USD against the zero band (gamma). Rebalances exclude entry and exit. "
-            "Share volume and fees include both. This is one path, so it cannot identify an optimal band.</p>"
+            "Share volume and fees include both. Max gap is the largest absolute difference in shares between the position and the rounded signal. This is one path, so it cannot identify an optimal band.</p>"
             + comparison)
 
 
@@ -217,8 +218,8 @@ def hedge_panel(rows, threshold, bps, fee):
         totals = hedge_totals(path)
         values[name] = totals[-1]
         summary.append([name, *[f"{x:.2f}" for x in totals]])
-        ledger = table(name + " trades", ["Date", "Signal", "Shares", "Trade", "Close", "Fees", "Cash"],
-                       ([r["date"], r["source"], r["position"], f'{r["trade"]:+d}',
+        ledger = table(name + " trades", ["Date", "Signal", "Target", "Shares", "Gap", "Trade", "Close", "Fees", "Cash"],
+                       ([r["date"], r["source"], r["signal_shares"], r["position"], r["share_gap"], f'{r["trade"]:+d}',
                          f'{r["close"]:.2f}', f'{r["costs"]:.2f}', f'{r["cash"]:.2f}'] for r in path))
         details.append(f"<details><summary>{name} · trades and cash</summary>{ledger}</details>")
     return (f"<p>One put · {threshold} share band · {bps:g} bps on shares · ${fee:g} per option trade. "

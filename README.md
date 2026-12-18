@@ -60,6 +60,8 @@ In the first synthetic month the top-minus-bottom rule earns 2.5% gross and 2.44
 * **gamma** updates prior delta with prior gamma times the change from the prior close to the price observed 30 minutes before the close, including that day's cash dividend. Leave `late` blank for a missing observation and the rule uses lagged delta.
 * **band** skips intermediate changes smaller than the share threshold. Opening and liquidation always trade.
 
+In the ledger, `signal_shares` is the rounded and clipped target before the band decision. `share_gap` is actual shares minus that target. A positive gap means extra shares held. Both cells are blank at liquidation. The report compares the largest absolute gap over decision days across thresholds. This measures divergence from a trading rule, not exposure to a known current option delta.
+
 Positions are clipped to 0–100 shares. Shares trade at the close. Dividends accrue on the previous position. Funding is zero. The example charges 1 basis point on stock turnover and $0.65 each way for the option. Intermediate cash excludes open positions. Only the final row reports net P&L.
 
 | Synthetic policy | Initial shares | Final net P&L per contract |
