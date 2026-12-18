@@ -150,7 +150,36 @@ def hedge_totals(path):
     return stock, option, income, fees, path[-1]["net_pnl"]
 
 
+def band_sweep(rows, threshold, bps, fee):
+    """Compare stock trades on one common path. Zero band follows gamma."""
+    rows = list(rows)
+    for size in sorted({0, 2, 5, 10, 20, threshold}):
+        path = list(hedge.replay(rows, "band", size, bps, fee))
+        total_fees = fsum(r["costs"] for r in path)
+        net = path[-1]["net_pnl"]
+        if size == 0:
+            base_fees, base_net = total_fees, net
+        yield dict(band=size, rebalances=sum(r["trade"] != 0 for r in path[1:-1]),
+                   volume=sum(abs(r["trade"]) for r in path),
+                   fees=total_fees, saved=base_fees - total_fees,
+                   net=net, change=net - base_net)
+
+
+def band_panel(rows, threshold, bps, fee):
+    sweep = band_sweep(rows, threshold, bps, fee)
+    comparison = table("Hedge threshold comparison",
+                       ["Band", "Rebalances", "Shares traded", "Fees", "Fees saved", "Net P&L", "P&L change"],
+                       ([str(r["band"]) + (" (selected)" if r["band"] == threshold else ""),
+                         r["rebalances"], r["volume"], f'{r["fees"]:.2f}', f'{r["saved"]:+.2f}',
+                         f'{r["net"]:.2f}', f'{r["change"]:+.2f}'] for r in sweep))
+    return ("<h3>How much does skipping trades save?</h3>"
+            "<p>Changes are in USD against the zero band (gamma). Rebalances exclude entry and exit. "
+            "Share volume and fees include both. This is one path, so it cannot identify an optimal band.</p>"
+            + comparison)
+
+
 def hedge_panel(rows, threshold, bps, fee):
+    rows = list(rows)
     summary, values, details = [], {}, []
     for mode, name in [("lag", "Lagged delta"), ("gamma", "Gamma"), ("band", "Band")]:
         path = list(hedge.replay(rows, mode, threshold, bps, fee))
@@ -165,7 +194,8 @@ def hedge_panel(rows, threshold, bps, fee):
             "All amounts in USD. Cash excludes open positions. Fallback uses lagged delta.</p>"
             + bars("Net P&L at exit (USD)", values, "+.2f")
             + table("Hedge attribution", ["Policy", "Stock", "Put", "Dividends", "Fees", "Net P&L"], summary)
-            + "".join(details))
+            + "".join(details)
+            + band_panel(rows, threshold, bps, fee))
 
 
 def source(path, example):

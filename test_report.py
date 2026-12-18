@@ -55,3 +55,19 @@ class ReportTests(unittest.TestCase):
         chart = report.wealth_chart({"A": [(100, 0)]})
         self.assertIn("0.000,145.000 640.000,145.000", chart)
         self.assertIn("A 100.00", chart)
+
+    def test_band_sweep_includes_custom_threshold_and_matches_gamma(self):
+        sweep = list(report.band_sweep(hedge.example(), 7, 1, .65))
+        self.assertEqual([r["band"] for r in sweep], [0, 2, 5, 7, 10, 20])
+        gamma = list(hedge.replay(hedge.example(), "gamma"))
+        self.assertEqual(sweep[0]["net"], gamma[-1]["net_pnl"])
+        for r in sweep:
+            self.assertAlmostEqual(r["saved"] + r["fees"], sweep[0]["fees"])
+            self.assertAlmostEqual(r["net"] - r["change"], sweep[0]["net"])
+
+    def test_wide_band_counts_only_intermediate_rebalances(self):
+        sweep = list(report.band_sweep(hedge.example(), 100, 0, .75))
+        self.assertEqual(sweep[-1]["volume"], 90)
+        self.assertEqual(sweep[-1]["rebalances"], 0)
+        self.assertEqual(sweep[-1]["fees"], 1.5)
+        self.assertEqual(sweep[-1]["saved"], 0)

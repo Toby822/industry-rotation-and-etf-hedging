@@ -62,6 +62,8 @@ Positions are clipped to 0–100 shares. Shares trade at the close. Dividends ac
 | Gamma adjustment | 45 | $14.08 |
 | Five-share band | 45 | $1.12 |
 
+Run `python report.py --threshold 7` to compare a seven-share band with 0, 2, 5, 10 and 20 shares on the same path. The zero band matches gamma. Fees saved and net P&L change use that baseline, so a positive saving can accompany a negative change in P&L. Intermediate rebalances count actual stock trades only.
+
 The caller supplies the contract, ordered sessions, contemporaneous Greeks and correctly timed quotes. The simulator cannot validate exchange calendars or quote timestamps from daily rows. One path cannot establish which policy has lower hedging risk.
 
 ## Verification
