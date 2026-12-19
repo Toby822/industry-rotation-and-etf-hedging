@@ -426,24 +426,34 @@ def source(path, example):
 
 
 def render(args):
-    industries, scores = source(args.industries, rotation.example)
-    contract, quotes = source(args.put, hedge.example)
+    sections = []
+    if args.study in ("both", "rotation"):
+        label, scores = source(args.industries, rotation.example)
+        sections.append(("rotation", "Industry rotation", label,
+                         rotation_panel(scores, args.slots, args.rotation_bps)))
+    if args.study in ("both", "hedging"):
+        label, quotes = source(args.put, hedge.example)
+        sections.append(("hedging", "ETF put hedging", label,
+                         hedge_panel(quotes, args.threshold, args.stock_bps, args.fee)))
+    title = " and ".join(item[1] for item in sections)
+    nav = "".join(f'<a href="#{key}">{name}</a>' for key, name, _, _ in sections)
+    body = "".join(f'<section id="{key}"><small>{i:02d} · {label}</small>'
+                   f'<h2>{name}</h2>{panel}</section>'
+                   for i, (key, name, label, panel) in enumerate(sections, 1))
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Industry rotation and ETF hedging</title><style>{STYLE}</style></head>
-<body><main><header><small>Strategy comparison</small><h1>From signals to trades</h1>
-<p>Two independent replays. Each chart has its own scale with zero at the centre.
-The built-in paths are synthetic and cannot establish historical performance.</p>
-<nav><a href="#rotation">Industry rotation</a><a href="#hedging">ETF put hedging</a></nav></header>
-<section id="rotation"><small>01 · {industries}</small><h2>Industry rotation</h2>
-{rotation_panel(scores, args.slots, args.rotation_bps)}</section>
-<section id="hedging"><small>02 · {contract}</small><h2>ETF put hedging</h2>
-{hedge_panel(quotes, args.threshold, args.stock_bps, args.fee)}</section></main></body></html>"""
+<title>{title}</title><style>{STYLE}</style></head>
+<body><main><header><small>Strategy comparison</small><h1>{title}</h1>
+<p>Signed bars start at the centre. Each chart has its own scale.
+Built-in examples use synthetic data and cannot establish historical performance.</p>
+<nav>{nav}</nav></header>{body}</main></body></html>"""
 
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--study", choices=("both", "rotation", "hedging"), default="both",
+                   help="Include only the chosen study or both by default")
     p.add_argument("--industries", type=Path)
     p.add_argument("--put", type=Path)
     p.add_argument("--slots", type=int, default=10)
@@ -453,6 +463,8 @@ def main():
     p.add_argument("--fee", type=float, default=.65)
     p.add_argument("--output", type=Path, default=Path("report.html"))
     args = p.parse_args()
+    if (args.study == "hedging" and args.industries) or (args.study == "rotation" and args.put):
+        p.error("Input CSV does not match the selected study")
     try:
         if args.output.suffix.lower() != ".html" or any(
                 path and path.resolve() == args.output.resolve() for path in (args.industries, args.put)):

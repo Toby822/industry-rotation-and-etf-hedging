@@ -8,6 +8,13 @@ Two independent Python studies explore how a forecast changes a trade. One compa
 
 Run `python report.py` and open `report.html` in a browser. The charts compare cumulative net returns and terminal hedge P&L on separate scales. Expand a rule to audit holdings, trades or cash. No server or extra packages are needed.
 
+To share a single study without embedding the other dataset or its downloads, run either command.
+
+```sh
+python report.py --study rotation --industries examples/industries.csv --output rotation.html
+python report.py --study hedging --put examples/put.csv --output hedge.html
+```
+
 The growth chart starts at 100 before the first trade and compounds net returns in entry order. The holdings tables show end-of-period wealth and the percentage below the running peak, including the starting 100. Maximum drawdown uses only these period ends and can miss intramonth losses.
 
 Expand **Which industries do the rules share?** for monthly pairwise overlaps and the names held by all three strategies. For example, three identical ten-position portfolios give ten distinct assets and ten shared positions. This measures selection agreement only.
@@ -95,3 +102,5 @@ Expand **What changed P&L against gamma?** to trace a band’s impact by day. Th
 **Where did turnover come from?** separates purchases of new names (`opened`), sales of dropped names (`closed`) and absolute changes in retained positions (`resized`). The three columns in the rotation CSV sum to turnover. Even identical selections can need trades after prices move.
 
 **Monthly performance against all industries** lists the after-cost gap for each entry and counts periods ahead. The CSV supplies both net returns and their arithmetic difference in decimals. Compare compounded outcomes separately in the portfolio summary.
+
+The default `--study both` combines both sections. A single-study command rejects a CSV intended for the other study so that an input cannot be silently ignored.

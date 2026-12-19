@@ -192,3 +192,20 @@ class ReportTests(unittest.TestCase):
         paths["Rank"][0]["entry"] = "2025-01-03"
         with self.assertRaises(ValueError):
             list(report.monthly_gaps(paths))
+
+    def test_standalone_reports_omit_other_dataset(self):
+        from types import SimpleNamespace
+        for study, excluded in [("rotation", "hedging"), ("hedging", "rotation")]:
+            args = SimpleNamespace(study=study, industries=None, put=None, slots=10,
+                                   rotation_bps=5, threshold=5, stock_bps=1, fee=.65)
+            if study == "rotation":
+                args.put = Path("unused-put.csv")
+            else:
+                args.industries = Path("unused-industries.csv")
+            page = report.render(args)
+            self.assertEqual(page.count("<section "), 1)
+            self.assertIn(f'href="#{study}"', page)
+            self.assertNotIn(f'id="{excluded}"', page)
+            self.assertNotIn("unused-", page)
+            self.assertEqual('download="hedges.csv"' in page, study == "hedging")
+            self.assertEqual('download="portfolios.csv"' in page, study == "rotation")
