@@ -121,3 +121,17 @@ class ReportTests(unittest.TestCase):
         paths = {name: [dict(entry="2025-01-01", holdings=[name])]
                  for name in ["Rank", "Top probability", "Top − bottom"]}
         self.assertEqual(next(report.overlap_rows(paths))[1:], [3, 0, 0, 0, 0, "—"])
+
+    def test_band_attribution_reconciles_with_exit_and_dividends(self):
+        quotes = list(hedge.example())
+        quotes[-1]["dividend"] = .5
+        for size in (0, 5, 100):
+            band = list(hedge.replay(quotes, "band", size, 7))
+            gamma = list(hedge.replay(quotes, "gamma", size, 7))
+            parts = list(report.band_attribution(band, gamma))
+            self.assertEqual(parts[0][1], 0)
+            self.assertAlmostEqual(parts[-1][3], .5 * (band[-2]["position"] - gamma[-2]["position"]))
+            self.assertAlmostEqual(sum(r[-1] for r in parts),
+                                   band[-1]["net_pnl"] - gamma[-1]["net_pnl"])
+            if size == 0:
+                self.assertTrue(all(r[-1] == 0 for r in parts))

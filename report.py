@@ -258,12 +258,41 @@ def band_panel(rows, threshold, bps, fee):
             + comparison + download("bands", "hedge bands", sweep))
 
 
+def band_attribution(band, gamma):
+    """Attribute each close's difference using the position held overnight."""
+    gap = 0
+    previous = None
+    for actual, base in zip(band, gamma, strict=True):
+        if actual["date"] != base["date"] or actual["close"] != base["close"]:
+            raise ValueError("Hedge paths must share dates and closes")
+        stock = 0.0 if previous is None else gap * (actual["close"] - previous)
+        income = actual["dividend_income"] - base["dividend_income"]
+        saving = base["costs"] - actual["costs"]
+        yield (actual["date"], gap, stock, income, saving, fsum([stock, income, saving]))
+        previous = actual["close"]
+        gap = actual["position"] - base["position"]
+
+
+def attribution_panel(band, gamma):
+    rows = list(band_attribution(band, gamma))
+    return ("<details><summary>What changed P&amp;L against gamma?</summary>"
+            "<p>Each row uses the previous close’s extra shares under the band. "
+            "The same put cash flows cancel. Positive fees saved increase net P&amp;L. "
+            "The exit includes the last overnight move and liquidation fees.</p>"
+            + bars("Daily change versus gamma (USD)", {r[0]: r[-1] for r in rows}, "+.2f")
+            + table("Band versus gamma", ["Date", "Prior gap", "Stock", "Dividends", "Fees saved", "Net change"],
+                    ([day, gap, *[f"{v:+.4f}" for v in parts]] for day, gap, *parts in rows))
+            + f"<p>Total difference in USD <strong>{fsum(r[-1] for r in rows):+.2f}</strong></p></details>")
+
+
 def hedge_panel(rows, threshold, bps, fee):
     rows = list(rows)
     summary, values, details = [], {}, []
     export = []
+    ledgers = {}
     for mode, name in [("lag", "Lagged delta"), ("gamma", "Gamma"), ("band", "Band")]:
         path = list(hedge.replay(rows, mode, threshold, bps, fee))
+        ledgers[mode] = path
         totals = hedge_totals(path)
         values[name] = totals[-1]
         export.append(dict(policy=name, stock_bps=bps, option_fee=fee,
@@ -281,7 +310,8 @@ def hedge_panel(rows, threshold, bps, fee):
             + table("Hedge attribution", ["Policy", "Stock", "Put", "Dividends", "Fees", "Net P&L"], summary)
             + download("hedges", "hedge attribution", export)
             + "".join(details)
-            + band_panel(rows, threshold, bps, fee))
+            + band_panel(rows, threshold, bps, fee)
+            + attribution_panel(ledgers["band"], ledgers["gamma"]))
 
 
 def source(path, example):

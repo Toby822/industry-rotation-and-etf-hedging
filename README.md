@@ -81,3 +81,7 @@ The caller supplies the contract, ordered sessions, contemporaneous Greeks and c
 ## Verification
 
 The tests perturb forward returns and fill prices, check turnover after portfolio drift, exercise missing prices and threshold boundaries, and independently reconcile terminal cash against stock gains, dividends, option proceeds and fees.
+
+## Reading the diagnostics
+
+Expand **What changed P&L against gamma?** to trace a band’s impact by day. The stock term uses yesterday’s position difference times today’s price change. Dividends and fee savings are separate. The total reconciles to the selected band’s P&L change before display rounding.
