@@ -20,7 +20,7 @@ To also change the ETF stock fee, generate a second report.
 python report.py --rotation-bps 20 --stock-bps 5 --output higher-costs.html
 ```
 
-Use the four **Download** links for portfolio summaries, fee scenarios, hedge attribution and band comparisons. The CSVs preserve unrounded values. Return and drawdown fields are decimals, monetary values are USD and `selected=1` marks the requested fee or threshold. The files are embedded locally and exclude individual asset names.
+Use the **Download** links for monthly gaps, portfolio summaries, fee scenarios, hedge attribution and band comparisons. The CSVs preserve unrounded values. Return and drawdown fields are decimals, monetary values are USD and `selected=1` marks the requested fee or threshold. The files are embedded locally and exclude individual asset names.
 
 Use `--industries scores.csv` or `--put quotes.csv` to replace either built-in example using the formats below. Omitted inputs remain synthetic. The report contains the input filenames, selected assets and trade details. Keep reports from private inputs local. Reusing an output name replaces that HTML file.
 
@@ -93,3 +93,5 @@ Expand **What changed P&L against gamma?** to trace a band’s impact by day. Th
 **Signal timing** checks the optional industry CSV column `score_date`. Supply an ISO date on every row when included. For entry on 2025-01-02, a score dated 2025-01-01 passes, while a same-day, future or blank date fails. Without this column the report marks timing as unverified. Dates alone cannot establish how a model was trained.
 
 **Where did turnover come from?** separates purchases of new names (`opened`), sales of dropped names (`closed`) and absolute changes in retained positions (`resized`). The three columns in the rotation CSV sum to turnover. Even identical selections can need trades after prices move.
+
+**Monthly performance against all industries** lists the after-cost gap for each entry and counts periods ahead. The CSV supplies both net returns and their arithmetic difference in decimals. Compare compounded outcomes separately in the portfolio summary.

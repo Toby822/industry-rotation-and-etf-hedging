@@ -96,7 +96,7 @@ class ReportTests(unittest.TestCase):
         files = {}
         for name, payload in re.findall(r'download="(.*?)\.csv" href="data:text/csv;charset=utf-8,([^"]+)"', page):
             files[name] = list(csv.DictReader(io.StringIO(unquote(payload))))
-        self.assertEqual(set(files), {"portfolios", "fee-scenarios", "hedges", "bands"})
+        self.assertEqual(set(files), {"portfolios", "fee-scenarios", "hedges", "bands", "monthly-gaps"})
         self.assertEqual(len(files["portfolios"]), 4)
         selected = [r for r in files["fee-scenarios"] if r["selected"] == "1"]
         self.assertEqual(len(selected), 4)
@@ -180,3 +180,15 @@ class ReportTests(unittest.TestCase):
         self.assertAlmostEqual(path[-1]["opened"], .5)
         self.assertAlmostEqual(path[-1]["closed"], 2/3)
         self.assertAlmostEqual(path[-1]["resized"], 1/6)
+
+    def test_monthly_comparison_uses_net_returns_and_excludes_ties(self):
+        dates = ["2025-01-02", "2025-02-03", "2025-03-03"]
+        paths = {name: [dict(entry=d, net=r) for d, r in zip(dates, returns)]
+                 for name, returns in [("Rank", [.1, .02, -.05]), ("All industries", [.1, .01, 0])]}
+        rows = list(report.monthly_gaps(paths))
+        self.assertEqual([r["entry"] for r in rows], dates)
+        self.assertAlmostEqual(rows[1]["gap"], .01)
+        self.assertIn("<td>Periods ahead</td><td>1</td>", report.monthly_panel(paths))
+        paths["Rank"][0]["entry"] = "2025-01-03"
+        with self.assertRaises(ValueError):
+            list(report.monthly_gaps(paths))

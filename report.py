@@ -203,6 +203,35 @@ def turnover_panel(paths):
             + "</details>")
 
 
+def monthly_gaps(paths):
+    base = paths["All industries"]
+    for name, path in paths.items():
+        if name == "All industries":
+            continue
+        for rule, benchmark in zip(path, base, strict=True):
+            if rule["entry"] != benchmark["entry"]:
+                raise ValueError("Benchmark entry dates do not match")
+            yield dict(entry=rule["entry"], rule=name, net_return=rule["net"],
+                       benchmark_return=benchmark["net"], gap=rule["net"] - benchmark["net"])
+
+
+def monthly_panel(paths):
+    data = sorted(monthly_gaps(paths), key=lambda r: r["entry"])
+    names = [name for name in paths if name != "All industries"]
+    by_date = {}
+    for row in data:
+        by_date.setdefault(row["entry"], {})[row["rule"]] = row["gap"]
+    rows = [[day, *[f"{100 * values[n]:+.3f}" for n in names]] for day, values in by_date.items()]
+    rows.append(["Periods ahead", *[sum(v[n] > 1e-12 for v in by_date.values()) for n in names]])
+    return ("<details><summary>Monthly performance against all industries</summary>"
+            "<p>Net return minus benchmark return in percentage points by entry date. "
+            "Periods ahead exclude ties within 1e-12 in decimal returns. "
+            "Monthly gaps do not add up to the compounded difference.</p>"
+            + table("Monthly net gaps", ["Entry", *names], rows)
+            + download("monthly-gaps", "monthly gaps", data)
+            + "</details>")
+
+
 def rotation_panel(rows, slots, bps):
     rows = list(rows)
     names = {"rank": "Rank", "top": "Top probability", "top_minus_bottom": "Top − bottom"}
@@ -238,6 +267,7 @@ def rotation_panel(rows, slots, bps):
             + table("Portfolio comparison", ["Rule", "Turnover", "Gross", "Net", "vs all (pp)", "Drag (bps)", "Max drawdown"], summary)
             + download("portfolios", "portfolio comparison", export)
             + wealth_chart(curves)
+            + monthly_panel(paths)
             + turnover_panel(paths)
             + overlap_panel(paths)
             + fee_table(paths, bps)
