@@ -89,3 +89,5 @@ Expand **What changed P&L against gamma?** to trace a band’s impact by day. Th
 **Stock execution costs** compares the three hedge policies at the selected stock rate and five reference rates. Every scenario charges the same option fee on both entry and exit. Try `python report.py --stock-bps 3.5 --fee 0.95`.
 
 **Shares after each decision** puts all three stock positions on one scale. The coverage count excludes liquidation because that close needs no signal. A lag fallback means the intraday observation was missing, even if the band then prevented a trade.
+
+**Signal timing** checks the optional industry CSV column `score_date`. Supply an ISO date on every row when included. For entry on 2025-01-02, a score dated 2025-01-01 passes, while a same-day, future or blank date fails. Without this column the report marks timing as unverified. Dates alone cannot establish how a model was trained.

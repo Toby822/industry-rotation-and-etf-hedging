@@ -190,6 +190,7 @@ def overlap_panel(paths):
 
 
 def rotation_panel(rows, slots, bps):
+    rows = list(rows)
     names = {"rank": "Rank", "top": "Top probability", "top_minus_bottom": "Top − bottom"}
     names["equal_weight"] = "All industries"
     paths = {name: [] for name in names.values()}
@@ -212,10 +213,13 @@ def rotation_panel(rows, slots, bps):
                          f'{r["net"]:.3%}', f"{wealth:.2f}", f"{dd:.2%}", r["holdings"]]
                         for r, (wealth, dd) in zip(path, curves[name])))
         details.append(f"<details><summary>{name} · monthly holdings</summary>{ledger}</details>")
+    timing = ("All supplied score dates precede entry. Model training cutoffs remain unverified."
+              if "score_date" in rows[0] else "No score dates supplied. Signal timing is unverified.")
     return (f"<p>{len(paths['Rank'])} periods · {slots} selected positions · {bps:g} bps per side. "
             "Drag is the gap between compounded gross and net returns. Turnover includes entry. "
             "The benchmark holds all supplied industries at equal weights each month. "
             "Differences are in percentage points after costs.</p>"
+            + f"<p><strong>Signal timing</strong> · {timing}</p>"
             + bars("Cumulative net return", values, "+.2%")
             + table("Portfolio comparison", ["Rule", "Turnover", "Gross", "Net", "vs all (pp)", "Drag (bps)", "Max drawdown"], summary)
             + download("portfolios", "portfolio comparison", export)

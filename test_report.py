@@ -155,3 +155,15 @@ class ReportTests(unittest.TestCase):
             self.assertIn(f"{n} of 5 decisions", page)
             self.assertEqual(page.count("Lag fallback"), n)
             self.assertEqual(page.count('class="shares"'), 15)
+
+    def test_score_dates_checked_before_selection(self):
+        rows = list(rotation.example())
+        dated = [dict(row, score_date="2024-12-31") for row in rows]
+        self.assertEqual(list(rotation.rotation(rows)), list(rotation.rotation(dated)))
+        self.assertIn("Signal timing is unverified", report.rotation_panel(rows, 10, 5))
+        self.assertIn("precede entry", report.rotation_panel(dated, 10, 5))
+        for bad in ("", "2025-01-02", "2025-01-03", None):
+            with self.assertRaisesRegex(ValueError, "score_date"):
+                list(rotation.rotation([dict(dated[0], score_date=bad)] + dated[1:]))
+        with self.assertRaisesRegex(ValueError, "every row"):
+            list(rotation.rotation(dated[:-1] + rows[-1:]))

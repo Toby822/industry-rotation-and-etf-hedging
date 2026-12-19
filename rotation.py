@@ -37,6 +37,7 @@ def rotation(rows, slots=10, cost_bps=5, *, benchmark=False):
     if not math.isfinite(cost_bps) or not 0 <= cost_bps < 5000:
         raise ValueError("Per-side cost must be in [0, 5000) bps")
     previous, last = {}, None
+    dated = None
     for entry, group in groupby(rows, key=lambda r: r["entry"]):
         stamp = date.fromisoformat(entry)
         if last and stamp.strftime("%Y-%m") <= last.strftime("%Y-%m"):
@@ -44,6 +45,17 @@ def rotation(rows, slots=10, cost_bps=5, *, benchmark=False):
         last = stamp
         signals, realised = {}, {}
         for row in group:
+            if dated is None:
+                dated = "score_date" in row
+            if dated != ("score_date" in row):
+                raise ValueError("Supply score_date on every row or omit it throughout")
+            if dated:
+                try:
+                    score_date = date.fromisoformat(row["score_date"])
+                except (TypeError, ValueError) as exc:
+                    raise ValueError(f"Invalid score_date for entry {entry}") from exc
+                if score_date >= stamp:
+                    raise ValueError(f"score_date must precede entry {entry}")
             asset = row["asset"].strip()
             if not asset or asset in signals:
                 raise ValueError("Expected unique non-empty assets per entry")
