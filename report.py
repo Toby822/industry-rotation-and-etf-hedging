@@ -285,6 +285,30 @@ def attribution_panel(band, gamma):
             + f"<p>Total difference in USD <strong>{fsum(r[-1] for r in rows):+.2f}</strong></p></details>")
 
 
+def stock_fee_grid(ledgers, selected, fee):
+    """Reprice only stock turnover. The option trades twice at a fixed fee."""
+    inputs = {}
+    for mode, path in ledgers.items():
+        stock, option, dividends, _, _ = hedge_totals(path)
+        notional = fsum(abs(r["trade"]) * r["close"] for r in path)
+        inputs[mode] = (fsum([stock, option, dividends, -2 * fee]), notional)
+    for rate in sorted({0, 1, 5, 10, 25, selected}):
+        yield rate, {k: pnl - volume * rate / 10000 for k, (pnl, volume) in inputs.items()}
+
+
+def stock_cost_panel(ledgers, selected, fee):
+    rows = []
+    for rate, pnl in stock_fee_grid(ledgers, selected, fee):
+        label = f"{rate:g}" + (" (selected)" if rate == selected else "")
+        rows.append([label, *[f"{pnl[k]:+.2f}" for k in ("lag", "gamma", "band")],
+                     f'{pnl["band"] - pnl["gamma"]:+.2f}'])
+    return ("<details><summary>Stock execution costs</summary>"
+            "<p>Net P&amp;L in USD per put. Only the fee per dollar of stock traded changes. "
+            "Option fees and holdings stay fixed. Zero bps removes stock fees only.</p>"
+            + table("Stock cost scenarios", ["Stock bps", "Lagged delta", "Gamma", "Band", "Band − gamma"], rows)
+            + "</details>")
+
+
 def hedge_panel(rows, threshold, bps, fee):
     rows = list(rows)
     summary, values, details = [], {}, []
@@ -310,6 +334,7 @@ def hedge_panel(rows, threshold, bps, fee):
             + table("Hedge attribution", ["Policy", "Stock", "Put", "Dividends", "Fees", "Net P&L"], summary)
             + download("hedges", "hedge attribution", export)
             + "".join(details)
+            + stock_cost_panel(ledgers, bps, fee)
             + band_panel(rows, threshold, bps, fee)
             + attribution_panel(ledgers["band"], ledgers["gamma"]))
 

@@ -135,3 +135,13 @@ class ReportTests(unittest.TestCase):
                                    band[-1]["net_pnl"] - gamma[-1]["net_pnl"])
             if size == 0:
                 self.assertTrue(all(r[-1] == 0 for r in parts))
+
+    def test_stock_fee_grid_matches_fresh_trades_including_exit(self):
+        modes = ("lag", "gamma", "band")
+        paths = {k: list(hedge.replay(hedge.example(), k, 7, 3.5, .95)) for k in modes}
+        rates = list(report.stock_fee_grid(paths, 3.5, .95))
+        self.assertEqual([r for r, _ in rates], [0, 1, 3.5, 5, 10, 25])
+        for rate, pnls in rates:
+            for mode in modes:
+                ledger = list(hedge.replay(hedge.example(), mode, 7, rate, .95))
+                self.assertAlmostEqual(pnls[mode], ledger[-1]["net_pnl"])
