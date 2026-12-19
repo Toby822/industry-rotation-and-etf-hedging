@@ -40,7 +40,7 @@ def rotation(rows, slots=10, cost_bps=5, *, benchmark=False):
     dated = None
     for entry, group in groupby(rows, key=lambda r: r["entry"]):
         stamp = date.fromisoformat(entry)
-        if last and stamp.strftime("%Y-%m") <= last.strftime("%Y-%m"):
+        if last and (stamp.year, stamp.month) <= (last.year, last.month):
             raise ValueError("Supply one entry per month in ascending order")
         last = stamp
         signals, realised = {}, {}

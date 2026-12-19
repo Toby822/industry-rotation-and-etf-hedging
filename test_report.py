@@ -216,3 +216,16 @@ class ReportTests(unittest.TestCase):
         self.assertEqual(report.worst_drawdown([(80, -.2), (100, 0)]), (0, 1, 2))
         path = [(120, 0), (120, 0), (90, -.25), (100, -1/6), (125, 0), (120, -.04)]
         self.assertEqual(report.worst_drawdown(path), (2, 3, 5))
+
+    def test_coverage_reports_gaps_across_years_without_imputation(self):
+        rows = [dict(next(rotation.example()), entry=day, next_return=.1)
+                for day in ("2024-11-01", "2025-02-03", "2025-04-02")]
+        page = report.rotation_panel(rows, 1, 0)
+        self.assertIn("Missing entry months · 3", page)
+        self.assertIn("<td>2024-11-01</td><td>2025-02-03</td><td>2</td>", page)
+        self.assertIn("33.100%", page)
+        self.assertNotIn("Missing entry months", report.rotation_panel(rotation.example(), 10, 0))
+
+    def test_adjacent_december_and_january_have_no_gap(self):
+        rows = [dict(entry=day, holdings=["X"]) for day in ("2024-12-30", "2025-01-02")]
+        self.assertNotIn("Missing entry months", report.coverage_panel(rows))

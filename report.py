@@ -1,6 +1,7 @@
 """Build a standalone offline comparison of the two replays."""
 import argparse
 import csv
+from datetime import date
 from io import StringIO
 from urllib.parse import quote
 from html import escape
@@ -26,6 +27,7 @@ section{background:white;padding:clamp(14px,3vw,32px);border-radius:18px;margin:
 p{max-width:75ch;color:#475b70}
 header p{color:#d9e8f2}
 figure{margin:1.4rem 0}
+.warning{background:#fff4dc;border-left:4px solid #a45405;padding:14px}
 figcaption,summary{font-weight:650}
 .bar{display:grid;grid-template-columns:9rem 1fr 6rem;gap:10px;align-items:center;
 margin:12px 0;font-variant-numeric:tabular-nums}
@@ -195,7 +197,7 @@ def turnover_panel(paths):
         for r in path:
             rows.append([r["entry"], name, *[f"{r[k]:.2%}"
                          for k in ("opened", "closed", "resized", "turnover")]])
-    rows.sort(key=lambda row: row[0])
+    rows.sort(key=lambda row: date.fromisoformat(row[0]))
     return ("<details><summary>Where did turnover come from?</summary>"
             "<p>Weights traded as a percentage of portfolio value. New holdings include initial funding. "
             "Sales use drifted weights. Resizing covers trades in names held across both entries.</p>"
@@ -216,7 +218,7 @@ def monthly_gaps(paths):
 
 
 def monthly_panel(paths):
-    data = sorted(monthly_gaps(paths), key=lambda r: r["entry"])
+    data = sorted(monthly_gaps(paths), key=lambda r: date.fromisoformat(r["entry"]))
     names = [name for name in paths if name != "All industries"]
     by_date = {}
     for row in data:
@@ -264,6 +266,26 @@ def recovery_panel(paths, curves):
             + "</details>")
 
 
+def coverage_panel(benchmark):
+    dates = [date.fromisoformat(r["entry"]) for r in benchmark]
+    counts = [len(r["holdings"]) for r in benchmark]
+    gaps = []
+    for previous, current in zip(dates, dates[1:]):
+        missing = 12 * (current.year - previous.year) + current.month - previous.month - 1
+        if missing > 0:
+            gaps.append([previous.isoformat(), current.isoformat(), missing])
+    overview = (f"<p><strong>Entry coverage</strong> · {dates[0]} to {dates[-1]} · "
+                f"{min(counts)} to {max(counts)} industries per entry</p>")
+    if not gaps:
+        return overview
+    return (overview + f'<aside class="warning"><strong>Missing entry months · {sum(g[2] for g in gaps)}</strong>'
+            "<p>Returns compound only the supplied periods. No returns are filled in. "
+            "The next trade uses the last observed drifted weights. Check the holding intervals "
+            "before treating the chart as a continuous monthly series.</p>"
+            + table("Gaps between entries", ["Previous entry", "Next entry", "Missing months"], gaps)
+            + "</aside>")
+
+
 def rotation_panel(rows, slots, bps):
     rows = list(rows)
     names = {"rank": "Rank", "top": "Top probability", "top_minus_bottom": "Top − bottom"}
@@ -295,6 +317,7 @@ def rotation_panel(rows, slots, bps):
             "The benchmark holds all supplied industries at equal weights each month. "
             "Differences are in percentage points after costs.</p>"
             + f"<p><strong>Signal timing</strong> · {timing}</p>"
+            + coverage_panel(paths["All industries"])
             + bars("Cumulative net return", values, "+.2%")
             + table("Portfolio comparison", ["Rule", "Turnover", "Gross", "Net", "vs all (pp)", "Drag (bps)", "Max drawdown"], summary)
             + download("portfolios", "portfolio comparison", export)

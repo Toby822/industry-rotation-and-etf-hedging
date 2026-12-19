@@ -106,3 +106,5 @@ Expand **What changed P&L against gamma?** to trace a band’s impact by day. Th
 The default `--study both` combines both sections. A single-study command rejects a CSV intended for the other study so that an input cannot be silently ignored.
 
 **Recovery from the largest drawdown** uses the first deepest trough, the latest preceding high-water mark and the first subsequent period that regained that level. Start represents the initial 100. Periods are labelled by their entry date because the input has no exit timestamps.
+
+**Entry coverage** shows the observed range and universe size. Gaps between calendar months are listed explicitly. The report never fills in absent months. It cannot identify missing periods before the first entry or after the last one.
