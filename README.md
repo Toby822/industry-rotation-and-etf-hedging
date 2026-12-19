@@ -87,3 +87,5 @@ The tests perturb forward returns and fill prices, check turnover after portfoli
 Expand **What changed P&L against gamma?** to trace a band’s impact by day. The stock term uses yesterday’s position difference times today’s price change. Dividends and fee savings are separate. The total reconciles to the selected band’s P&L change before display rounding.
 
 **Stock execution costs** compares the three hedge policies at the selected stock rate and five reference rates. Every scenario charges the same option fee on both entry and exit. Try `python report.py --stock-bps 3.5 --fee 0.95`.
+
+**Shares after each decision** puts all three stock positions on one scale. The coverage count excludes liquidation because that close needs no signal. A lag fallback means the intraday observation was missing, even if the band then prevented a trade.

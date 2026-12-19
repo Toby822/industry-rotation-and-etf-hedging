@@ -42,6 +42,10 @@ th{color:#36506b;background:#f1f5f8}
 tr>:first-child{text-align:left;position:sticky;left:0;background:#f5f8fa}
 td.wrap{white-space:normal;min-width:16rem;overflow-wrap:anywhere;text-align:left}
 section a{display:inline-block;color:#006b61;margin-bottom:14px}
+.positions td:not(:last-child){min-width:7.5rem;text-align:left}
+.shares{display:block;height:6px;background:#00796b;border-radius:3px}
+.positions td:nth-child(3) .shares{background:#544abe}
+.positions td:nth-child(4) .shares{background:#a13918}
 summary{cursor:pointer;color:#006b61;padding:8px 0}
 details{border-top:1px solid #dae3ec}
 @media(max-width:560px){.bar{grid-template-columns:1fr auto;gap:3px}
@@ -309,6 +313,32 @@ def stock_cost_panel(ledgers, selected, fee):
             + "</details>")
 
 
+def position_panel(ledgers):
+    """Show the holdings after each decision on the same 0–100 share scale."""
+    rows = []
+    missing = []
+    for lag, gamma, band in zip(ledgers["lag"], ledgers["gamma"], ledgers["band"], strict=True):
+        if gamma["source"] == "exit":
+            continue
+        fallback = gamma["source"] == "fallback"
+        if fallback:
+            missing.append(gamma["date"])
+        cells = []
+        for line in (lag, gamma, band):
+            n = line["position"]
+            cells.append(f'<td><span class="amount">{n}</span>'
+                         f'<span class="shares" aria-hidden="true" style="width:{n}%"></span></td>')
+        flag = "Lag fallback" if fallback else "Intraday"
+        rows.append(f'<tr><th scope="row">{escape(gamma["date"])}</th>{"".join(cells)}<td>{flag}</td></tr>')
+    return (f"<h3>Shares after each decision</h3><p>Gamma used lagged delta on "
+            f"{len(missing)} of {len(rows)} decisions. Bars run from 0 to 100 shares. "
+            "All stock positions close at exit.</p>"
+            '<div class="scroll" role="region" aria-label="Stock positions" tabindex="0">'
+            '<table class="positions"><thead><tr><th>Date</th><th>Lagged delta</th><th>Gamma</th>'
+            '<th>Band</th><th>Gamma input</th></tr></thead>'
+            f'<tbody>{"".join(rows)}</tbody></table></div>')
+
+
 def hedge_panel(rows, threshold, bps, fee):
     rows = list(rows)
     summary, values, details = [], {}, []
@@ -333,6 +363,7 @@ def hedge_panel(rows, threshold, bps, fee):
             + bars("Net P&L at exit (USD)", values, "+.2f")
             + table("Hedge attribution", ["Policy", "Stock", "Put", "Dividends", "Fees", "Net P&L"], summary)
             + download("hedges", "hedge attribution", export)
+            + position_panel(ledgers)
             + "".join(details)
             + stock_cost_panel(ledgers, bps, fee)
             + band_panel(rows, threshold, bps, fee)

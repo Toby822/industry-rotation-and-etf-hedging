@@ -145,3 +145,13 @@ class ReportTests(unittest.TestCase):
             for mode in modes:
                 ledger = list(hedge.replay(hedge.example(), mode, 7, rate, .95))
                 self.assertAlmostEqual(pnls[mode], ledger[-1]["net_pnl"])
+
+    def test_quote_coverage_counts_only_decisions(self):
+        for n in (0, 2, 5):
+            quotes = list(hedge.example())
+            for i, r in enumerate(quotes[:-1]):
+                r["late"] = "" if i < n else r["close"]
+            page = report.hedge_panel(quotes, 5, 1, .65)
+            self.assertIn(f"{n} of 5 decisions", page)
+            self.assertEqual(page.count("Lag fallback"), n)
+            self.assertEqual(page.count('class="shares"'), 15)
