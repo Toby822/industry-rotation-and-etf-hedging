@@ -189,6 +189,20 @@ def overlap_panel(paths):
             + "</details>")
 
 
+def turnover_panel(paths):
+    rows = []
+    for name, path in paths.items():
+        for r in path:
+            rows.append([r["entry"], name, *[f"{r[k]:.2%}"
+                         for k in ("opened", "closed", "resized", "turnover")]])
+    rows.sort(key=lambda row: row[0])
+    return ("<details><summary>Where did turnover come from?</summary>"
+            "<p>Weights traded as a percentage of portfolio value. New holdings include initial funding. "
+            "Sales use drifted weights. Resizing covers trades in names held across both entries.</p>"
+            + table("Turnover by source", ["Entry", "Rule", "New", "Sold out", "Resized", "Total"], rows)
+            + "</details>")
+
+
 def rotation_panel(rows, slots, bps):
     rows = list(rows)
     names = {"rank": "Rank", "top": "Top probability", "top_minus_bottom": "Top − bottom"}
@@ -224,6 +238,7 @@ def rotation_panel(rows, slots, bps):
             + table("Portfolio comparison", ["Rule", "Turnover", "Gross", "Net", "vs all (pp)", "Drag (bps)", "Max drawdown"], summary)
             + download("portfolios", "portfolio comparison", export)
             + wealth_chart(curves)
+            + turnover_panel(paths)
             + overlap_panel(paths)
             + fee_table(paths, bps)
             + "".join(details))

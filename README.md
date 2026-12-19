@@ -91,3 +91,5 @@ Expand **What changed P&L against gamma?** to trace a band’s impact by day. Th
 **Shares after each decision** puts all three stock positions on one scale. The coverage count excludes liquidation because that close needs no signal. A lag fallback means the intraday observation was missing, even if the band then prevented a trade.
 
 **Signal timing** checks the optional industry CSV column `score_date`. Supply an ISO date on every row when included. For entry on 2025-01-02, a score dated 2025-01-01 passes, while a same-day, future or blank date fails. Without this column the report marks timing as unverified. Dates alone cannot establish how a model was trained.
+
+**Where did turnover come from?** separates purchases of new names (`opened`), sales of dropped names (`closed`) and absolute changes in retained positions (`resized`). The three columns in the rotation CSV sum to turnover. Even identical selections can need trades after prices move.

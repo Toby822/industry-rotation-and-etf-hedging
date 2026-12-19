@@ -76,12 +76,16 @@ def rotation(rows, slots=10, cost_bps=5, *, benchmark=False):
             prior = previous.get(rule, {})
             turnover = math.fsum(abs(target.get(a, 0) - prior.get(a, 0))
                                  for a in target.keys() | prior.keys())
+            opened = math.fsum(target[a] for a in target.keys() - prior.keys())
+            closed = math.fsum(prior[a] for a in prior.keys() - target.keys())
+            resized = math.fsum(abs(target[a] - prior[a]) for a in target.keys() & prior.keys())
             gross = math.fsum(realised[a] / count for a in picks)
             if gross <= -1:
                 raise ValueError("Portfolio wiped out, no capital for next rebalance")
             previous[rule] = {a: (1 + realised[a]) / count / (1 + gross) for a in picks}
             yield dict(entry=entry, rule=rule, holdings=picks, turnover=turnover,
-                       gross=gross, net=(1 - turnover * cost_bps / 10000) * (1 + gross) - 1)
+                       gross=gross, net=(1 - turnover * cost_bps / 10000) * (1 + gross) - 1,
+                       opened=opened, closed=closed, resized=resized)
     if last is None:
         raise ValueError("No monthly scores")
 

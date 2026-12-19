@@ -167,3 +167,16 @@ class ReportTests(unittest.TestCase):
                 list(rotation.rotation([dict(dated[0], score_date=bad)] + dated[1:]))
         with self.assertRaisesRegex(ValueError, "every row"):
             list(rotation.rotation(dated[:-1] + rows[-1:]))
+
+    def test_turnover_decomposition_uses_drift_and_membership(self):
+        rows = [dict(entry=d, asset=a, rank_score=1, p_top=.2, p_bottom=.2, next_return=r)
+                for d, cross in [("2025-01-02", [("A", 1), ("B", 0)]),
+                                 ("2025-02-03", [("B", 0), ("C", 0)])]
+                for a, r in cross]
+        path = list(rotation.rotation(rows, 2, benchmark=True))
+        for row in path:
+            self.assertAlmostEqual(row["opened"] + row["closed"] + row["resized"], row["turnover"])
+        self.assertEqual(path[0]["opened"], 1)
+        self.assertAlmostEqual(path[-1]["opened"], .5)
+        self.assertAlmostEqual(path[-1]["closed"], 2/3)
+        self.assertAlmostEqual(path[-1]["resized"], 1/6)
