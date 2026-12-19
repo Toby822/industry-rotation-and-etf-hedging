@@ -209,3 +209,10 @@ class ReportTests(unittest.TestCase):
             self.assertNotIn("unused-", page)
             self.assertEqual('download="hedges.csv"' in page, study == "hedging")
             self.assertEqual('download="portfolios.csv"' in page, study == "rotation")
+
+    def test_recovery_from_worst_drawdown(self):
+        self.assertIsNone(report.worst_drawdown([(100, 0), (105, 0)]))
+        self.assertEqual(report.worst_drawdown([(80, -.2), (99, -.01)]), (0, 1, None))
+        self.assertEqual(report.worst_drawdown([(80, -.2), (100, 0)]), (0, 1, 2))
+        path = [(120, 0), (120, 0), (90, -.25), (100, -1/6), (125, 0), (120, -.04)]
+        self.assertEqual(report.worst_drawdown(path), (2, 3, 5))

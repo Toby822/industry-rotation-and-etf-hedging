@@ -232,6 +232,38 @@ def monthly_panel(paths):
             + "</details>")
 
 
+def worst_drawdown(curve):
+    """Indices refer to period ends, with index zero reserved for initial capital."""
+    wealth = [100.0] + [w for w, _ in curve]
+    trough = min(range(1, len(wealth)), key=lambda i: curve[i-1][1])
+    if curve[trough-1][1] >= 0:
+        return None
+    peak = max(range(trough), key=lambda i: (wealth[i], i))
+    recovery = next((i for i in range(trough+1, len(wealth))
+                     if wealth[i] >= wealth[peak]), None)
+    return peak, trough, recovery
+
+
+def recovery_panel(paths, curves):
+    rows = []
+    for name, curve in curves.items():
+        episode = worst_drawdown(curve)
+        if episode is None:
+            rows.append([name, "No decline", "—", "—", "—"])
+            continue
+        labels = ["Start"] + [r["entry"] for r in paths[name]]
+        peak, trough, recovery = episode
+        rows.append([name, labels[peak], labels[trough],
+                     labels[recovery] if recovery else "Unrecovered",
+                     recovery - trough if recovery else "—"])
+    return ("<details><summary>Recovery from the largest drawdown</summary>"
+            "<p>Dates label the entry for each period, with wealth measured at its end. "
+            "Recovery means the first return to the previous peak. Unrecovered means the sample "
+            "ended first. Durations count observed periods from the trough.</p>"
+            + table("Drawdown recovery", ["Rule", "Peak", "Trough", "Recovery", "Periods to recover"], rows)
+            + "</details>")
+
+
 def rotation_panel(rows, slots, bps):
     rows = list(rows)
     names = {"rank": "Rank", "top": "Top probability", "top_minus_bottom": "Top − bottom"}
@@ -267,6 +299,7 @@ def rotation_panel(rows, slots, bps):
             + table("Portfolio comparison", ["Rule", "Turnover", "Gross", "Net", "vs all (pp)", "Drag (bps)", "Max drawdown"], summary)
             + download("portfolios", "portfolio comparison", export)
             + wealth_chart(curves)
+            + recovery_panel(paths, curves)
             + monthly_panel(paths)
             + turnover_panel(paths)
             + overlap_panel(paths)

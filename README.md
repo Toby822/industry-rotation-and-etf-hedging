@@ -104,3 +104,5 @@ Expand **What changed P&L against gamma?** to trace a band’s impact by day. Th
 **Monthly performance against all industries** lists the after-cost gap for each entry and counts periods ahead. The CSV supplies both net returns and their arithmetic difference in decimals. Compare compounded outcomes separately in the portfolio summary.
 
 The default `--study both` combines both sections. A single-study command rejects a CSV intended for the other study so that an input cannot be silently ignored.
+
+**Recovery from the largest drawdown** uses the first deepest trough, the latest preceding high-water mark and the first subsequent period that regained that level. Start represents the initial 100. Periods are labelled by their entry date because the input has no exit timestamps.
