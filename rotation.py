@@ -40,10 +40,8 @@ def select(signals, slots):
         yield rule, sorted(signals, key=lambda a: (-score(signals[a]), a))[:slots]
 
 
-def rotation(rows, slots=10, cost_bps=5, *, benchmark=False):
-    if not math.isfinite(cost_bps) or not 0 <= cost_bps < 5000:
-        raise ValueError("Per-side cost must be in [0, 5000) bps")
-    previous, last = {}, None
+def cross_sections(rows, *, require_returns):
+    last = None
     dated = None
     for entry, group in groupby(rows, key=lambda r: r["entry"]):
         stamp = date.fromisoformat(entry)
@@ -71,9 +69,27 @@ def rotation(rows, slots=10, cost_bps=5, *, benchmark=False):
                     0 <= scores[k] <= 1 for k in ("p_top", "p_bottom")):
                 raise ValueError("Check finite scores and probabilities")
             signals[asset] = scores
-            realised[asset] = float(row["next_return"])
-            if not math.isfinite(realised[asset]) or realised[asset] < -1:
-                raise ValueError("Invalid decimal holding return")
+            if require_returns:
+                realised[asset] = float(row["next_return"])
+                if not math.isfinite(realised[asset]) or realised[asset] < -1:
+                    raise ValueError("Invalid decimal holding return")
+        yield entry, signals, realised
+    if last is None:
+        raise ValueError("No monthly scores")
+
+
+def selections_only(rows, slots=10):
+    """List equal-weight picks without reading any holding-period outcomes."""
+    for entry, signals, _ in cross_sections(rows, require_returns=False):
+        for rule, picks in select(signals, slots):
+            yield dict(entry=entry, rule=rule, holdings=picks, weight_per_asset=1 / slots)
+
+
+def rotation(rows, slots=10, cost_bps=5, *, benchmark=False):
+    if not math.isfinite(cost_bps) or not 0 <= cost_bps < 5000:
+        raise ValueError("Per-side cost must be in [0, 5000) bps")
+    previous = {}
+    for entry, signals, realised in cross_sections(rows, require_returns=True):
         selections = list(select(signals, slots))
         if benchmark:
             selections.append(("equal_weight", sorted(signals)))
@@ -93,8 +109,6 @@ def rotation(rows, slots=10, cost_bps=5, *, benchmark=False):
             yield dict(entry=entry, rule=rule, holdings=picks, turnover=turnover,
                        gross=gross, net=(1 - turnover * cost_bps / 10000) * (1 + gross) - 1,
                        opened=opened, closed=closed, resized=resized)
-    if last is None:
-        raise ValueError("No monthly scores")
 
 
 def main():
@@ -104,14 +118,24 @@ def main():
     parser.add_argument("--bps", type=float, default=5)
     parser.add_argument("--benchmark", action="store_true",
                         help="Include a monthly equal-weight portfolio of all supplied assets")
+    parser.add_argument("--picks-only", action="store_true",
+                        help="Select from saved scores without next_return or performance metrics")
     args = parser.parse_args()
+    if args.picks_only and args.benchmark:
+        parser.error("--benchmark is available for replays only")
     try:
         if args.csv:
-            rows = read_rows(args.csv, next(example()))
+            required = set(next(example()))
+            if args.picks_only:
+                required.remove("next_return")
+            rows = read_rows(args.csv, required)
         else:
             rows = example()
             print("Synthetic scores and returns. No model fitting.", file=sys.stderr)
-        results = list(rotation(rows, args.slots, args.bps, benchmark=args.benchmark))
+        if args.picks_only:
+            results = list(selections_only(rows, args.slots))
+        else:
+            results = list(rotation(rows, args.slots, args.bps, benchmark=args.benchmark))
     except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
         parser.error(str(exc))
     writer = csv.DictWriter(sys.stdout, fieldnames=list(results[0]))

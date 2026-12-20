@@ -120,3 +120,7 @@ The default `--study both` combines both sections. A single-study command reject
 **Portfolio size sensitivity** compares fixed counts up to the smallest available universe. Each alternative runs the same replay with its own turnover. A total loss in an alternative marks that size unavailable for comparison. A total loss in the requested portfolio still stops the report.
 
 **How well did the scores rank returns?** compares saved scores with subsequent gross returns using the full cross-section at each entry. The rank information coefficient is descriptive. Realised returns enter this diagnostic after selection and never determine the portfolio. No model is fitted.
+
+## Inspect a selection before returns are available
+
+Run `python rotation.py --picks-only --csv examples/industries.csv --slots 5`. The same command accepts a scores file without `next_return`. It ignores any outcomes, checks supplied score dates and emits equal-weight holdings for each rule. Fees and returns are only computed in a regular replay, which still requires realised returns.

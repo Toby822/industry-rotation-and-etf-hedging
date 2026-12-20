@@ -105,3 +105,22 @@ class SignalGapTests(unittest.TestCase):
         rows[2]["late"] = 50
         path = list(hedge.replay(rows, "band", 100))
         self.assertEqual([r["share_gap"] for r in path[1:3]], [45, -55])
+
+
+class PicksOnlyTests(unittest.TestCase):
+    def test_missing_outcomes_do_not_change_picks(self):
+        rows = list(rotation.example())
+        expected = list(rotation.rotation(rows, 5))
+        for r in rows:
+            del r["next_return"]
+        picks = list(rotation.selections_only(rows, 5))
+        self.assertEqual([r["holdings"] for r in picks], [r["holdings"] for r in expected])
+        self.assertTrue(all(r["weight_per_asset"] == .2 and "net" not in r for r in picks))
+        with self.assertRaises(KeyError):
+            list(rotation.rotation(rows, 5))
+
+    def test_picks_keep_timing_checks_and_ignore_outcomes(self):
+        row = dict(next(rotation.example()), next_return="unknown", score_date="2025-01-01")
+        self.assertEqual(len(list(rotation.selections_only([row], 1))), 3)
+        with self.assertRaisesRegex(ValueError, "score_date"):
+            list(rotation.selections_only([dict(row, score_date=row["entry"])], 1))
