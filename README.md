@@ -124,3 +124,7 @@ The default `--study both` combines both sections. A single-study command reject
 ## Inspect a selection before returns are available
 
 Run `python rotation.py --picks-only --csv examples/industries.csv --slots 5`. The same command accepts a scores file without `next_return`. It ignores any outcomes, checks supplied score dates and emits equal-weight holdings for each rule. Fees and returns are only computed in a regular replay, which still requires realised returns.
+
+## Find a trade or industry
+
+Expand a table with two or more rows and type a date, industry or policy in **Filter rows**. Search matches text within any individual cell, ignoring case. Clear restores the rows in their original order. The filter affects that table only. Charts, totals and CSV downloads retain all observations. Without JavaScript the full tables remain available.

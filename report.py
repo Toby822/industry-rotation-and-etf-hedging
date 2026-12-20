@@ -45,6 +45,12 @@ td,th{padding:9px 12px;border-bottom:1px solid #dae3ec}
 th{color:#36506b;background:#f1f5f8}
 tr>:first-child{text-align:left;position:sticky;left:0;background:#f5f8fa}
 td.wrap{white-space:normal;min-width:16rem;overflow-wrap:anywhere;text-align:left}
+.filter{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:8px 0}
+.filter input,.filter button{max-width:100%;font:inherit;padding:7px 12px;border:1px solid #8593a0;
+border-radius:6px;background:white;color:inherit}
+.filter input{flex:1 1 180px;min-width:0}
+.filter button:enabled{background:#006b61;color:white;cursor:pointer}
+.filter output{font-size:.9rem;color:#475b70}
 section a{display:inline-block;color:#006b61;margin-bottom:14px}
 .positions td:not(:last-child){min-width:7.5rem;text-align:left}
 .shares{display:block;height:6px;background:#00796b;border-radius:3px}
@@ -644,6 +650,46 @@ def source(path, example):
     return "CSV · " + escape(path.name), read_rows(path, next(example()))
 
 
+FILTER_SCRIPT = """
+for (const box of document.querySelectorAll("details")) {
+  const table = box.querySelector("table")
+  if (!table || table.tBodies[0].rows.length < 2) continue
+  const rows = Array.from(table.tBodies[0].rows)
+  const text = rows.map(row => Array.from(row.cells, cell => cell.textContent.toLowerCase()))
+  const controls = document.createElement("div")
+  controls.className = "filter"
+  const input = document.createElement("input")
+  input.type = "search"
+  input.placeholder = "Filter rows"
+  input.setAttribute("aria-label", "Filter " + table.getAttribute("aria-label"))
+  const count = document.createElement("output")
+  count.setAttribute("aria-live", "polite")
+  const reset = document.createElement("button")
+  reset.type = "button"
+  reset.textContent = "Clear"
+  function update() {
+    const query = input.value.trim().toLowerCase()
+    let matches = 0
+    rows.forEach((row, index) => {
+      row.hidden = !text[index].some(cell => cell.includes(query))
+      if (!row.hidden) matches++
+    })
+    count.textContent = matches + " of " + rows.length + " rows"
+    reset.disabled = !input.value
+  }
+  input.addEventListener("input", update)
+  reset.addEventListener("click", () => {
+    input.value = ""
+    update()
+    input.focus()
+  })
+  controls.append(input, reset, count)
+  table.parentElement.before(controls)
+  update()
+}
+"""
+
+
 def render(args):
     sections = []
     if args.study in ("both", "rotation"):
@@ -665,8 +711,9 @@ def render(args):
 <title>{title}</title><style>{STYLE}</style></head>
 <body><main><header><small>Strategy comparison</small><h1>{title}</h1>
 <p>Signed bars start at the centre. Each chart has its own scale.
-Built-in examples use synthetic data and cannot establish historical performance.</p>
-<nav>{nav}</nav></header>{body}</main></body></html>"""
+Built-in examples use synthetic data and cannot establish historical performance.
+Table filters only change visible rows. Charts, totals and downloads always use the full data.</p>
+<nav>{nav}</nav></header>{body}</main><script>{FILTER_SCRIPT}</script></body></html>"""
 
 
 def main():

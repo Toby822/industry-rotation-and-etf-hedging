@@ -312,3 +312,15 @@ class ReportTests(unittest.TestCase):
                 for i in range(3)]
         self.assertIn("<td>3</td><td>+1.000</td><td>—</td><td>—</td>",
                       report.rotation_panel(rows, 1, 5))
+
+    def test_report_search_does_not_embed_csv_values_in_script(self):
+        from types import SimpleNamespace
+        from tempfile import TemporaryDirectory
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "scores.csv"
+            path.write_text("entry,asset,rank_score,p_top,p_bottom,next_return\n"
+                            "2025-01-01,</script><script>bad()</script>,1,.3,.2,.1\n")
+            page = report.render(SimpleNamespace(study="rotation", industries=path, slots=1, rotation_bps=5))
+        self.assertEqual(page.count("<script>"), 1)
+        self.assertNotIn("bad()", page.split("<script>")[1])
+        self.assertIn("Table filters only change visible rows", page)
