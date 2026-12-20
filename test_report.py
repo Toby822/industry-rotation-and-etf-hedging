@@ -245,3 +245,15 @@ class ReportTests(unittest.TestCase):
                 self.assertAlmostEqual(row["opening_cash"] + row["cash_change"], row["closing_cash"])
             self.assertAlmostEqual(sum(r["cash_change"] for r in block),
                                    paths[block[0]["policy"]][-1]["net_pnl"])
+
+    def test_put_comparison_cancels_common_fees_and_option_prices(self):
+        differences = []
+        for fee, bid in ((0, 1), (3.5, 5.1)):
+            rows = list(hedge.example())
+            rows[-1]["put_bid"] = bid
+            path = list(hedge.replay(rows, "band", 5, 2, fee))
+            mode, base, gross, change = next(report.put_comparison({"band": path}, fee))
+            self.assertAlmostEqual(base, 100 * (bid - 3.2) - 2 * fee)
+            self.assertAlmostEqual(change, gross - sum(abs(r["trade"]) * r["close"] * .0002 for r in path))
+            differences.append(change)
+        self.assertAlmostEqual(*differences)

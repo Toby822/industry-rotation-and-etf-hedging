@@ -110,3 +110,5 @@ The default `--study both` combines both sections. A single-study command reject
 **Entry coverage** shows the observed range and universe size. Gaps between calendar months are listed explicitly. The report never fills in absent months. It cannot identify missing periods before the first entry or after the last one.
 
 **Daily cash reconciliation** provides a downloadable ledger for each policy in one CSV. Each starts with zero cash. Add the signed stock, put and dividend flows and subtract fees. Intermediate balances exclude open positions and cannot be interpreted as daily profits.
+
+**What did trading the ETF add?** uses the same long put without shares as a reference. Each policy’s change equals stock gains plus dividends less stock fees. Put prices and option fees cancel from that difference.

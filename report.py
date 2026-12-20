@@ -469,6 +469,27 @@ def cash_panel(ledgers):
             + download("cash-flows", "daily cash", flows) + "</details>")
 
 
+def put_comparison(ledgers, fee):
+    """Measure the incremental result of adding shares to the same long put."""
+    for mode, path in ledgers.items():
+        stock, put, income, _, net = hedge_totals(path)
+        standalone = put - 2 * fee
+        yield mode, standalone, stock + income, net - standalone
+
+
+def put_panel(ledgers, fee):
+    comparisons = list(put_comparison(ledgers, fee))
+    return ("<details><summary>What did trading the ETF add?</summary>"
+            f"<p>The put on its own earned USD {comparisons[0][1]:+.2f} after both option fees. "
+            "Each bar shows the change from adding stock trades. A hedge can reduce gains "
+            "as well as losses. One path cannot measure risk reduction.</p>"
+            + bars("Change from put alone (USD)", {r[0]: r[-1] for r in comparisons}, "+.2f")
+            + table("Stock overlay in USD", ["Policy", "Put alone", "Stock plus dividends", "After stock fees"],
+                    ([mode, f"{base:+.2f}", f"{gross:+.2f}", f"{change:+.2f}"]
+                     for mode, base, gross, change in comparisons))
+            + "</details>")
+
+
 def hedge_panel(rows, threshold, bps, fee):
     rows = list(rows)
     summary, values, details = [], {}, []
@@ -493,6 +514,7 @@ def hedge_panel(rows, threshold, bps, fee):
             + bars("Net P&L at exit (USD)", values, "+.2f")
             + table("Hedge attribution", ["Policy", "Stock", "Put", "Dividends", "Fees", "Net P&L"], summary)
             + download("hedges", "hedge attribution", export)
+            + put_panel(ledgers, fee)
             + position_panel(ledgers)
             + cash_panel(ledgers)
             + "".join(details)
