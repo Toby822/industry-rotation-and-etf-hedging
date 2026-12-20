@@ -444,6 +444,31 @@ def position_panel(ledgers):
             f'<tbody>{"".join(rows)}</tbody></table></div>')
 
 
+def cash_flows(ledgers):
+    for policy, path in ledgers.items():
+        opening = 0.0
+        for r in path:
+            stock = -r["trade"] * r["close"]
+            change = fsum([stock, r["option_flow"], r["dividend_income"], -r["costs"]])
+            yield dict(policy=policy, date=r["date"], opening_cash=opening, stock_flow=stock,
+                       put_flow=r["option_flow"], dividends=r["dividend_income"],
+                       fees=r["costs"], cash_change=change, closing_cash=r["cash"])
+            opening = r["cash"]
+
+
+def cash_panel(ledgers):
+    flows = list(cash_flows(ledgers))
+    return ("<details><summary>Daily cash reconciliation</summary>"
+            "<p>Purchases use cash and sales release it. Fees are positive charges. "
+            "Opening cash plus stock, put and dividend flows less fees gives closing cash. "
+            "Only the last balance includes liquidation.</p>"
+            + table("Cash movements in USD", ["Policy", "Date", "Opening", "Stock", "Put",
+                    "Dividends", "Fees", "Change", "Closing"],
+                    ([r["policy"], r["date"], *[f"{v:,.4f}" for v in list(r.values())[2:]]]
+                     for r in flows))
+            + download("cash-flows", "daily cash", flows) + "</details>")
+
+
 def hedge_panel(rows, threshold, bps, fee):
     rows = list(rows)
     summary, values, details = [], {}, []
@@ -469,6 +494,7 @@ def hedge_panel(rows, threshold, bps, fee):
             + table("Hedge attribution", ["Policy", "Stock", "Put", "Dividends", "Fees", "Net P&L"], summary)
             + download("hedges", "hedge attribution", export)
             + position_panel(ledgers)
+            + cash_panel(ledgers)
             + "".join(details)
             + stock_cost_panel(ledgers, bps, fee)
             + band_panel(rows, threshold, bps, fee)

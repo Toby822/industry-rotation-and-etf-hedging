@@ -96,7 +96,9 @@ class ReportTests(unittest.TestCase):
         files = {}
         for name, payload in re.findall(r'download="(.*?)\.csv" href="data:text/csv;charset=utf-8,([^"]+)"', page):
             files[name] = list(csv.DictReader(io.StringIO(unquote(payload))))
-        self.assertEqual(set(files), {"portfolios", "fee-scenarios", "hedges", "bands", "monthly-gaps"})
+        self.assertEqual(set(files), {"portfolios", "fee-scenarios", "hedges", "bands", "monthly-gaps", "cash-flows"})
+        self.assertEqual(len(files["cash-flows"]), 18)
+        self.assertEqual(files["cash-flows"][-1]["closing_cash"], files["hedges"][-1]["net_pnl"])
         self.assertEqual(len(files["portfolios"]), 4)
         selected = [r for r in files["fee-scenarios"] if r["selected"] == "1"]
         self.assertEqual(len(selected), 4)
@@ -229,3 +231,17 @@ class ReportTests(unittest.TestCase):
     def test_adjacent_december_and_january_have_no_gap(self):
         rows = [dict(entry=day, holdings=["X"]) for day in ("2024-12-30", "2025-01-02")]
         self.assertNotIn("Missing entry months", report.coverage_panel(rows))
+
+    def test_cash_reconciliation_resets_for_each_policy(self):
+        paths = {k: list(hedge.replay(hedge.example(), k)) for k in ("gamma", "lag")}
+        flows = list(report.cash_flows(paths))
+        for start in (0, 6):
+            block = flows[start:start+6]
+            self.assertEqual(block[0]["opening_cash"], 0)
+            self.assertLess(block[0]["stock_flow"], 0)
+            self.assertGreater(block[-1]["stock_flow"], 0)
+            self.assertGreater(block[2]["dividends"], 0)
+            for row in block:
+                self.assertAlmostEqual(row["opening_cash"] + row["cash_change"], row["closing_cash"])
+            self.assertAlmostEqual(sum(r["cash_change"] for r in block),
+                                   paths[block[0]["policy"]][-1]["net_pnl"])
