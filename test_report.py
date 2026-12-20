@@ -271,3 +271,14 @@ class ReportTests(unittest.TestCase):
                 list(hedge.replay(changed))
         with self.assertRaisesRegex(ValueError, "greeks_date"):
             list(hedge.replay([rows[0]] + dated[1:]))
+
+    def test_active_contributions_include_omitted_industries(self):
+        effects = report.active_contributions({"A": .06, "B": -.03, "C": .09}, ["A"])
+        self.assertAlmostEqual(effects["A"], .04)
+        self.assertAlmostEqual(effects["B"], .01)
+        self.assertAlmostEqual(effects["C"], -.03)
+        self.assertAlmostEqual(sum(effects.values()), .06 - (.06 - .03 + .09) / 3)
+        self.assertEqual(report.active_contributions({"A": .1}, ["A"]), {"A": 0})
+        page = report.rotation_panel(rotation.example(), 49, 5)
+        self.assertNotIn("(omitted)", page)
+        self.assertIn("Active return drivers", page)

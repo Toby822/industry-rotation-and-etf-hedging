@@ -286,6 +286,47 @@ def coverage_panel(benchmark):
             + "</aside>")
 
 
+def active_contributions(returns, holdings):
+    """Per-industry contribution to this period’s gross gap to equal weight."""
+    selected = set(holdings)
+    benchmark = 1 / len(returns)
+    return {asset: ((1 / len(selected) if asset in selected else 0) - benchmark) * ret
+            for asset, ret in returns.items()}
+
+
+def attribution_by_industry(paths, rows):
+    realised = {}
+    for row in rows:
+        realised.setdefault(row["entry"], {})[row["asset"].strip()] = float(row["next_return"])
+    data = []
+    for name, path in paths.items():
+        if name == "All industries":
+            continue
+        for r, base in zip(path, paths["All industries"], strict=True):
+            effects = active_contributions(realised[r["entry"]], r["holdings"])
+            gross = fsum(effects.values())
+            net = r["net"] - base["net"]
+            high = min(effects, key=lambda a: (-effects[a], a))
+            low = min(effects, key=lambda a: (effects[a], a))
+
+            def label(asset):
+                if asset is None:
+                    return "—"
+                status = "held" if asset in r["holdings"] else "omitted"
+                return f"{asset} ({status}) {100*effects[asset]:+.3f}"
+            data.append([r["entry"], name, label(high if high and effects[high] > 0 else None),
+                         label(low if low and effects[low] < 0 else None),
+                         f"{100*gross:+.3f}", f"{100*(net-gross):+.3f}", f"{100*net:+.3f}"])
+    return ("<details><summary>Which industries drove the gap?</summary>"
+            "<p>Each industry contributes its weight difference from equal weight times its return. "
+            "Omitting a falling industry can help. Only the largest positive and negative effects "
+            "are named. Gross includes all industries. The cost effect reconciles gross to net. "
+            "All figures are percentage points per period.</p>"
+            + table("Active return drivers", ["Entry", "Rule", "Largest gain", "Largest drag",
+                                              "Gross gap", "Cost effect", "Net gap"], data)
+            + "</details>")
+
+
 def rotation_panel(rows, slots, bps):
     rows = list(rows)
     names = {"rank": "Rank", "top": "Top probability", "top_minus_bottom": "Top − bottom"}
@@ -324,6 +365,7 @@ def rotation_panel(rows, slots, bps):
             + wealth_chart(curves)
             + recovery_panel(paths, curves)
             + monthly_panel(paths)
+            + attribution_by_industry(paths, rows)
             + turnover_panel(paths)
             + overlap_panel(paths)
             + fee_table(paths, bps)

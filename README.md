@@ -114,3 +114,5 @@ The default `--study both` combines both sections. A single-study command reject
 **What did trading the ETF add?** uses the same long put without shares as a reference. Each policy’s change equals stock gains plus dividends less stock fees. Put prices and option fees cancel from that difference.
 
 **Greek timing** checks an optional `greeks_date` column in the put CSV. Supply a date earlier than the first trade, then the previous supplied session date on the next four decision rows. Leave the liquidation cell blank. The check also applies to fallback delta. The first date cannot be checked against an exchange calendar, and no date check proves intraday availability.
+
+**Which industries drove the gap?** shows the largest positive and negative contributions to each rule’s monthly gross difference from equal weight. Both selected and omitted industries matter. The cost effect equals the benchmark’s drag less the rule’s drag. These differences apply to one period at a time.
