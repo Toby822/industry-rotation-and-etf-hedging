@@ -128,3 +128,7 @@ Run `python rotation.py --picks-only --csv examples/industries.csv --slots 5`. T
 ## Find a trade or industry
 
 Expand a table with two or more rows and type a date, industry or policy in **Filter rows**. Search matches text within any individual cell, ignoring case. Clear restores the rows in their original order. The filter affects that table only. Charts, totals and CSV downloads retain all observations. Without JavaScript the full tables remain available.
+
+## Output safety
+
+Choose a regular HTML output file separate from the input CSVs. The report rejects symbolic links and hard links to the supplied inputs. It writes a temporary file in the destination directory before replacing an existing report, so an interrupted write leaves the previous report intact.

@@ -9,6 +9,7 @@ from math import fsum, prod
 from itertools import groupby
 from statistics import correlation
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 
 import hedge
 import rotation
@@ -716,6 +717,24 @@ Table filters only change visible rows. Charts, totals and downloads always use 
 <nav>{nav}</nav></header>{body}</main><script>{FILTER_SCRIPT}</script></body></html>"""
 
 
+def write_report(output, page, inputs):
+    """Replace a complete HTML report without truncating any linked files."""
+    if output.suffix.lower() != ".html" or output.is_symlink():
+        raise ValueError("Choose a regular .html output file")
+    if output.exists() and (not output.is_file() or any(
+            path and output.samefile(path) for path in inputs)):
+        raise ValueError("Choose an output file separate from the input CSVs")
+    temporary = None
+    try:
+        with NamedTemporaryFile(mode="w", dir=output.parent, encoding="utf-8", delete=False) as f:
+            temporary = Path(f.name)
+            f.write(page)
+        temporary.replace(output)
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--study", choices=("both", "rotation", "hedging"), default="both",
@@ -732,11 +751,7 @@ def main():
     if (args.study == "hedging" and args.industries) or (args.study == "rotation" and args.put):
         p.error("Input CSV does not match the selected study")
     try:
-        if args.output.suffix.lower() != ".html" or any(
-                path and path.resolve() == args.output.resolve() for path in (args.industries, args.put)):
-            p.error("Choose a separate .html output file")
-        page = render(args)
-        args.output.write_text(page, encoding="utf-8")
+        write_report(args.output, render(args), (args.industries, args.put))
     except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
         p.error(str(exc))
     print(args.output)

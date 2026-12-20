@@ -324,3 +324,33 @@ class ReportTests(unittest.TestCase):
         self.assertEqual(page.count("<script>"), 1)
         self.assertNotIn("bad()", page.split("<script>")[1])
         self.assertIn("Table filters only change visible rows", page)
+
+    def test_report_writes_preserve_linked_inputs(self):
+        from tempfile import TemporaryDirectory
+        with TemporaryDirectory() as tmp:
+            source = Path(tmp) / "source.csv"
+            source.write_text("original")
+            output = Path(tmp) / "report.html"
+            output.hardlink_to(source)
+            with self.assertRaises(ValueError):
+                report.write_report(output, "new", (None, source))
+            self.assertEqual(source.read_text(), "original")
+            output.unlink()
+            output.symlink_to(source)
+            with self.assertRaises(ValueError):
+                report.write_report(output, "new", (None, source))
+            self.assertEqual(source.read_text(), "original")
+
+    def test_failed_replacement_preserves_previous_report(self):
+        from tempfile import TemporaryDirectory
+        from unittest.mock import patch
+        with TemporaryDirectory() as tmp:
+            output = Path(tmp) / "report.html"
+            report.write_report(output, "previous", ())
+            with patch.object(Path, "replace", side_effect=OSError("failed")):
+                with self.assertRaises(OSError):
+                    report.write_report(output, "partial", ())
+            self.assertEqual(output.read_text(), "previous")
+            self.assertEqual(list(Path(tmp).iterdir()), [output])
+            report.write_report(output, "complete", ())
+            self.assertEqual(output.read_text(), "complete")
