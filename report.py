@@ -509,8 +509,11 @@ def hedge_panel(rows, threshold, bps, fee):
                        ([r["date"], r["source"], r["signal_shares"], r["position"], r["share_gap"], f'{r["trade"]:+d}',
                          f'{r["close"]:.2f}', f'{r["costs"]:.2f}', f'{r["cash"]:.2f}'] for r in path))
         details.append(f"<details><summary>{name} · trades and cash</summary>{ledger}</details>")
+    timing = ("Greek dates precede entry and match the preceding supplied sessions thereafter."
+              if "greeks_date" in rows[0] else "Greek dates not supplied. Lag timing is unverified.")
     return (f"<p>One put · {threshold} share band · {bps:g} bps on shares · ${fee:g} per option trade. "
             "All amounts in USD. Cash excludes open positions. Fallback uses lagged delta.</p>"
+            + f"<p><strong>Greek timing</strong> · {timing}</p>"
             + bars("Net P&L at exit (USD)", values, "+.2f")
             + table("Hedge attribution", ["Policy", "Stock", "Put", "Dividends", "Fees", "Net P&L"], summary)
             + download("hedges", "hedge attribution", export)

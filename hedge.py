@@ -35,11 +35,19 @@ def replay(rows, mode="gamma", threshold=5, bps=1, fee=.65):
     if not 0 <= threshold <= 100:
         raise ValueError("Threshold must be between 0 and 100 shares")
     bps, fee = price(bps), price(fee)
+    dated = any("greeks_date" in r for r in rows)
     shares, cash, last = 0, 0.0, None
     for i, r in enumerate(rows):
         day = date.fromisoformat(r["date"])
         if last and day <= last:
             raise ValueError("Dates must strictly increase")
+        if dated and i < 5:
+            try:
+                observed = date.fromisoformat(r["greeks_date"])
+            except (KeyError, ValueError, TypeError) as exc:
+                raise ValueError(f"Missing or invalid greeks_date for {day}") from exc
+            if observed >= day or (last is not None and observed != last):
+                raise ValueError(f"greeks_date must match the prior session for {day}")
         last = day
         close, dividend = price(r["close"]), price(r["dividend"])
         if not close:

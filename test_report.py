@@ -257,3 +257,17 @@ class ReportTests(unittest.TestCase):
             self.assertAlmostEqual(change, gross - sum(abs(r["trade"]) * r["close"] * .0002 for r in path))
             differences.append(change)
         self.assertAlmostEqual(*differences)
+
+    def test_lagged_greeks_must_match_the_previous_observation(self):
+        rows = list(hedge.example())
+        dates = ["2025-02-28"] + [r["date"] for r in rows[:4]] + [""]
+        dated = [dict(r, greeks_date=d) for r, d in zip(rows, dates)]
+        self.assertEqual(list(hedge.replay(dated)), list(hedge.replay(rows)))
+        self.assertIn("Lag timing is unverified", report.hedge_panel(rows, 5, 1, .65))
+        for i, bad in ((0, "2025-03-03"), (1, "2025-02-28"), (2, "2025-03-06"), (3, "")):
+            changed = dated.copy()
+            changed[i] = dict(changed[i], greeks_date=bad)
+            with self.assertRaisesRegex(ValueError, "greeks_date"):
+                list(hedge.replay(changed))
+        with self.assertRaisesRegex(ValueError, "greeks_date"):
+            list(hedge.replay([rows[0]] + dated[1:]))
