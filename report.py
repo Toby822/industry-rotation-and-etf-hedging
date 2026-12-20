@@ -6,6 +6,8 @@ from io import StringIO
 from urllib.parse import quote
 from html import escape
 from math import fsum, prod
+from itertools import groupby
+from statistics import correlation
 from pathlib import Path
 
 import hedge
@@ -358,6 +360,41 @@ def breadth_panel(rows, slots, bps, names, paths):
             + "</details>")
 
 
+def midranks(values):
+    """Average the one-based ranks of ties, preserving input order."""
+    ranks = [0.0] * len(values)
+    start = 1
+    for _, tied in groupby(sorted(range(len(values)), key=values.__getitem__), key=values.__getitem__):
+        indices = list(tied)
+        for i in indices:
+            ranks[i] = start + (len(indices) - 1) / 2
+        start += len(indices)
+    return ranks
+
+
+def rank_ic(scores, returns):
+    if len(set(scores)) < 2 or len(set(returns)) < 2:
+        return None
+    return correlation(midranks(scores), midranks(returns))
+
+
+def ranking_panel(rows, names):
+    rules = rotation.scoring_rules()
+    data = []
+    for entry, group in groupby(rows, key=lambda r: r["entry"]):
+        records = list(group)
+        signals = [{k: float(r[k]) for k in ("rank_score", "p_top", "p_bottom")} for r in records]
+        returns = [float(r["next_return"]) for r in records]
+        values = [rank_ic([score(x) for x in signals], returns) for score in rules.values()]
+        data.append([entry, len(records), *["—" if v is None else f"{v:+.3f}" for v in values]])
+    return ("<details><summary>How well did the scores rank returns?</summary>"
+            "<p>Spearman rank correlation across all industries at each entry. "
+            "Positive values mean higher scores tended to precede higher gross returns. "
+            "Ties receive average ranks. A dash means insufficient variation.</p>"
+            + table("Rank information coefficient", ["Entry", "Industries", *[names[k] for k in rules]], data)
+            + "</details>")
+
+
 def rotation_panel(rows, slots, bps):
     rows = list(rows)
     names = {"rank": "Rank", "top": "Top probability", "top_minus_bottom": "Top − bottom"}
@@ -396,6 +433,7 @@ def rotation_panel(rows, slots, bps):
             + wealth_chart(curves)
             + recovery_panel(paths, curves)
             + monthly_panel(paths)
+            + ranking_panel(rows, names)
             + attribution_by_industry(paths, rows)
             + turnover_panel(paths)
             + overlap_panel(paths)

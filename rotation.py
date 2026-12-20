@@ -24,16 +24,19 @@ def example():
                        next_return=((13*i+month*9) % 31 - 15) / 100)
 
 
-def select(signals, slots):
-    """Use only information available at formation. Break ties by identifier."""
-    if not 1 <= slots <= len(signals):
-        raise ValueError("Require at least as many distinct assets as slots")
-    rules = {
+def scoring_rules():
+    return {
         "rank": lambda x: x["rank_score"],
         "top": lambda x: x["p_top"],
         "top_minus_bottom": lambda x: x["p_top"] - x["p_bottom"],
     }
-    for rule, score in rules.items():
+
+
+def select(signals, slots):
+    """Use only information available at formation. Break ties by identifier."""
+    if not 1 <= slots <= len(signals):
+        raise ValueError("Require at least as many distinct assets as slots")
+    for rule, score in scoring_rules().items():
         yield rule, sorted(signals, key=lambda a: (-score(signals[a]), a))[:slots]
 
 

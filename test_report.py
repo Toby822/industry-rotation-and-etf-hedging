@@ -299,3 +299,16 @@ class ReportTests(unittest.TestCase):
         rank = [r for r in rotation.rotation(rows, 5, 15) if r["rule"] == "rank"]
         net = report.portfolio_totals(rank)[1]
         self.assertIn(f"<td>5</td><td>Rank</td><td>{net:+.3%}</td>", page)
+
+    def test_rank_ic_handles_ties_and_undefined_cross_sections(self):
+        self.assertEqual(report.midranks([5, 3, 3, 4]), [4, 1.5, 1.5, 3])
+        self.assertAlmostEqual(report.rank_ic([1, 1, 2], [1, 2, 3]), 3**.5 / 2)
+        self.assertAlmostEqual(report.rank_ic([1, 2, 3], [3, 2, 1]), -1)
+        self.assertIsNone(report.rank_ic([2, 2], [1, 2]))
+        self.assertIsNone(report.rank_ic([1], [2]))
+
+    def test_rank_diagnostic_uses_whole_universe(self):
+        rows = [dict(next(rotation.example()), asset=str(i), rank_score=i, next_return=.01*i)
+                for i in range(3)]
+        self.assertIn("<td>3</td><td>+1.000</td><td>—</td><td>—</td>",
+                      report.rotation_panel(rows, 1, 5))

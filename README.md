@@ -118,3 +118,5 @@ The default `--study both` combines both sections. A single-study command reject
 **Which industries drove the gap?** shows the largest positive and negative contributions to each rule’s monthly gross difference from equal weight. Both selected and omitted industries matter. The cost effect equals the benchmark’s drag less the rule’s drag. These differences apply to one period at a time.
 
 **Portfolio size sensitivity** compares fixed counts up to the smallest available universe. Each alternative runs the same replay with its own turnover. A total loss in an alternative marks that size unavailable for comparison. A total loss in the requested portfolio still stops the report.
+
+**How well did the scores rank returns?** compares saved scores with subsequent gross returns using the full cross-section at each entry. The rank information coefficient is descriptive. Realised returns enter this diagnostic after selection and never determine the portfolio. No model is fitted.
