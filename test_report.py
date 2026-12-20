@@ -282,3 +282,20 @@ class ReportTests(unittest.TestCase):
         page = report.rotation_panel(rotation.example(), 49, 5)
         self.assertNotIn("(omitted)", page)
         self.assertIn("Active return drivers", page)
+
+    def test_size_scenarios_respect_universe_and_report_total_loss(self):
+        rows = [dict(next(rotation.example()), asset=asset, rank_score=score, next_return=ret)
+                for asset, score, ret in [("A", 1, -1), ("B", 0, .2)]]
+        page = report.rotation_panel(rows, 2, 5)
+        self.assertIn("Wipeout in at least one rule", page)
+        self.assertNotIn("<td>5</td><td>Rank</td>", page)
+        self.assertIn("<td>2 (selected)</td><td>Rank</td>", page)
+        with self.assertRaises(rotation.PortfolioWipeout):
+            report.rotation_panel(rows, 1, 5)
+
+    def test_size_scenario_uses_replayed_costs(self):
+        rows = list(rotation.example())
+        page = report.rotation_panel(rows, 8, 15)
+        rank = [r for r in rotation.rotation(rows, 5, 15) if r["rule"] == "rank"]
+        net = report.portfolio_totals(rank)[1]
+        self.assertIn(f"<td>5</td><td>Rank</td><td>{net:+.3%}</td>", page)

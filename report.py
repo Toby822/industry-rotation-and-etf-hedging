@@ -327,6 +327,37 @@ def attribution_by_industry(paths, rows):
             + "</details>")
 
 
+def breadth_panel(rows, slots, bps, names, paths):
+    limit = min(len(r["holdings"]) for r in paths["All industries"])
+    data = []
+    for size in sorted({1, 5, 10, 20, slots, limit}):
+        if size > limit:
+            continue
+        label = str(size) + (" (selected)" if size == slots else "")
+        if size == slots:
+            scenarios = paths
+        else:
+            scenarios = {n: [] for n in paths if n != "All industries"}
+            try:
+                for row in rotation.rotation(rows, size, bps):
+                    scenarios[names[row["rule"]]].append(row)
+            except rotation.PortfolioWipeout:
+                data.append([label, "Wipeout in at least one rule", "—", "—", "—"])
+                continue
+        for name, path in scenarios.items():
+            if name == "All industries":
+                continue
+            _, net, turnover = portfolio_totals(path)
+            worst = min(dd for _, dd in wealth_path(path))
+            data.append([label, name, f"{net:+.3%}", f"{turnover:.3f}×", f"{worst:.2%}"])
+    return ("<details><summary>Portfolio size sensitivity</summary>"
+            "<p>Each fixed position count uses the same scores, dates and per-side fees. "
+            "The smallest monthly universe limits the range. Comparing these paths after the "
+            "fact cannot select a future optimum.</p>"
+            + table("Position count comparison", ["Positions", "Rule", "Net", "Turnover", "Max drawdown"], data)
+            + "</details>")
+
+
 def rotation_panel(rows, slots, bps):
     rows = list(rows)
     names = {"rank": "Rank", "top": "Top probability", "top_minus_bottom": "Top − bottom"}
@@ -369,6 +400,7 @@ def rotation_panel(rows, slots, bps):
             + turnover_panel(paths)
             + overlap_panel(paths)
             + fee_table(paths, bps)
+            + breadth_panel(rows, slots, bps, names, paths)
             + "".join(details))
 
 

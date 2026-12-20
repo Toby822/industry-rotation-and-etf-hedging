@@ -9,6 +9,10 @@ from itertools import groupby
 from replay_csv import read_rows
 
 
+class PortfolioWipeout(ValueError):
+    """No capital remains for the next rebalance."""
+
+
 def example():
     """Three synthetic monthly cross-sections with precomputed model scores."""
     for month in range(1, 4):
@@ -81,7 +85,7 @@ def rotation(rows, slots=10, cost_bps=5, *, benchmark=False):
             resized = math.fsum(abs(target[a] - prior[a]) for a in target.keys() & prior.keys())
             gross = math.fsum(realised[a] / count for a in picks)
             if gross <= -1:
-                raise ValueError("Portfolio wiped out, no capital for next rebalance")
+                raise PortfolioWipeout("Portfolio wiped out, no capital for next rebalance")
             previous[rule] = {a: (1 + realised[a]) / count / (1 + gross) for a in picks}
             yield dict(entry=entry, rule=rule, holdings=picks, turnover=turnover,
                        gross=gross, net=(1 - turnover * cost_bps / 10000) * (1 + gross) - 1,
