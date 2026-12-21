@@ -500,3 +500,29 @@ class ReportTests(unittest.TestCase):
         self.assertIn('data-numeric>Drawdown', report.rotation_panel(rotation.example(), 5, 5))
         self.assertIn('data-numeric>Cash', report.hedge_panel(hedge.example(), 5, 1, .65))
 
+
+    def test_table_navigation_targets_are_local_to_each_study(self):
+        from html.parser import HTMLParser
+        from types import SimpleNamespace
+
+        class Panels(HTMLParser):
+            def __init__(self):
+                super().__init__()
+                self.sections = {}
+                self.section = None
+
+            def handle_starttag(self, tag, attrs):
+                if tag == "section":
+                    self.section = dict(attrs)["id"]
+                    self.sections[self.section] = []
+                if tag in ("details", "summary"):
+                    self.sections[self.section].append(tag)
+
+        parser = Panels()
+        parser.feed(report.render(SimpleNamespace(study="both", industries=None, put=None, slots=5,
+                                                rotation_bps=5, threshold=5, stock_bps=1, fee=.65)))
+        self.assertEqual(set(parser.sections), {"rotation", "hedging"})
+        for tags in parser.sections.values():
+            self.assertGreaterEqual(len(tags), 4)
+            self.assertEqual(tags, ["details", "summary"] * (len(tags) // 2))
+

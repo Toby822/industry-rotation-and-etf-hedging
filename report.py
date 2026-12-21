@@ -51,9 +51,12 @@ th[aria-sort=descending] button::after{content:" ↓"}
 tr>:first-child{text-align:left;position:sticky;left:0;background:#f5f8fa}
 td.wrap{white-space:normal;min-width:16rem;overflow-wrap:anywhere;text-align:left}
 .filter{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:8px 0}
-.filter input,.filter button{max-width:100%;font:inherit;padding:7px 12px;border:1px solid #8593a0;
+.filter input,.filter button,.jump select,.back{max-width:100%;font:inherit;padding:7px 12px;border:1px solid #8593a0;
 border-radius:6px;background:white;color:inherit}
-.filter input{flex:1 1 180px;min-width:0}
+.jump{padding:12px;background:#eff5f7;border-radius:8px}
+.back{color:#006b61;cursor:pointer;margin:0 0 16px}
+.jump,details{scroll-margin-top:12px}
+.filter input,.jump select{flex:1 1 180px;min-width:0}
 .filter button:enabled{background:#006b61;color:white;cursor:pointer}
 .filter output{font-size:.9rem;color:#475b70}
 section a{display:inline-block;color:#006b61;margin-bottom:14px}
@@ -829,6 +832,43 @@ def source(path, example):
 
 
 FILTER_SCRIPT = """
+for (const section of document.querySelectorAll("main section")) {
+  const panels = Array.from(section.querySelectorAll("details"))
+  if (panels.length < 2) continue
+  const heading = section.querySelector("h2")
+  const controls = document.createElement("div")
+  controls.className = "filter jump"
+  const select = document.createElement("select")
+  select.setAttribute("aria-label", "Choose a table in " + heading.textContent)
+  for (const panel of panels) {
+    const option = document.createElement("option")
+    option.textContent = panel.querySelector("summary").textContent
+    select.append(option)
+  }
+  const go = document.createElement("button")
+  go.type = "button"
+  go.textContent = "Open table"
+  go.addEventListener("click", () => {
+    const panel = panels[select.selectedIndex]
+    panel.open = true
+    panel.querySelector("summary").focus({preventScroll: true})
+    panel.scrollIntoView({block: "start"})
+  })
+  controls.append(select, go)
+  heading.after(controls)
+  for (const panel of panels) {
+    const back = document.createElement("button")
+    back.type = "button"
+    back.className = "back"
+    back.textContent = "Back to table list"
+    back.addEventListener("click", () => {
+      select.focus({preventScroll: true})
+      controls.scrollIntoView({block: "start"})
+    })
+    panel.append(back)
+  }
+}
+
 for (const box of document.querySelectorAll("details")) {
   const table = box.querySelector("table")
   if (!table || table.tBodies[0].rows.length < 2) continue
