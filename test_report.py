@@ -372,3 +372,30 @@ class ReportTests(unittest.TestCase):
         self.assertEqual(report.selection_boundary(signals, 2, score), ("B", "C", 0, 3))
         self.assertEqual(report.selection_boundary(signals, 1, score), ("A", "B", 1, 0))
         self.assertEqual(report.selection_boundary(signals, 4, score), ("D", None, None, 0))
+
+    def test_selection_report_without_outcomes(self):
+        from tempfile import TemporaryDirectory
+        from types import SimpleNamespace
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / "signals.csv"
+            csv = ("entry,asset,rank_score,p_top,p_bottom,score_date\n"
+                   "2025-01-02,A&B,1,.1,.2,2025-01-01\n"
+                   "2025-01-02,B,0,.4,.2,2025-01-01\n")
+            path.write_text(csv)
+            args = SimpleNamespace(study="picks", industries=path, slots=1)
+            page = report.render(args)
+            self.assertIn("100.000%", page)
+            self.assertIn("A&amp;B", page)
+            self.assertIn("Selection boundary", page)
+            self.assertNotIn("Wealth", page)
+            self.assertNotIn("download=", page)
+            path.write_text(csv.replace("2025-01-01", "2025-01-02"))
+            with self.assertRaisesRegex(ValueError, "must precede"):
+                report.render(args)
+
+    def test_picks_ignore_future_data(self):
+        rows = list(rotation.example())
+        page = report.picks_panel(rows, 5)
+        self.assertIn("Score dates unavailable", page)
+        self.assertEqual(page, report.picks_panel([dict(r, next_return="unknown") for r in rows], 5))
+

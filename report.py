@@ -459,9 +459,24 @@ def boundary_panel(rows, slots, names):
             + "</details>")
 
 
+RULE_NAMES = {"rank": "Rank", "top": "Top probability", "top_minus_bottom": "Top − bottom"}
+
+
+def picks_panel(rows, slots):
+    data = [[r["entry"], RULE_NAMES[r["rule"]], f'{r["weight_per_asset"]:.3%}', r["holdings"]]
+            for r in rotation.selections_only(rows, slots)]
+    timing = ("All supplied score dates precede entry." if "score_date" in rows[0]
+              else "Score dates unavailable. Check signal timing before use.")
+    return (f"<p>{timing} These are equal-weight targets in score order. "
+            "No holding returns or trading costs are used.</p>"
+            "<details open><summary>Target portfolios</summary>"
+            + table("Saved score selections", ["Entry", "Rule", "Weight each", "Holdings"], data)
+            + "</details>" + boundary_panel(rows, slots, RULE_NAMES))
+
+
 def rotation_panel(rows, slots, bps):
     rows = list(rows)
-    names = {"rank": "Rank", "top": "Top probability", "top_minus_bottom": "Top − bottom"}
+    names = RULE_NAMES.copy()
     names["equal_weight"] = "All industries"
     paths = {name: [] for name in names.values()}
     for r in rotation.rotation(rows, slots, bps, benchmark=True):
@@ -752,6 +767,13 @@ for (const box of document.querySelectorAll("details")) {
 
 def render(args):
     sections = []
+    if args.study == "picks":
+        if args.industries:
+            scores = read_rows(args.industries, set(next(rotation.example())) - {"next_return"})
+            label = "CSV · " + escape(args.industries.name)
+        else:
+            label, scores = source(None, rotation.example)
+        sections.append(("picks", "Industry selections", label, picks_panel(scores, args.slots)))
     if args.study in ("both", "rotation"):
         label, scores = source(args.industries, rotation.example)
         sections.append(("rotation", "Industry rotation", label,
@@ -765,12 +787,14 @@ def render(args):
     body = "".join(f'<section id="{key}"><small>{i:02d} · {label}</small>'
                    f'<h2>{name}</h2>{panel}</section>'
                    for i, (key, name, label, panel) in enumerate(sections, 1))
+    intro = ("Selections use saved scores only." if args.study == "picks" else
+             "Signed bars start at the centre. Each chart has its own scale.")
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{title}</title><style>{STYLE}</style></head>
 <body><main><header><small>Strategy comparison</small><h1>{title}</h1>
-<p>Signed bars start at the centre. Each chart has its own scale.
+<p>{intro}
 Built-in examples use synthetic data and cannot establish historical performance.
 Table filters only change visible rows. Charts, totals and downloads always use the full data.</p>
 <nav>{nav}</nav></header>{body}</main><script>{FILTER_SCRIPT}</script></body></html>"""
@@ -796,7 +820,7 @@ def write_report(output, page, inputs):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--study", choices=("both", "rotation", "hedging"), default="both",
+    p.add_argument("--study", choices=("both", "rotation", "hedging", "picks"), default="both",
                    help="Include only the chosen study or both by default")
     p.add_argument("--industries", type=Path)
     p.add_argument("--put", type=Path)
@@ -807,7 +831,7 @@ def main():
     p.add_argument("--fee", type=float, default=.65)
     p.add_argument("--output", type=Path, default=Path("report.html"))
     args = p.parse_args()
-    if (args.study == "hedging" and args.industries) or (args.study == "rotation" and args.put):
+    if (args.study == "hedging" and args.industries) or (args.study in ("rotation", "picks") and args.put):
         p.error("Input CSV does not match the selected study")
     try:
         write_report(args.output, render(args), (args.industries, args.put))

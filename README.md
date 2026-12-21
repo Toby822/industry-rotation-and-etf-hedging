@@ -138,3 +138,7 @@ Choose a regular HTML output file separate from the input CSVs. The report rejec
 Open **Which holdings changed?** to search for an industry across the three selection rules. Dropped means it was present but no longer selected. Missing means it disappeared from the supplied universe, which may warrant checking data coverage. The first row for each rule shows its opening positions.
 
 **How close was the selection cut-off?** compares the two scores on either side of the final slot. A gap of zero flags a choice made by the alphabetical tie-break. The comparison uses only saved scores and ignores holding-period returns.
+
+### Review selections before returns arrive
+
+Run `python report.py --study picks --industries examples/industries.csv --slots 5 --output picks.html`. Open **Target portfolios** to search by month or industry and check the score cut-off below. The same command accepts a file without `next_return`. Any returns supplied are ignored. Optional `score_date` must precede entry on every row. Without it the report flags that timing cannot be checked. Use `--study rotation` for realised results once returns are available.
