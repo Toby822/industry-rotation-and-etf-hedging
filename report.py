@@ -714,6 +714,37 @@ def outage_panel(rows, ledgers, threshold, bps, fee):
             + "</details>")
 
 
+def funding_exposure(path):
+    """Measure closing cash deficits carried to the next supplied close."""
+    peak, first, days, exposures = 0.0, None, 0, []
+    for current, following in zip(path, path[1:]):
+        deficit = -current["cash"]
+        if deficit <= 0:
+            continue
+        if deficit > peak:
+            peak, first = deficit, current["date"]
+        span = (date.fromisoformat(following["date"]) - date.fromisoformat(current["date"])).days
+        days += span
+        exposures.append(deficit * span)
+    return peak, first, days, fsum(exposures) / 36500
+
+
+def funding_panel(ledgers):
+    data = []
+    for mode, path in ledgers.items():
+        peak, first, days, per_point = funding_exposure(path)
+        data.append([mode, f"{peak:,.2f}", first or "—", days, f"{per_point:.4f}",
+                     f'{path[-1]["net_pnl"] - 5 * per_point:+.4f}'])
+    return ("<details><summary>How much cash does the hedge tie up?</summary>"
+            "<p>Each negative closing cash balance is funded until the next close, including weekends. "
+            "Simple interest uses actual calendar days over 365 with no interest on positive cash. "
+            "Peak shows the largest overnight deficit, excluding intraday and margin requirements. "
+            "The 5% annual rate is illustrative. Headline results still use zero financing.</p>"
+            + table("Funding sensitivity in USD", ["Policy", "Peak deficit", "First peak",
+                    "Days funded", "Cost per 1% annual", "Net at 5%"], data)
+            + "</details>")
+
+
 def hedge_panel(rows, threshold, bps, fee):
     rows = list(rows)
     summary, values, details = [], {}, []
@@ -746,6 +777,7 @@ def hedge_panel(rows, threshold, bps, fee):
             + cash_panel(ledgers)
             + "".join(details)
             + outage_panel(rows, ledgers, threshold, bps, fee)
+            + funding_panel(ledgers)
             + stock_cost_panel(ledgers, bps, fee)
             + band_panel(rows, threshold, bps, fee)
             + attribution_panel(ledgers["band"], ledgers["gamma"]))

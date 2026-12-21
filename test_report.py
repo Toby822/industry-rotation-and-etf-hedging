@@ -418,3 +418,20 @@ class ReportTests(unittest.TestCase):
         self.assertEqual(case[4], 10)
         self.assertAlmostEqual(case[-1], 5 * (96 - 100 + .3))
 
+
+    def test_funding_includes_weekends_but_excludes_terminal_deficit(self):
+        path = [dict(date=f"2025-03-{day}", cash=cash) for day, cash in
+                [("06", -365), ("07", -730), ("10", 200), ("11", -730), ("12", -1000)]]
+        peak, first, days, per_point = report.funding_exposure(path)
+        self.assertEqual((peak, first, days), (730, "2025-03-07", 5))
+        self.assertAlmostEqual(per_point, .09)
+        self.assertEqual(report.funding_exposure(path[2:4]), (0, None, 0, 0))
+
+    def test_funding_does_not_change_reported_cash(self):
+        path = list(hedge.replay(hedge.example()))
+        original = [r.copy() for r in path]
+        panel = report.funding_panel({"gamma": path})
+        self.assertIn("Days funded", panel)
+        self.assertIn("<td>7</td>", panel)
+        self.assertEqual(original, path)
+
