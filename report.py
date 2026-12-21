@@ -683,6 +683,37 @@ def put_panel(ledgers, fee):
             + "</details>")
 
 
+def quote_outages(rows, ledgers, threshold, bps, fee):
+    """Drop one observed late price at a time and replay through the unwind."""
+    for i, row in enumerate(rows[:-1]):
+        if row["late"] == "":
+            continue
+        scenario = rows.copy()
+        scenario[i] = dict(row, late="")
+        for mode in ("gamma", "band"):
+            base = ledgers[mode]
+            alt = list(hedge.replay(scenario, mode, threshold, bps, fee))
+            volume_change = sum(abs(a["trade"]) - abs(b["trade"]) for a, b in zip(alt, base))
+            yield (row["date"], mode, base[i]["position"], alt[i]["position"],
+                   volume_change, alt[-1]["net_pnl"] - base[-1]["net_pnl"])
+
+
+def outage_panel(rows, ledgers, threshold, bps, fee):
+    cases = list(quote_outages(rows, ledgers, threshold, bps, fee))
+    if not cases:
+        return "<p>No late quotes to test. All five decisions use lagged signals.</p>"
+    return ("<details><summary>What if one late quote were missing?</summary>"
+            "<p>Remove one observed quote per scenario, keeping all other inputs fixed. "
+            "Shares show the position on that date. Volume and net P&amp;L changes cover "
+            "the full replay including exit, relative to each original policy. "
+            "The lagged policy never uses late prices.</p>"
+            + table("Single quote outages", ["Date", "Policy", "Original shares", "Fallback shares",
+                    "Volume change", "Net change (USD)"],
+                    ([day, mode, old, new, f"{volume:+d}", f"{change:+.4f}"]
+                     for day, mode, old, new, volume, change in cases))
+            + "</details>")
+
+
 def hedge_panel(rows, threshold, bps, fee):
     rows = list(rows)
     summary, values, details = [], {}, []
@@ -714,6 +745,7 @@ def hedge_panel(rows, threshold, bps, fee):
             + position_panel(ledgers)
             + cash_panel(ledgers)
             + "".join(details)
+            + outage_panel(rows, ledgers, threshold, bps, fee)
             + stock_cost_panel(ledgers, bps, fee)
             + band_panel(rows, threshold, bps, fee)
             + attribution_panel(ledgers["band"], ledgers["gamma"]))

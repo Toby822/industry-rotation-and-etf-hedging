@@ -142,3 +142,5 @@ Open **Which holdings changed?** to search for an industry across the three sele
 ### Review selections before returns arrive
 
 Run `python report.py --study picks --industries examples/industries.csv --slots 5 --output picks.html`. Open **Target portfolios** to search by month or industry and check the score cut-off below. The same command accepts a file without `next_return`. Any returns supplied are ignored. Optional `score_date` must precede entry on every row. Without it the report flags that timing cannot be checked. Use `--study rotation` for realised results once returns are available.
+
+**What if one late quote were missing?** drops each available intraday price in turn. The simulation uses lagged delta at the affected close and follows subsequent trades through exit. Compare signed changes in absolute share volume and net P&L to see whether the band carried an earlier position into later sessions. Already missing quotes stay missing.

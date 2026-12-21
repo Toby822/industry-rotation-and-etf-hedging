@@ -399,3 +399,22 @@ class ReportTests(unittest.TestCase):
         self.assertIn("Score dates unavailable", page)
         self.assertEqual(page, report.picks_panel([dict(r, next_return="unknown") for r in rows], 5))
 
+
+    def test_quote_outages_replay_subsequent_trades(self):
+        rows = list(hedge.example())
+        base = {m: list(hedge.replay(rows, m, 10, 0, 0)) for m in ("gamma", "band")}
+        cases = list(report.quote_outages(rows, base, 10, 0, 0))
+        self.assertEqual(len(cases), 8)
+        self.assertEqual(cases[0][:4], ("2025-03-03", "gamma", 45, 50))
+        self.assertAlmostEqual(cases[0][-1], 5)  # Five extra shares earn one dollar each.
+        self.assertEqual(rows[0]["late"], 100.2)
+        self.assertFalse(any(r[0] == rows[3]["date"] for r in cases))
+        self.assertIn("No late quotes", report.hedge_panel([dict(r, late="") for r in rows], 5, 1, .65))
+
+    def test_band_outage_persists_until_next_rebalance(self):
+        rows = list(hedge.example())
+        base = {m: list(hedge.replay(rows, m, 100, 0, 0)) for m in ("gamma", "band")}
+        case = list(report.quote_outages(rows, base, 100, 0, 0))[1]
+        self.assertEqual(case[4], 10)
+        self.assertAlmostEqual(case[-1], 5 * (96 - 100 + .3))
+
