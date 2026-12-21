@@ -402,6 +402,36 @@ def ranking_panel(rows, names):
             + "</details>")
 
 
+def membership_changes(path, benchmark):
+    previous = set()
+    for r, universe in zip(path, benchmark, strict=True):
+        if r["entry"] != universe["entry"]:
+            raise ValueError("Universe date mismatch")
+        current = set(r["holdings"])
+        available = set(universe["holdings"])
+        dropped = previous - current
+        yield (r["entry"], sorted(current - previous), sorted(previous & current),
+               sorted(dropped & available), sorted(dropped - available))
+        previous = current
+
+
+def membership_panel(paths):
+    universe = paths["All industries"]
+    records = []
+    for name, path in paths.items():
+        if name == "All industries":
+            continue
+        for entry, added, kept, dropped, absent in membership_changes(path, universe):
+            records.append([entry, name, len(kept), added or "—", dropped or "—", absent or "—"])
+    records.sort(key=lambda r: date.fromisoformat(r[0]))
+    return ("<details><summary>Which holdings changed?</summary>"
+            "<p>Each comparison uses the preceding observed entry. The first selection is all new. "
+            "Dropped names remain in the supplied universe. Missing names have no row at this entry. "
+            "These are membership changes, so trades to resize retained positions are excluded.</p>"
+            + table("Holdings changes", ["Entry", "Rule", "Kept", "Added", "Dropped", "Missing"], records)
+            + "</details>")
+
+
 def rotation_panel(rows, slots, bps):
     rows = list(rows)
     names = {"rank": "Rank", "top": "Top probability", "top_minus_bottom": "Top − bottom"}
@@ -442,6 +472,7 @@ def rotation_panel(rows, slots, bps):
             + monthly_panel(paths)
             + ranking_panel(rows, names)
             + attribution_by_industry(paths, rows)
+            + membership_panel(paths)
             + turnover_panel(paths)
             + overlap_panel(paths)
             + fee_table(paths, bps)

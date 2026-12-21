@@ -354,3 +354,14 @@ class ReportTests(unittest.TestCase):
             self.assertEqual(list(Path(tmp).iterdir()), [output])
             report.write_report(output, "complete", ())
             self.assertEqual(output.read_text(), "complete")
+
+    def test_replacements_distinguish_missing_from_lower_ranked_assets(self):
+        path = [dict(entry="2025-01-02", holdings=list("ABC")),
+                dict(entry="2025-02-03", holdings=list("ECD"))]
+        universe = [path[0], dict(entry="2025-02-03", holdings=list("ACDE"))]
+        initial, change = report.membership_changes(path, universe)
+        self.assertEqual(initial[1:], (list("ABC"), [], [], []))
+        self.assertEqual(change[1:], (["D", "E"], ["C"], ["A"], ["B"]))
+        universe[-1]["entry"] = "2025-03-03"
+        with self.assertRaises(ValueError):
+            list(report.membership_changes(path, universe))

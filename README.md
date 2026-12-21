@@ -132,3 +132,7 @@ Expand a table with two or more rows and type a date, industry or policy in **Fi
 ## Output safety
 
 Choose a regular HTML output file separate from the input CSVs. The report rejects symbolic links and hard links to the supplied inputs. It writes a temporary file in the destination directory before replacing an existing report, so an interrupted write leaves the previous report intact.
+
+## Follow portfolio changes
+
+Open **Which holdings changed?** to search for an industry across the three selection rules. Dropped means it was present but no longer selected. Missing means it disappeared from the supplied universe, which may warrant checking data coverage. The first row for each rule shows its opening positions.
