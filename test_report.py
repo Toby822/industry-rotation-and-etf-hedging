@@ -365,3 +365,10 @@ class ReportTests(unittest.TestCase):
         universe[-1]["entry"] = "2025-03-03"
         with self.assertRaises(ValueError):
             list(report.membership_changes(path, universe))
+
+    def test_selection_boundary_tracks_ties_and_full_selection(self):
+        signals = {a: {"rank_score": v} for a, v in zip("DCBA", [1, 1, 1, 2])}
+        score = rotation.scoring_rules()["rank"]
+        self.assertEqual(report.selection_boundary(signals, 2, score), ("B", "C", 0, 3))
+        self.assertEqual(report.selection_boundary(signals, 1, score), ("A", "B", 1, 0))
+        self.assertEqual(report.selection_boundary(signals, 4, score), ("D", None, None, 0))

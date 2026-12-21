@@ -432,6 +432,33 @@ def membership_panel(paths):
             + "</details>")
 
 
+def selection_boundary(signals, size, score):
+    ranked = sorted(signals, key=lambda asset: (-score(signals[asset]), asset))
+    last = ranked[size-1]
+    if size == len(ranked):
+        return last, None, None, 0
+    first = ranked[size]
+    gap = score(signals[last]) - score(signals[first])
+    tied = sum(score(x) == score(signals[last]) for x in signals.values()) if gap == 0 else 0
+    return last, first, gap, tied
+
+
+def boundary_panel(rows, slots, names):
+    data = []
+    for entry, signals, _ in rotation.cross_sections(rows, require_returns=False):
+        for key, score in rotation.scoring_rules().items():
+            last, first, gap, tied = selection_boundary(signals, slots, score)
+            data.append([entry, names[key], [last], [first] if first else "—",
+                         f"{gap:.5g}" if gap is not None else "—", tied])
+    return ("<details><summary>How close was the selection cut-off?</summary>"
+            "<p>Compare the last selected industry with the first excluded one. "
+            "The gap is in each rule’s own score units. Ties counts all industries sharing "
+            "a score across the boundary. Alphabetical order decides exact ties. "
+            "A dash means every industry was selected.</p>"
+            + table("Selection boundary", ["Entry", "Rule", "Last in", "First out", "Gap", "Ties"], data)
+            + "</details>")
+
+
 def rotation_panel(rows, slots, bps):
     rows = list(rows)
     names = {"rank": "Rank", "top": "Top probability", "top_minus_bottom": "Top − bottom"}
@@ -472,6 +499,7 @@ def rotation_panel(rows, slots, bps):
             + monthly_panel(paths)
             + ranking_panel(rows, names)
             + attribution_by_industry(paths, rows)
+            + boundary_panel(rows, slots, names)
             + membership_panel(paths)
             + turnover_panel(paths)
             + overlap_panel(paths)
