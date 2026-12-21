@@ -148,3 +148,7 @@ Run `python report.py --study picks --industries examples/industries.csv --slots
 **How much cash does the hedge tie up?** measures overnight borrowing from negative closing balances. Multiply the cost per percentage point by an annual rate expressed in percentage points (e.g. 5 for 5%). The calculation uses simple ACT/365 interest, includes weekend gaps and ends at liquidation. It leaves the original zero-financing ledger unchanged.
 
 **What if the position closed earlier?** appears in the hedge report when you enter a closing `put_bid` on any of rows 2 to 5 of the six observations. For a synthetic example, set the 5 March bid to 4.00 in a copy of `examples/put.csv` and run `python report.py --study hedging --put copy.csv`. Each alternative unwinds the previous position at the close after collecting dividends. Blank bids are skipped and a zero bid is a real zero. The scheduled trade ledger still holds the option to the final close.
+
+### Replay a specific entry window
+
+Run `python report.py --study rotation --from-entry 2025-02-02 --to-entry 2025-03-02 --output window.html` for the final two synthetic entries. Either bound can be omitted. Dates are inclusive and select whole entry groups after checking the source. The first portfolio starts in cash and pays entry costs. The last holding return can extend beyond the end date. Charts and downloads use the selected entries. The flags also work with `--study picks` and leave the ETF path unchanged in combined reports.

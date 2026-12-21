@@ -863,19 +863,44 @@ for (const box of document.querySelectorAll("details")) {
 """
 
 
+def entry_window(rows, start, end, *, require_returns):
+    """Validate the source before restricting complete monthly cross-sections."""
+    if start and end and start > end:
+        raise ValueError("--from-entry must not follow --to-entry")
+    entries = set()
+    for entry, _, _ in rotation.cross_sections(rows, require_returns=require_returns):
+        stamp = date.fromisoformat(entry)
+        if (not start or stamp >= start) and (not end or stamp <= end):
+            entries.add(entry)
+    if not entries:
+        raise ValueError("No entries in the selected date range")
+    return [row for row in rows if row["entry"] in entries]
+
+
 def render(args):
     sections = []
-    if args.study == "picks":
-        if args.industries:
+    start, end = getattr(args, "from_entry", None), getattr(args, "to_entry", None)
+    if args.study == "hedging" and (start or end):
+        raise ValueError("Entry dates apply only to industry scores")
+    if args.study in ("picks", "both", "rotation"):
+        picks = args.study == "picks"
+        if picks and args.industries:
             scores = read_rows(args.industries, set(next(rotation.example())) - {"next_return"})
             label = "CSV · " + escape(args.industries.name)
         else:
-            label, scores = source(None, rotation.example)
-        sections.append(("picks", "Industry selections", label, picks_panel(scores, args.slots)))
-    if args.study in ("both", "rotation"):
-        label, scores = source(args.industries, rotation.example)
-        sections.append(("rotation", "Industry rotation", label,
-                         rotation_panel(scores, args.slots, args.rotation_bps)))
+            label, scores = source(args.industries, rotation.example)
+        note = ""
+        if start or end:
+            scores = entry_window(scores, start, end, require_returns=not picks)
+            note = f'<p>Selected entries from {escape(scores[0]["entry"])} to {escape(scores[-1]["entry"])}. '
+            if not picks:
+                note += "Replay starts in cash and charges for initial purchases. Each selected return covers its full holding period."
+            note += "</p>"
+        if picks:
+            sections.append(("picks", "Industry selections", label, note + picks_panel(scores, args.slots)))
+        else:
+            sections.append(("rotation", "Industry rotation", label,
+                             note + rotation_panel(scores, args.slots, args.rotation_bps)))
     if args.study in ("both", "hedging"):
         label, quotes = source(args.put, hedge.example)
         sections.append(("hedging", "ETF put hedging", label,
@@ -921,6 +946,8 @@ def main():
     p.add_argument("--study", choices=("both", "rotation", "hedging", "picks"), default="both",
                    help="Include only the chosen study or both by default")
     p.add_argument("--industries", type=Path)
+    p.add_argument("--from-entry", type=date.fromisoformat, help="First eligible industry entry (YYYY-MM-DD)")
+    p.add_argument("--to-entry", type=date.fromisoformat, help="Last eligible industry entry (YYYY-MM-DD)")
     p.add_argument("--put", type=Path)
     p.add_argument("--slots", type=int, default=10)
     p.add_argument("--rotation-bps", type=float, default=5)

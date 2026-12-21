@@ -462,3 +462,33 @@ class ReportTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 report.hedge_panel(rows, 5, 1, .65)
 
+
+    def test_entry_window_restarts_from_cash_with_complete_cross_sections(self):
+        from datetime import date
+        day = date(2025, 2, 2)
+        rows = report.entry_window(list(rotation.example()), day, day, require_returns=True)
+        self.assertEqual(len(rows), 49)
+        self.assertEqual({r["entry"] for r in rows}, {"2025-02-02"})
+        for trade in rotation.rotation(rows, 5, 10, benchmark=True):
+            self.assertAlmostEqual(trade["turnover"], 1)
+            self.assertAlmostEqual(trade["net"], (1 + trade["gross"]) * .999 - 1)
+
+    def test_entry_filter_validates_excluded_rows(self):
+        from datetime import date
+        start = date(2025, 2, 2)
+        rows = list(rotation.example())
+        rows[0]["next_return"] = "nan"
+        with self.assertRaisesRegex(ValueError, "holding return"):
+            report.entry_window(rows, start, None, require_returns=True)
+        self.assertEqual(len(report.entry_window(rows, start, None, require_returns=False)), 98)
+        rows = [dict(r, score_date="2025-01-02") for r in rows]
+        with self.assertRaisesRegex(ValueError, "must precede"):
+            report.entry_window(rows, start, None, require_returns=False)
+
+    def test_reversed_and_empty_entry_ranges(self):
+        from datetime import date
+        start = date(2026, 1, 1)
+        for end in (date(2025, 1, 1), None):
+            with self.assertRaises(ValueError):
+                report.entry_window(list(rotation.example()), start, end, require_returns=True)
+
