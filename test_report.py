@@ -435,3 +435,30 @@ class ReportTests(unittest.TestCase):
         self.assertIn("<td>7</td>", panel)
         self.assertEqual(original, path)
 
+
+    def test_early_exit_uses_incoming_shares_dividends_and_only_one_unwind(self):
+        rows = list(hedge.example())
+        rows[2]["put_bid"] = 4
+        def scenarios():
+            path = list(hedge.replay(rows, "lag", 5, 10, .75))
+            return list(report.early_exits(rows, {"lag": path}, 10, .75))
+        cases = scenarios()
+        self.assertEqual(len(cases), 1)
+        # Buy 50, sell one, liquidate 49. Include the dividend on those 49.
+        expected = 80 - 5000 + 101 + 49 * 98.3 - (5000 + 101 + 49 * 98) * .001 - 1.50
+        self.assertAlmostEqual(cases[0][2][0], expected)
+        rows[2]["prior_delta"] = -1
+        rows[-1]["put_bid"] = 500
+        self.assertEqual(scenarios(), cases)
+
+    def test_early_exit_displays_zero_bid_and_rejects_invalid_marks(self):
+        rows = list(hedge.example())
+        self.assertIn("optional put bids", report.hedge_panel(rows, 5, 1, .65))
+        rows[1]["put_bid"] = "0"
+        page = report.hedge_panel(rows, 5, 1, .65)
+        self.assertIn("2025-03-10 (scheduled)", page)
+        for value in ("-1", "nan", "inf"):
+            rows[1]["put_bid"] = value
+            with self.assertRaises(ValueError):
+                report.hedge_panel(rows, 5, 1, .65)
+

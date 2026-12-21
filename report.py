@@ -745,6 +745,39 @@ def funding_panel(ledgers):
             + "</details>")
 
 
+def early_exits(rows, ledgers, bps, fee):
+    """Sell the put and the incoming shares instead of rebalancing at this close."""
+    for i in range(1, len(rows) - 1):
+        raw = rows[i]["put_bid"]
+        if raw == "":
+            continue
+        bid = hedge.price(raw)
+        results = []
+        for path in ledgers.values():
+            before, current = path[i - 1], path[i]
+            proceeds = before["position"] * current["close"]
+            results.append(fsum([before["cash"], current["dividend_income"], proceeds,
+                                 -proceeds * bps / 10000, 100 * bid, -fee]))
+        yield rows[i]["date"], bid, results
+
+
+def exit_panel(rows, ledgers, bps, fee):
+    scenarios = list(early_exits(rows, ledgers, bps, fee))
+    if not scenarios:
+        return ("<p>To compare earlier exits, supply optional put bids in "
+                "<code>put_bid</code> on closes 2 to 5.</p>")
+    scenarios.append((rows[-1]["date"] + " (scheduled)", hedge.price(rows[-1]["put_bid"]),
+                      [path[-1]["net_pnl"] for path in ledgers.values()]))
+    return ("<details><summary>What if the position closed earlier?</summary>"
+            "<p>Each row sells the put at that close’s supplied bid and unwinds incoming "
+            "shares instead of rebalancing. Includes dividends and both exit charges. "
+            "Only quoted dates appear. Scenarios have different holding periods and assume zero financing.</p>"
+            + table("Net exit P&L in USD", ["Close", "Put bid", *ledgers],
+                    ([day, f"{bid:g}", *[f"{value:+.4f}" for value in values]]
+                     for day, bid, values in scenarios))
+            + "</details>")
+
+
 def hedge_panel(rows, threshold, bps, fee):
     rows = list(rows)
     summary, values, details = [], {}, []
@@ -778,6 +811,7 @@ def hedge_panel(rows, threshold, bps, fee):
             + "".join(details)
             + outage_panel(rows, ledgers, threshold, bps, fee)
             + funding_panel(ledgers)
+            + exit_panel(rows, ledgers, bps, fee)
             + stock_cost_panel(ledgers, bps, fee)
             + band_panel(rows, threshold, bps, fee)
             + attribution_panel(ledgers["band"], ledgers["gamma"]))
