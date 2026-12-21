@@ -44,6 +44,10 @@ table{border-collapse:collapse;min-width:100%;white-space:nowrap;font-size:.92re
 font-variant-numeric:tabular-nums}
 td,th{padding:9px 12px;border-bottom:1px solid #dae3ec}
 th{color:#36506b;background:#f1f5f8}
+th button{border:0;background:transparent;padding:4px;color:#006b61;font:inherit;cursor:pointer}
+th button::after{content:" ↕"}
+th[aria-sort=ascending] button::after{content:" ↑"}
+th[aria-sort=descending] button::after{content:" ↓"}
 tr>:first-child{text-align:left;position:sticky;left:0;background:#f5f8fa}
 td.wrap{white-space:normal;min-width:16rem;overflow-wrap:anywhere;text-align:left}
 .filter{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:8px 0}
@@ -75,8 +79,9 @@ def download(name, label, rows):
             f'Download {label} CSV</a>')
 
 
-def table(title, headings, rows):
-    head = "".join(f'<th scope="col">{escape(h)}</th>' for h in headings)
+def table(title, headings, rows, *, sortable=()):
+    head = "".join('<th scope="col"' + (' data-numeric' if i in sortable else '')
+                   + f'>{escape(h)}</th>' for i, h in enumerate(headings))
     body = []
     for row in rows:
         cells = []
@@ -332,7 +337,7 @@ def attribution_by_industry(paths, rows):
             "are named. Gross includes all industries. The cost effect reconciles gross to net. "
             "All figures are percentage points per period.</p>"
             + table("Active return drivers", ["Entry", "Rule", "Largest gain", "Largest drag",
-                                              "Gross gap", "Cost effect", "Net gap"], data)
+                                              "Gross gap", "Cost effect", "Net gap"], data, sortable=range(4, 7))
             + "</details>")
 
 
@@ -363,7 +368,7 @@ def breadth_panel(rows, slots, bps, names, paths):
             "<p>Each fixed position count uses the same scores, dates and per-side fees. "
             "The smallest monthly universe limits the range. Comparing these paths after the "
             "fact cannot select a future optimum.</p>"
-            + table("Position count comparison", ["Positions", "Rule", "Net", "Turnover", "Max drawdown"], data)
+            + table("Position count comparison", ["Positions", "Rule", "Net", "Turnover", "Max drawdown"], data, sortable=range(2, 5))
             + "</details>")
 
 
@@ -398,7 +403,7 @@ def ranking_panel(rows, names):
             "<p>Spearman rank correlation across all industries at each entry. "
             "Positive values mean higher scores tended to precede higher gross returns. "
             "Ties receive average ranks. A dash means insufficient variation.</p>"
-            + table("Rank information coefficient", ["Entry", "Industries", *[names[k] for k in rules]], data)
+            + table("Rank information coefficient", ["Entry", "Industries", *[names[k] for k in rules]], data, sortable=range(1, 5))
             + "</details>")
 
 
@@ -455,7 +460,7 @@ def boundary_panel(rows, slots, names):
             "The gap is in each rule’s own score units. Ties counts all industries sharing "
             "a score across the boundary. Alphabetical order decides exact ties. "
             "A dash means every industry was selected.</p>"
-            + table("Selection boundary", ["Entry", "Rule", "Last in", "First out", "Gap", "Ties"], data)
+            + table("Selection boundary", ["Entry", "Rule", "Last in", "First out", "Gap", "Ties"], data, sortable=(4, 5))
             + "</details>")
 
 
@@ -496,7 +501,7 @@ def rotation_panel(rows, slots, bps):
         ledger = table(name + " holdings", ["Entry", "Turnover", "Gross", "Net", "Wealth", "Drawdown", "Holdings"],
                        ([r["entry"], f'{r["turnover"]:.3f}×', f'{r["gross"]:.3%}',
                          f'{r["net"]:.3%}', f"{wealth:.2f}", f"{dd:.2%}", r["holdings"]]
-                        for r, (wealth, dd) in zip(path, curves[name])))
+                        for r, (wealth, dd) in zip(path, curves[name])), sortable=range(1, 6))
         details.append(f"<details><summary>{name} · monthly holdings</summary>{ledger}</details>")
     timing = ("All supplied score dates precede entry. Model training cutoffs remain unverified."
               if "score_date" in rows[0] else "No score dates supplied. Signal timing is unverified.")
@@ -658,7 +663,7 @@ def cash_panel(ledgers):
             + table("Cash movements in USD", ["Policy", "Date", "Opening", "Stock", "Put",
                     "Dividends", "Fees", "Change", "Closing"],
                     ([r["policy"], r["date"], *[f"{v:,.4f}" for v in list(r.values())[2:]]]
-                     for r in flows))
+                     for r in flows), sortable=range(2, 9))
             + download("cash-flows", "daily cash", flows) + "</details>")
 
 
@@ -710,7 +715,7 @@ def outage_panel(rows, ledgers, threshold, bps, fee):
             + table("Single quote outages", ["Date", "Policy", "Original shares", "Fallback shares",
                     "Volume change", "Net change (USD)"],
                     ([day, mode, old, new, f"{volume:+d}", f"{change:+.4f}"]
-                     for day, mode, old, new, volume, change in cases))
+                     for day, mode, old, new, volume, change in cases), sortable=range(2, 6))
             + "</details>")
 
 
@@ -795,7 +800,7 @@ def hedge_panel(rows, threshold, bps, fee):
         summary.append([name, *[f"{x:.2f}" for x in totals]])
         ledger = table(name + " trades", ["Date", "Signal", "Target", "Shares", "Gap", "Trade", "Close", "Fees", "Cash"],
                        ([r["date"], r["source"], r["signal_shares"], r["position"], r["share_gap"], f'{r["trade"]:+d}',
-                         f'{r["close"]:.2f}', f'{r["costs"]:.2f}', f'{r["cash"]:.2f}'] for r in path))
+                         f'{r["close"]:.2f}', f'{r["costs"]:.2f}', f'{r["cash"]:.2f}'] for r in path), sortable=range(2, 9))
         details.append(f"<details><summary>{name} · trades and cash</summary>{ledger}</details>")
     timing = ("Greek dates precede entry and match the preceding supplied sessions thereafter."
               if "greeks_date" in rows[0] else "Greek dates not supplied. Lag timing is unverified.")
@@ -860,6 +865,41 @@ for (const box of document.querySelectorAll("details")) {
   table.parentElement.before(controls)
   update()
 }
+
+for (const table of document.querySelectorAll("table")) {
+  const body = table.tBodies[0]
+  if (!body || body.rows.length < 2) continue
+  const original = Array.from(body.rows)
+  const headers = table.querySelectorAll("th[data-numeric]")
+  for (const header of headers) {
+    const values = new Map(original.map(row => {
+      const label = row.cells[header.cellIndex].textContent.trim()
+      const number = Number(label.replaceAll(",", "").replace(/[%×]$/, ""))
+      return [row, label && Number.isFinite(number) ? number : null]
+    }))
+    const button = document.createElement("button")
+    button.type = "button"
+    button.textContent = header.textContent
+    button.title = "Sort by displayed value. Select three times to restore original order."
+    header.replaceChildren(button)
+    button.addEventListener("click", () => {
+      const state = header.getAttribute("aria-sort")
+      for (const other of headers) other.removeAttribute("aria-sort")
+      if (state === "descending") {
+        body.replaceChildren(...original)
+        return
+      }
+      const sign = state === "ascending" ? -1 : 1
+      header.setAttribute("aria-sort", sign === 1 ? "ascending" : "descending")
+      const sorted = original.slice().sort((left, right) => {
+        const a = values.get(left), b = values.get(right)
+        if (a === null || b === null) return Number(a === null) - Number(b === null)
+        return sign * (a - b)
+      })
+      body.replaceChildren(...sorted)
+    })
+  }
+}
 """
 
 
@@ -919,7 +959,7 @@ def render(args):
 <body><main><header><small>Strategy comparison</small><h1>{title}</h1>
 <p>{intro}
 Built-in examples use synthetic data and cannot establish historical performance.
-Table filters only change visible rows. Charts, totals and downloads always use the full data.</p>
+Table filters only change visible rows. Charts, totals and downloads always use the full data. Select a marked column to sort by displayed value, again to reverse, then again to reset.</p>
 <nav>{nav}</nav></header>{body}</main><script>{FILTER_SCRIPT}</script></body></html>"""
 
 

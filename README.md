@@ -152,3 +152,5 @@ Run `python report.py --study picks --industries examples/industries.csv --slots
 ### Replay a specific entry window
 
 Run `python report.py --study rotation --from-entry 2025-02-02 --to-entry 2025-03-02 --output window.html` for the final two synthetic entries. Either bound can be omitted. Dates are inclusive and select whole entry groups after checking the source. The first portfolio starts in cash and pays entry costs. The last holding return can extend beyond the end date. Charts and downloads use the selected entries. The flags also work with `--study picks` and leave the ETF path unchanged in combined reports.
+
+**Sort numeric columns** in the holdings, trade, cash and diagnostic tables using the arrow buttons. Select a heading once for ascending order, twice for descending and three times to restore the original order. Sorting uses the displayed precision, leaves missing values last and keeps the current filter. Downloads keep their original order.

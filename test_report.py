@@ -492,3 +492,11 @@ class ReportTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 report.entry_window(list(rotation.example()), start, end, require_returns=True)
 
+
+    def test_sort_controls_only_on_designated_measurements(self):
+        markup = report.table("Example", ["Code", "Return"], [["012", "-2%"], ["2", "10%"]],
+                              sortable=(1,))
+        self.assertIn('<th scope="col">Code</th><th scope="col" data-numeric>Return</th>', markup)
+        self.assertIn('data-numeric>Drawdown', report.rotation_panel(rotation.example(), 5, 5))
+        self.assertIn('data-numeric>Cash', report.hedge_panel(hedge.example(), 5, 1, .65))
+
