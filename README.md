@@ -168,3 +168,7 @@ Move **Inspect period** below the growth chart with a pointer or the arrow keys.
 **How was the hedge target calculated?** traces each decision before the closing trade. In the synthetic example on 5 March the move is 98.1 + 0.3 − 101 = −2.6. Gamma of 0.04 changes delta by −0.104, giving 55.4 raw shares and a target of 55. On 6 March the quote is missing, so the signal uses prior delta alone.
 
 **What exit bid covers the hedge costs?** compares the actual exit bid with the minimum non-negative bid needed to avoid a loss on each fixed path. One cent per share changes the result by one dollar for the contract. Fees, dividends and the stock unwind are included. The calculation assumes the same trades and zero financing, with no prediction of future prices.
+
+### Check the intraday cut-off
+
+Run `python report.py --study hedging --put examples/put-timed.csv --output timed.html` to replay the same synthetic trades with timing checks. The optional pair `late_at` and `close_at` uses exchange-local `YYYY-MM-DDTHH:MM` on each of the five decision rows. Each late quote must be on that session date exactly 30 minutes before its supplied close. Leave both `late` and `late_at` blank for a missing quote and still provide `close_at`. The last row only settles the trade. These checks cannot independently verify exchange hours, historical availability or source accuracy.

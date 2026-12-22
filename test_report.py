@@ -612,3 +612,27 @@ class ReportTests(unittest.TestCase):
         self.assertGreater(floor_net, 0)
         self.assertEqual(required, 0)
 
+
+    def test_timed_example_has_identical_trades_and_supports_outages(self):
+        folder = Path(__file__).parent / "examples"
+        rows = report.read_rows(folder / "put-timed.csv", next(hedge.example()))
+        for mode in ("lag", "gamma", "band"):
+            self.assertEqual(list(hedge.replay(rows, mode)), list(hedge.replay(hedge.example(), mode)))
+        panel = report.hedge_panel(rows, 5, 1, .65)
+        self.assertIn("30 minutes before", panel)
+        self.assertIn("Single quote outages", panel)
+        self.assertEqual(rows[0]["late_at"], "2025-03-03T15:30")
+
+    def test_intraday_timing_rejects_late_stale_or_unpaired_observations(self):
+        rows = [dict(r, close_at=r["date"]+"T13:00", late_at=r["date"]+"T12:30" if r["late"] else "")
+                for r in hedge.example()]
+        self.assertEqual(len(list(hedge.replay(rows))), 6)
+        for stamp in ["", "2025-03-02T12:30", "2025-03-03T13:05", "2025-03-03T12:29"]:
+            with self.assertRaisesRegex(ValueError, "late_at"):
+                list(hedge.replay([dict(rows[0], late_at=stamp)] + rows[1:]))
+        rows[3]["late_at"] = rows[3]["date"]+"T12:30"
+        with self.assertRaisesRegex(ValueError, "missing quote"):
+            list(hedge.replay(rows))
+        with self.assertRaisesRegex(ValueError, "close_at"):
+            list(hedge.replay([dict(r, late_at="") for r in hedge.example()]))
+

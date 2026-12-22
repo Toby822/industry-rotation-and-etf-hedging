@@ -783,6 +783,8 @@ def quote_outages(rows, ledgers, threshold, bps, fee):
             continue
         scenario = rows.copy()
         scenario[i] = dict(row, late="")
+        if "late_at" in row:
+            scenario[i]["late_at"] = ""
         for mode in ("gamma", "band"):
             base = ledgers[mode]
             alt = list(hedge.replay(scenario, mode, threshold, bps, fee))
@@ -934,9 +936,12 @@ def hedge_panel(rows, threshold, bps, fee):
         details.append(f"<details><summary>{name} · trades and cash</summary>{ledger}</details>")
     timing = ("Greek dates precede entry and match the preceding supplied sessions thereafter."
               if "greeks_date" in rows[0] else "Greek dates not supplied. Lag timing is unverified.")
+    quote_timing = ("Supplied intraday quotes are dated 30 minutes before the supplied closes."
+                    if "close_at" in rows[0] else "Quote times not supplied. Intraday timing is unverified.")
     return (f"<p>One put · {threshold} share band · {bps:g} bps on shares · ${fee:g} per option trade. "
             "All amounts in USD. Cash excludes open positions. Fallback uses lagged delta.</p>"
             + f"<p><strong>Greek timing</strong> · {timing}</p>"
+            + f"<p><strong>Quote timing</strong> · {quote_timing}</p>"
             + bars("Net P&L at exit (USD)", values, "+.2f")
             + table("Hedge attribution", ["Policy", "Stock", "Put", "Dividends", "Fees", "Net P&L"], summary)
             + download("hedges", "hedge attribution", export)

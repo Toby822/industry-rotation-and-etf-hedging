@@ -3,7 +3,7 @@ import argparse
 import csv
 import math
 import sys
-from datetime import date
+from datetime import date, datetime, timedelta
 
 from replay_csv import read_rows
 
@@ -46,6 +46,26 @@ def signal_inputs(row, use_gamma):
     return move, adjustment, raw
 
 
+def check_quote_time(row, session):
+    """Compare supplied exchange-local times without inferring a trading calendar."""
+    def stamp(field):
+        value = row.get(field, "")
+        try:
+            parsed = datetime.strptime(value, "%Y-%m-%dT%H:%M")
+        except (ValueError, TypeError) as exc:
+            raise ValueError(f"Invalid {field} for {session}, expected YYYY-MM-DDTHH:MM") from exc
+        if parsed.date() != session or parsed.isoformat(timespec="minutes") != value:
+            raise ValueError(f"Check {field} format and session date for {session}")
+        return parsed
+
+    close = stamp("close_at")
+    if row["late"] == "":
+        if row.get("late_at") != "":
+            raise ValueError(f"Leave late_at blank for missing quote on {session}")
+    elif close - stamp("late_at") != timedelta(minutes=30):
+        raise ValueError(f"late_at must be 30 minutes before close_at for {session}")
+
+
 def replay(rows, mode="gamma", threshold=5, bps=1, fee=.65):
     rows = list(rows)
     if len(rows) != 6 or mode not in {"lag", "gamma", "band"}:
@@ -53,12 +73,15 @@ def replay(rows, mode="gamma", threshold=5, bps=1, fee=.65):
     if not 0 <= threshold <= 100:
         raise ValueError("Threshold must be between 0 and 100 shares")
     bps, fee = price(bps), price(fee)
+    timed = any("late_at" in r or "close_at" in r for r in rows)
     dated = any("greeks_date" in r for r in rows)
     shares, cash, last = 0, 0.0, None
     for i, r in enumerate(rows):
         day = date.fromisoformat(r["date"])
         if last and day <= last:
             raise ValueError("Dates must strictly increase")
+        if timed and i < 5:
+            check_quote_time(r, day)
         if dated and i < 5:
             try:
                 observed = date.fromisoformat(r["greeks_date"])
