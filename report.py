@@ -487,6 +487,27 @@ def boundary_panel(rows, slots, names):
 RULE_NAMES = {"rank": "Rank", "top": "Top probability", "top_minus_bottom": "Top − bottom"}
 
 
+def industry_ranks(rows, slots):
+    """One record per candidate, in entry and identifier order."""
+    for entry, signals, _ in rotation.cross_sections(rows, require_returns=False):
+        positions = {}
+        for key, ordered in rotation.select(signals, len(signals)):
+            positions[key] = {asset: i for i, asset in enumerate(ordered, 1)}
+        for asset in sorted(signals):
+            ranks = [positions[key][asset] for key in RULE_NAMES]
+            yield entry, asset, ranks, sum(rank <= slots for rank in ranks)
+
+
+def ranks_panel(rows, slots):
+    return ("<details><summary>Where did each industry rank?</summary>"
+            f"<p>Search the full candidate list, including excluded industries. Position 1 is best. "
+            f"Each rule selects positions 1 to {slots}. The final column counts how many rules "
+            "selected the industry. Identifiers decide ties in ascending order.</p>"
+            + table("Industry ranks", ["Entry", "Industry", *RULE_NAMES.values(), "Rules selecting"],
+                    ([entry, [asset], *ranks, count] for entry, asset, ranks, count in industry_ranks(rows, slots)),
+                    sortable=range(2, 6)) + "</details>")
+
+
 def picks_panel(rows, slots):
     data = [[r["entry"], RULE_NAMES[r["rule"]], f'{r["weight_per_asset"]:.3%}', r["holdings"]]
             for r in rotation.selections_only(rows, slots)]
@@ -496,7 +517,7 @@ def picks_panel(rows, slots):
             "No holding returns or trading costs are used.</p>"
             "<details open><summary>Target portfolios</summary>"
             + table("Saved score selections", ["Entry", "Rule", "Weight each", "Holdings"], data)
-            + "</details>" + boundary_panel(rows, slots, RULE_NAMES))
+            + "</details>" + boundary_panel(rows, slots, RULE_NAMES) + ranks_panel(rows, slots))
 
 
 def cost_ledger(path, bps):

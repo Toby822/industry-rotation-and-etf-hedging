@@ -636,3 +636,21 @@ class ReportTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "close_at"):
             list(hedge.replay([dict(r, late_at="") for r in hedge.example()]))
 
+
+    def test_all_candidate_ranks_match_picks_even_at_ties(self):
+        rows = [dict(next(rotation.example()), asset=a, p_top=p, p_bottom=b, next_return="unknown")
+                for a, p, b in [("C", .2, .1), ("B", .4, .5), ("A", .3, .1)]]
+        records = list(report.industry_ranks(rows, 1))
+        self.assertEqual([r[1:] for r in records], [
+            ("A", [1, 2, 1], 2), ("B", [2, 1, 3], 1), ("C", [3, 3, 2], 0)])
+        for index, picks in enumerate(rotation.selections_only(rows, 1)):
+            self.assertEqual([r[1] for r in records if r[2][index] == 1], picks["holdings"])
+
+    def test_excluded_candidates_are_escaped_and_future_returns_omitted(self):
+        rows = [dict(next(rotation.example()), asset=name, rank_score=i, p_top=i)
+                for i, name in enumerate(["<hidden>", "selected"])]
+        panel = report.ranks_panel(rows, 1)
+        self.assertIn("&lt;hidden&gt;", panel)
+        self.assertNotIn("<hidden>", panel)
+        self.assertEqual(panel, report.ranks_panel([dict(r, next_return=999) for r in rows], 1))
+
