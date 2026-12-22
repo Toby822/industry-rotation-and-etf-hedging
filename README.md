@@ -164,3 +164,5 @@ Move **Inspect period** below the growth chart with a pointer or the arrow keys.
 **Cash fees versus lost growth** separates money paid at rebalance from its effect on final wealth. For example, a fee of 1 on a starting 100 followed by a 20% gain reduces final wealth by 1.20. The extra 0.20 is growth foregone. The table also identifies the most expensive rebalance for each rule.
 
 **Rolling results against all industries** compares compounded net performance across overlapping 3, 6 and 12 period windows. Sort a rule to find its weakest window. The calculation keeps the actual trades at each entry, unlike starting a fresh replay from cash. A missing month breaks the window. Entry dates alone cannot verify the duration of each holding return.
+
+**How was the hedge target calculated?** traces each decision before the closing trade. In the synthetic example on 5 March the move is 98.1 + 0.3 − 101 = −2.6. Gamma of 0.04 changes delta by −0.104, giving 55.4 raw shares and a target of 55. On 6 March the quote is missing, so the signal uses prior delta alone.

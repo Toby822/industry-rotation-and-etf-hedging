@@ -28,6 +28,24 @@ def price(raw, minimum=0):
     return x
 
 
+def signal_inputs(row, use_gamma):
+    """Return adjusted stock move, delta change and unrounded shares before the close."""
+    prior, delta = price(row["prior_close"]), price(row["prior_delta"], -1)
+    if not prior or delta > 0:
+        raise ValueError("Check prior close and put delta")
+    move, adjustment = None, 0.0
+    if use_gamma and row["late"] != "":
+        late = price(row["late"])
+        if not late:
+            raise ValueError("Intraday price must be positive or blank")
+        move = late + price(row["dividend"]) - prior
+        adjustment = price(row["prior_gamma"]) * move
+    raw = -100 * (delta + adjustment)
+    if not math.isfinite(raw):
+        raise ValueError("Non-finite hedge signal")
+    return move, adjustment, raw
+
+
 def replay(rows, mode="gamma", threshold=5, bps=1, fee=.65):
     rows = list(rows)
     if len(rows) != 6 or mode not in {"lag", "gamma", "band"}:
@@ -55,17 +73,11 @@ def replay(rows, mode="gamma", threshold=5, bps=1, fee=.65):
         target, source = 0, "exit"
         desired = residual = ""
         if i < 5:
-            prior, delta = price(r["prior_close"]), price(r["prior_delta"], -1)
-            if not prior or delta > 0 or (i and prior != float(rows[i-1]["close"])):
+            if i and price(r["prior_close"]) != float(rows[i-1]["close"]):
                 raise ValueError("Check prior close and put delta")
-            source = "lag" if mode == "lag" else "fallback"
-            if mode != "lag" and r["late"] != "":
-                late = price(r["late"])
-                if not late:
-                    raise ValueError("Intraday price must be positive or blank")
-                delta += price(r["prior_gamma"]) * (late + dividend - prior)
-                source = "gamma"
-            target = min(100, max(0, round(-100 * delta)))
+            move, _, raw = signal_inputs(r, mode != "lag")
+            source = "lag" if mode == "lag" else ("fallback" if move is None else "gamma")
+            target = min(100, max(0, round(raw)))
             desired = target
             if mode == "band" and i and abs(target - shares) < threshold:
                 target, source = shares, source + " held"

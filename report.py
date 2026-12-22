@@ -871,6 +871,23 @@ def exit_panel(rows, ledgers, bps, fee):
             + "</details>")
 
 
+def decision_panel(rows, band):
+    data = []
+    for quote, trade in zip(rows[:-1], band[:-1], strict=True):
+        move, adjustment, raw = hedge.signal_inputs(quote, True)
+        data.append([trade["date"], f'{float(quote["prior_delta"]):.5g}',
+                     "—" if move is None else f"{move:+.5g}",
+                     "—" if move is None else f"{adjustment:+.5g}", f"{raw:.6g}",
+                     trade["signal_shares"], trade["position"], trade["source"]])
+    return ("<details><summary>How was the hedge target calculated?</summary>"
+            "<p>Move is the late quote plus dividend less the prior close. Multiply by prior gamma "
+            "to get the delta change. Raw shares equal −100 times the updated delta. Round to the nearest "
+            "integer (ties to even), limit to 0–100, then apply the band. Dashes mark a missing quote. "
+            "The closing fill does not enter this signal.</p>"
+            + table("Band decision inputs", ["Date", "Prior delta", "Move", "Delta change",
+                    "Raw shares", "Target", "Held", "Source"], data, sortable=range(1, 7)) + "</details>")
+
+
 def hedge_panel(rows, threshold, bps, fee):
     rows = list(rows)
     summary, values, details = [], {}, []
@@ -903,6 +920,7 @@ def hedge_panel(rows, threshold, bps, fee):
             + cash_panel(ledgers)
             + "".join(details)
             + outage_panel(rows, ledgers, threshold, bps, fee)
+            + decision_panel(rows, ledgers['band'])
             + funding_panel(ledgers)
             + exit_panel(rows, ledgers, bps, fee)
             + stock_cost_panel(ledgers, bps, fee)

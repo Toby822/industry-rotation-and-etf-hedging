@@ -573,3 +573,22 @@ class ReportTests(unittest.TestCase):
         self.assertEqual(cases[1][-1], [0])
         self.assertAlmostEqual(cases[-1][-1][0], -.01)
 
+
+    def test_decision_panel_matches_dividend_adjusted_signal_and_fallback(self):
+        rows = list(hedge.example())
+        move, adjustment, raw = hedge.signal_inputs(rows[2], True)
+        self.assertAlmostEqual(move, -2.6)
+        self.assertAlmostEqual(adjustment, -.104)
+        self.assertAlmostEqual(raw, 55.4)
+        panel = report.decision_panel(rows, list(hedge.replay(rows, "band")))
+        self.assertIn("<td>55.4</td><td>55</td>", panel)
+        self.assertIn("<td>—</td><td>—</td><td>57</td>", panel)
+
+    def test_signal_ignores_fill_and_reports_extremes_before_clipping(self):
+        row = dict(next(hedge.example()), late=130, close=80)
+        self.assertEqual(hedge.signal_inputs(row, True), hedge.signal_inputs(dict(row, close=120), True))
+        self.assertLess(hedge.signal_inputs(row, True)[2], 0)
+        self.assertEqual(hedge.signal_inputs(dict(row, late="invalid"), False)[2], 50)
+        with self.assertRaisesRegex(ValueError, "Non-finite"):
+            hedge.signal_inputs(dict(row, prior_gamma=1e308), True)
+
