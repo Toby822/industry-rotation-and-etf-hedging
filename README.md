@@ -127,7 +127,7 @@ Run `python rotation.py --picks-only --csv examples/industries.csv --slots 5`. T
 
 ## Find a trade or industry
 
-Expand a table with two or more rows and type a date, industry or policy in **Filter rows**. Search matches text within any individual cell, ignoring case. Clear restores the rows in their original order. The filter affects that table only. Charts, totals and CSV downloads retain all observations. Without JavaScript the full tables remain available.
+Expand a table with two or more rows and type a date, industry or policy in **Filter rows**. Search matches text within any individual cell, ignoring case. Clear removes the filter and keeps any active sort order. The filter affects that table only. Charts, totals and CSV downloads retain all observations. Without JavaScript the full tables remain available.
 
 ## Output safety
 
@@ -174,3 +174,5 @@ Move **Inspect period** below the growth chart with a pointer or the arrow keys.
 Run `python report.py --study hedging --put examples/put-timed.csv --output timed.html` to replay the same synthetic trades with timing checks. The optional pair `late_at` and `close_at` uses exchange-local `YYYY-MM-DDTHH:MM` on each of the five decision rows. Each late quote must be on that session date exactly 30 minutes before its supplied close. Leave both `late` and `late_at` blank for a missing quote and still provide `close_at`. The last row only settles the trade. These checks cannot independently verify exchange hours, historical availability or source accuracy.
 
 **Where did each industry rank?** in the picks report shows every candidate, including those that missed all three cut-offs. Filter by identifier to compare its positions over time. For example, run `python report.py --study picks --slots 5` and search for `Industry-09`. The resulting file includes every candidate name and position. Review these before sharing it.
+
+Choose a column to limit a search to that field. In **Where did each industry rank?**, choose **Rank**, enable **Exact cell** and type `1` to find only the top industry at each entry. In **Which holdings changed?**, search **Dropped** with exact matching off to find a name within a list. Run `node test_filters.cjs` with Node.js and Python available to exercise the generated filter controls in a simulated DOM.

@@ -54,13 +54,15 @@ th[aria-sort=descending] button::after{content:" ↓"}
 tr>:first-child{text-align:left;position:sticky;left:0;background:#f5f8fa}
 td.wrap{white-space:normal;min-width:16rem;overflow-wrap:anywhere;text-align:left}
 .filter{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:8px 0}
-.filter input,.filter button,.jump select,.back{max-width:100%;font:inherit;padding:7px 12px;border:1px solid #8593a0;
+.filter input,.filter button,.filter select,.back{max-width:100%;font:inherit;padding:7px 12px;border:1px solid #8593a0;
 border-radius:6px;background:white;color:inherit}
 .jump{padding:12px;background:#eff5f7;border-radius:8px}
 .back{color:#006b61;cursor:pointer;margin:0 0 16px}
 .jump,details{scroll-margin-top:12px}
-.filter input,.jump select{flex:1 1 180px;min-width:0}
+.filter input,.filter select{flex:1 1 180px;min-width:0}
 .filter button:enabled{background:#006b61;color:white;cursor:pointer}
+.filter label{white-space:nowrap}
+.filter input[type=checkbox]{accent-color:#007366}
 .filter output{font-size:.9rem;color:#475b70}
 section a{display:inline-block;color:#006b61;margin-bottom:14px}
 .positions td:not(:last-child){min-width:7.5rem;text-align:left}
@@ -1054,6 +1056,18 @@ for (const box of document.querySelectorAll("details")) {
   input.type = "search"
   input.placeholder = "Filter rows"
   input.setAttribute("aria-label", "Filter " + table.getAttribute("aria-label"))
+  const column = document.createElement("select")
+  column.setAttribute("aria-label", "Search column in " + table.getAttribute("aria-label"))
+  const headings = Array.from(table.tHead.rows[0].cells, cell => cell.textContent)
+  for (const label of ["All columns", ...headings]) {
+    const option = document.createElement("option")
+    option.textContent = label
+    column.append(option)
+  }
+  const exact = document.createElement("input")
+  exact.type = "checkbox"
+  const match = document.createElement("label")
+  match.append(exact, " Exact cell")
   const count = document.createElement("output")
   count.setAttribute("aria-live", "polite")
   const reset = document.createElement("button")
@@ -1063,19 +1077,25 @@ for (const box of document.querySelectorAll("details")) {
     const query = input.value.trim().toLowerCase()
     let matches = 0
     rows.forEach((row, index) => {
-      row.hidden = !text[index].some(cell => cell.includes(query))
+      row.hidden = query !== "" && !text[index].some((cell, i) =>
+        (column.selectedIndex === 0 || column.selectedIndex === i + 1) &&
+        (exact.checked ? cell === query : cell.includes(query)))
       if (!row.hidden) matches++
     })
     count.textContent = matches + " of " + rows.length + " rows"
-    reset.disabled = !input.value
+    reset.disabled = !input.value && !exact.checked && !column.selectedIndex
   }
   input.addEventListener("input", update)
+  column.addEventListener("change", update)
+  exact.addEventListener("change", update)
   reset.addEventListener("click", () => {
     input.value = ""
+    exact.checked = false
+    column.selectedIndex = 0
     update()
     input.focus()
   })
-  controls.append(input, reset, count)
+  controls.append(column, input, match, reset, count)
   table.parentElement.before(controls)
   update()
 }

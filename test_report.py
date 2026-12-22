@@ -654,3 +654,9 @@ class ReportTests(unittest.TestCase):
         self.assertNotIn("<hidden>", panel)
         self.assertEqual(panel, report.ranks_panel([dict(r, next_return=999) for r in rows], 1))
 
+
+    def test_rank_filter_uses_distinct_headers_and_individual_asset_cells(self):
+        panel = report.ranks_panel(list(rotation.example()), 5)
+        self.assertIn('data-numeric>Rules selecting</th>', panel)
+        self.assertIn('<td class="wrap">Industry-09</td>', panel)
+
