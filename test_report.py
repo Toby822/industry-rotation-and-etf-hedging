@@ -526,3 +526,13 @@ class ReportTests(unittest.TestCase):
             self.assertGreaterEqual(len(tags), 4)
             self.assertEqual(tags, ["details", "summary"] * (len(tags) // 2))
 
+
+    def test_chart_inspector_keeps_entry_dates_and_benchmark_aligned(self):
+        chart = report.wealth_chart({"A": [(85, -.15), (102, 0)], "B": [(90, -.1), (99, -.01)]},
+                                    ["2025-01-02", "2025-03-02"])
+        self.assertIn("Start · A 100.00 · B 100.00", chart)
+        self.assertIn("Entry 2025-03-02 · A 102.00 · B 99.00", chart)
+        self.assertIn('max="2" value="2"', chart)
+        with self.assertRaises(ValueError):
+            report.wealth_chart({"A": [(100, 0)]}, [])
+

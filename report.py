@@ -30,6 +30,9 @@ section{background:white;padding:clamp(14px,3vw,32px);border-radius:18px;margin:
 p{max-width:75ch;color:#475b70}
 header p{color:#d9e8f2}
 figure{margin:1.4rem 0}
+.inspect{margin-top:14px;padding:12px;background:#edf4f4;border-radius:8px;font-variant-numeric:tabular-nums}
+.inspect input{display:block;width:100%;margin:10px 0;accent-color:#007366}
+.inspect label{font-weight:650}
 .warning{background:#fff4dc;border-left:4px solid #a45405;padding:14px}
 figcaption,summary{font-weight:650}
 .bar{display:grid;grid-template-columns:9rem 1fr 6rem;gap:10px;align-items:center;
@@ -129,7 +132,7 @@ def wealth_path(path):
         yield wealth, wealth / peak - 1
 
 
-def wealth_chart(paths):
+def wealth_chart(paths, entries=None):
     series = {name: [100.0] + [w for w, _ in points] for name, points in paths.items()}
     low = min(map(min, series.values()))
     high = max(map(max, series.values()))
@@ -140,6 +143,20 @@ def wealth_chart(paths):
 
     base = y(100)
     lines = [f'<path d="M 0 {base:.3f} h 640" stroke="#8a9daf"/>']
+    inspector = ""
+    if entries is not None:
+        labels = ["Start"] + ["Entry " + entry for entry in entries]
+        if any(len(values) != len(labels) for values in series.values()):
+            raise ValueError("Each wealth series must match the entry dates")
+        readings = []
+        for i, label in enumerate(labels):
+            numbers = " · ".join(f"{name} {values[i]:.2f}" for name, values in series.items())
+            readings.append(f'<option>{escape(label)} · {escape(numbers)}</option>')
+        inspector = (f'<div class="inspect" hidden><label>Inspect period '
+                     f'<input type="range" min="0" max="{len(entries)}" value="{len(entries)}"></label>'
+                     f'<select hidden>{"".join(readings)}</select><output></output></div>')
+        lines.append('<line class="cursor" x1="640" x2="640" y1="0" y2="160" '
+                     'stroke="#132a42" stroke-width="2" visibility="hidden"/>')
     keys = []
     for (name, values), colour, dash in zip(series.items(),
             ("#007366", "#a13918", "#544abe", "#30425d"), ("none", "9 4", "3 4", "12 3 2 3")):
@@ -153,7 +170,7 @@ def wealth_chart(paths):
             f'<p>Range {low:.2f} to {high:.2f} · horizontal line at 100 · equal steps per period</p>'
             f'<svg viewBox="0 0 640 160" width="100%" role="img" aria-label="Net wealth by period. '
             f'Exact values appear in the holdings tables.">{"".join(lines)}</svg>'
-            f'<div style="display:flex;flex-wrap:wrap;gap:1rem">{"".join(keys)}</div></figure>')
+            f'<div style="display:flex;flex-wrap:wrap;gap:1rem">{"".join(keys)}</div>{inspector}</figure>')
 
 
 def fee_scenarios(paths, bps):
@@ -517,7 +534,7 @@ def rotation_panel(rows, slots, bps):
             + bars("Cumulative net return", values, "+.2%")
             + table("Portfolio comparison", ["Rule", "Turnover", "Gross", "Net", "vs all (pp)", "Drag (bps)", "Max drawdown"], summary)
             + download("portfolios", "portfolio comparison", export)
-            + wealth_chart(curves)
+            + wealth_chart(curves, [r["entry"] for r in paths["Rank"]])
             + recovery_panel(paths, curves)
             + monthly_panel(paths)
             + ranking_panel(rows, names)
@@ -832,6 +849,25 @@ def source(path, example):
 
 
 FILTER_SCRIPT = """
+for (const panel of document.querySelectorAll(".inspect")) {
+  const slider = panel.querySelector("input")
+  const output = panel.querySelector("output")
+  const readings = panel.querySelector("select").options
+  const line = panel.parentElement.querySelector(".cursor")
+  function showPeriod() {
+    const index = Number(slider.value)
+    const x = 640 * index / (readings.length - 1)
+    line.setAttribute("x1", x)
+    line.setAttribute("x2", x)
+    line.setAttribute("visibility", "visible")
+    output.textContent = readings[index].textContent
+    slider.setAttribute("aria-valuetext", output.textContent)
+  }
+  slider.addEventListener("input", showPeriod)
+  panel.hidden = false
+  showPeriod()
+}
+
 for (const section of document.querySelectorAll("main section")) {
   const panels = Array.from(section.querySelectorAll("details"))
   if (panels.length < 2) continue

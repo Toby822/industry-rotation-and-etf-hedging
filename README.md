@@ -156,3 +156,7 @@ Run `python report.py --study rotation --from-entry 2025-02-02 --to-entry 2025-0
 **Sort numeric columns** in the holdings, trade, cash and diagnostic tables using the arrow buttons. Select a heading once for ascending order, twice for descending and three times to restore the original order. Sorting uses the displayed precision, leaves missing values last and keeps the current filter. Downloads keep their original order.
 
 To jump directly to a diagnostic, choose its title under the study heading and use **Open table**. **Back to table list** returns keyboard focus to that study’s selector without clearing filters or changing the sort order. With JavaScript disabled, expand each table directly.
+
+### Inspect growth by entry
+
+Move **Inspect period** below the growth chart with a pointer or the arrow keys. Start is 100 before costs. Each subsequent reading shows wealth after the holding period labelled by its entry date. The legend retains final values. Missing months do not create observations. Without JavaScript the holdings tables still provide the numbers.
