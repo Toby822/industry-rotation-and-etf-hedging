@@ -162,3 +162,5 @@ To jump directly to a diagnostic, choose its title under the study heading and u
 Move **Inspect period** below the growth chart with a pointer or the arrow keys. Start is 100 before costs. Each subsequent reading shows wealth after the holding period labelled by its entry date. The legend retains final values. Missing months do not create observations. Without JavaScript the holdings tables still provide the numbers.
 
 **Cash fees versus lost growth** separates money paid at rebalance from its effect on final wealth. For example, a fee of 1 on a starting 100 followed by a 20% gain reduces final wealth by 1.20. The extra 0.20 is growth foregone. The table also identifies the most expensive rebalance for each rule.
+
+**Rolling results against all industries** compares compounded net performance across overlapping 3, 6 and 12 period windows. Sort a rule to find its weakest window. The calculation keeps the actual trades at each entry, unlike starting a fresh replay from cash. A missing month breaks the window. Entry dates alone cannot verify the duration of each holding return.

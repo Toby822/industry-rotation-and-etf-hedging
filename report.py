@@ -531,6 +531,40 @@ def cost_panel(paths, bps):
                     "Peak date", "Peak fee"], rows, sortable=(1, 2, 3, 5)) + "</details>")
 
 
+def rolling_gaps(paths, horizons=(3, 6, 12)):
+    """Compare compounded net returns on uninterrupted monthly entries."""
+    base = paths["All industries"]
+    entries = [r["entry"] for r in base]
+    dates = [date.fromisoformat(day) for day in entries]
+    months = [stamp.year * 12 + stamp.month for stamp in dates]
+    for name, path in paths.items():
+        if [r["entry"] for r in path] != entries:
+            raise ValueError("Rolling comparisons require aligned entries")
+    for size in horizons:
+        for stop in range(size, len(base) + 1):
+            start = stop - size
+            if months[stop - 1] - months[start] != size - 1:
+                continue
+            benchmark = prod(1 + r["net"] for r in base[start:stop])
+            gaps = [prod(1 + r["net"] for r in path[start:stop]) - benchmark
+                    for name, path in paths.items() if name != "All industries"]
+            yield size, entries[start], entries[stop - 1], gaps
+
+
+def rolling_panel(paths):
+    names = [name for name in paths if name != "All industries"]
+    rows = [[size, first, last, *[f"{gap * 100:+.3f}" for gap in gaps]]
+            for size, first, last, gaps in rolling_gaps(paths)]
+    if not rows:
+        return "<p>Rolling comparisons need at least three consecutive monthly entries.</p>"
+    return ("<details><summary>Rolling results against all industries</summary>"
+            "<p>Compounded net return minus the benchmark in percentage points over "
+            "3, 6 or 12 consecutive entries. Periods keep their original trades and fees. "
+            "Windows overlap and skip gaps. Dates identify the first and last entries.</p>"
+            + table("Rolling excess returns", ["Periods", "First", "Last", *names], rows,
+                    sortable=(0, *range(3, 3 + len(names)))) + "</details>")
+
+
 def rotation_panel(rows, slots, bps):
     rows = list(rows)
     names = RULE_NAMES.copy()
@@ -576,6 +610,7 @@ def rotation_panel(rows, slots, bps):
             + turnover_panel(paths)
             + overlap_panel(paths)
             + cost_panel(paths, bps)
+            + rolling_panel(paths)
             + fee_table(paths, bps)
             + breadth_panel(rows, slots, bps, names, paths)
             + "".join(details))

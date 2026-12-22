@@ -551,3 +551,25 @@ class ReportTests(unittest.TestCase):
         self.assertEqual(report.cost_breakdown(path, 0), (0, 0, 0))
         self.assertIn("<td>—</td>", report.cost_panel({"Test": path}, 0))
 
+
+    def test_rolling_gaps_compound_and_skip_missing_months(self):
+        dates = ["2024-11-01", "2024-12-01", "2025-01-01", "2025-03-01", "2025-04-01", "2025-05-01"]
+        base = [dict(entry=day, net=.01) for day in dates]
+        rule = [dict(entry=day, net=r) for day, r in zip(dates, [.1, -.1, 0, .2, 0, .3])]
+        paths = {"Rank": rule, "All industries": base}
+        cases = list(report.rolling_gaps(paths))
+        self.assertEqual([r[:3] for r in cases], [(3, dates[0], dates[2]), (3, dates[3], dates[5])])
+        self.assertAlmostEqual(cases[0][3][0], .99 - 1.01 ** 3)
+        self.assertAlmostEqual(cases[1][3][0], 1.56 - 1.01 ** 3)
+        rule.pop()
+        with self.assertRaisesRegex(ValueError, "aligned"):
+            list(report.rolling_gaps(paths))
+
+    def test_rolling_horizons_overlap_without_resetting_costs(self):
+        base = [dict(entry=f"2025-{i:02d}-01", net=0) for i in range(1, 13)]
+        rule = [dict(base[0], net=-.01)] + base[1:]
+        cases = list(report.rolling_gaps({"All industries": base, "Test": rule}))
+        self.assertEqual(len(cases), 10 + 7 + 1)
+        self.assertEqual(cases[1][-1], [0])
+        self.assertAlmostEqual(cases[-1][-1][0], -.01)
+
