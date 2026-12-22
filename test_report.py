@@ -592,3 +592,23 @@ class ReportTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Non-finite"):
             hedge.signal_inputs(dict(row, prior_gamma=1e308), True)
 
+
+    def test_required_bid_reconciles_with_new_exit_replay(self):
+        rows = list(hedge.example())
+        paths = {m: list(hedge.replay(rows, m, 7, 4, .9)) for m in ("lag", "band", "gamma")}
+        for mode, bid, at_zero, required in report.bid_thresholds(paths):
+            self.assertEqual(bid, 5.1)
+            self.assertLess(at_zero, 0)
+            for shift in (0, -.01, .01):
+                alt = rows[:-1] + [dict(rows[-1], put_bid=required + shift)]
+                result = list(hedge.replay(alt, mode, 7, 4, .9))[-1]
+                self.assertAlmostEqual(result["net_pnl"], 100 * shift)
+
+    def test_no_negative_required_bids_when_stock_alone_covers_costs(self):
+        rows = list(hedge.example())
+        rows[-1]["close"] = 140
+        path = list(hedge.replay(rows))
+        _, _, floor_net, required = next(report.bid_thresholds({"gamma": path}))
+        self.assertGreater(floor_net, 0)
+        self.assertEqual(required, 0)
+

@@ -888,6 +888,31 @@ def decision_panel(rows, band):
                     "Raw shares", "Target", "Held", "Source"], data, sortable=range(1, 7)) + "</details>")
 
 
+def bid_thresholds(ledgers):
+    """Hold trades fixed and remove the one-contract sale proceeds from final cash."""
+    for policy, path in ledgers.items():
+        last = path[-1]
+        bid = last["option_flow"] / 100
+        zero_bid_net = last["net_pnl"] - last["option_flow"]
+        required = max(0.0, -zero_bid_net / 100)
+        yield policy, bid, zero_bid_net, required
+
+
+def bid_panel(ledgers):
+    cases = list(bid_thresholds(ledgers))
+    data = [[name, f"{bid:.4f}", f"{required:.4f}", f"{bid - required:+.4f}",
+             f"{floor_net:+.2f}"] for name, bid, floor_net, required in cases]
+    return ("<details><summary>What exit bid covers the hedge costs?</summary>"
+            "<p>Minimum put bid per share for a non-negative net result on this ETF path. "
+            "The gap is the supplied bid less that minimum. A minimum of zero means the "
+            "stock and dividend flows already cover the premium and fees. The last column "
+            "shows contract P&amp;L in USD with no put sale proceeds.</p>"
+            + table("Exit bid sensitivity", ["Policy", "Supplied bid", "Minimum bid", "Gap", "Net at zero"],
+                    data, sortable=range(1, 5))
+            + bars("Bid gap in USD per share", {name: bid - required for name, bid, _, required in cases}, "+.4f")
+            + "</details>")
+
+
 def hedge_panel(rows, threshold, bps, fee):
     rows = list(rows)
     summary, values, details = [], {}, []
@@ -921,6 +946,7 @@ def hedge_panel(rows, threshold, bps, fee):
             + "".join(details)
             + outage_panel(rows, ledgers, threshold, bps, fee)
             + decision_panel(rows, ledgers['band'])
+            + bid_panel(ledgers)
             + funding_panel(ledgers)
             + exit_panel(rows, ledgers, bps, fee)
             + stock_cost_panel(ledgers, bps, fee)
