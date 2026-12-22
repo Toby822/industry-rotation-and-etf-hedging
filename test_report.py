@@ -660,3 +660,10 @@ class ReportTests(unittest.TestCase):
         self.assertIn('data-numeric>Rules selecting</th>', panel)
         self.assertIn('<td class="wrap">Industry-09</td>', panel)
 
+
+    def test_filtered_json_does_not_replace_full_csv_exports(self):
+        from types import SimpleNamespace
+        page = report.render(SimpleNamespace(study="rotation", industries=None, slots=5, rotation_bps=10))
+        self.assertIn("Save visible rows (JSON)", page)
+        self.assertIn('download="monthly-gaps.csv"', page)
+

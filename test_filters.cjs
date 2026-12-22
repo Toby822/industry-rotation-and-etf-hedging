@@ -11,6 +11,8 @@ class Control {
   append(...items) { this.children.push(...items) }
   setAttribute(key, value) { this[key] = value }
   addEventListener(key, fn) { this[key] = fn }
+  click() { captured = this.download }
+  remove() {}
   focus() { this.focused = true }
 }
 const makeRow = (...values) => ({cells: values.map(textContent => ({textContent}))})
@@ -21,12 +23,17 @@ const table = {
   getAttribute: () => "Industry ranks",
   parentElement: {before: element => controls = element}
 }
+const section = {id: "picks", querySelector: () => ({textContent: "Synthetic example"})}
+let captured, blob
 const document = {
-  querySelectorAll: selector => selector === "details" ? [{querySelector: () => table}] : [],
+  body: new Control(),
+  querySelectorAll: selector => selector === "details" ? [{querySelector: () => table, closest: () => section}] : [],
   createElement: () => new Control()
 }
-new Function("document", script)(document)
-const [column, input, match, reset, count] = controls.children
+new Function("document", "URL", "setTimeout", "Blob", script)(
+  document, {createObjectURL(file) { blob = file; return "blob:test" }, revokeObjectURL() {}},
+  fn => fn(), class { constructor(parts) { this.data = parts.join("") } })
+const [column, input, match, reset, count, save] = controls.children
 const exact = match.children[0]
 const visible = () => rows.map(row => !row.hidden)
 assert.equal(count.textContent, "3 of 3 rows")
@@ -42,9 +49,22 @@ assert.deepEqual(visible(), [true, false, false])
 input.value = " SOLAR "
 input.input()
 assert.equal(count.textContent, "0 of 3 rows")
+assert.ok(save.disabled)
 column.selectedIndex = 1
 column.change()
 assert.deepEqual(visible(), [true, false, false])
 reset.click()
 assert.equal(count.textContent, "3 of 3 rows")
 assert.ok(input.focused && reset.disabled && !exact.checked && column.selectedIndex === 0)
+input.value = "solar"
+input.input()
+rows.reverse() // Same DOM rows in a new sort order.
+assert.ok(!save.disabled)
+save.click()
+assert.equal(captured, "picks-visible-rows.json")
+const snapshot = JSON.parse(blob.data)
+assert.deepEqual(snapshot.display_rows, [["solar power", "10"], ["Solar", "1"]])
+assert.deepEqual(snapshot.columns, ["Industry", "Rank"])
+assert.deepEqual(snapshot.filter, {column: null, query: "solar", exact: false})
+assert.equal(snapshot.source, "Synthetic example")
+assert.equal(snapshot.table, "Industry ranks")

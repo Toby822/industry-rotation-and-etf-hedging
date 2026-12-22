@@ -1073,6 +1073,33 @@ for (const box of document.querySelectorAll("details")) {
   const reset = document.createElement("button")
   reset.type = "button"
   reset.textContent = "Clear"
+  const save = document.createElement("button")
+  save.type = "button"
+  save.textContent = "Save visible rows (JSON)"
+  save.addEventListener("click", () => {
+    const records = Array.from(table.tBodies[0].rows)
+      .filter(row => !row.hidden)
+      .map(row => Array.from(row.cells, cell => cell.textContent))
+    if (!records.length) return
+    const section = box.closest("section")
+    const snapshot = {
+      study: section.id,
+      source: section.querySelector("small").textContent,
+      table: table.getAttribute("aria-label"),
+      filter: {column: headings[column.selectedIndex - 1] ?? null,
+               query: input.value.trim(), exact: exact.checked},
+      columns: headings,
+      display_rows: records
+    }
+    const file = new Blob([JSON.stringify(snapshot, null, 2)], {type: "application/json"})
+    const link = document.createElement("a")
+    link.download = section.id + "-visible-rows.json"
+    link.href = URL.createObjectURL(file)
+    document.body.append(link)
+    link.click()
+    link.remove()
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000)
+  })
   function update() {
     const query = input.value.trim().toLowerCase()
     let matches = 0
@@ -1083,6 +1110,7 @@ for (const box of document.querySelectorAll("details")) {
       if (!row.hidden) matches++
     })
     count.textContent = matches + " of " + rows.length + " rows"
+    save.disabled = matches === 0
     reset.disabled = !input.value && !exact.checked && !column.selectedIndex
   }
   input.addEventListener("input", update)
@@ -1095,7 +1123,7 @@ for (const box of document.querySelectorAll("details")) {
     update()
     input.focus()
   })
-  controls.append(column, input, match, reset, count)
+  controls.append(column, input, match, reset, count, save)
   table.parentElement.before(controls)
   update()
 }
@@ -1193,7 +1221,7 @@ def render(args):
 <body><main><header><small>Strategy comparison</small><h1>{title}</h1>
 <p>{intro}
 Built-in examples use synthetic data and cannot establish historical performance.
-Table filters only change visible rows. Charts, totals and downloads always use the full data. Select a marked column to sort by displayed value, again to reverse, then again to reset.</p>
+Table filters only change visible rows. Charts, totals and CSV downloads use the full data. JSON saves visible rows in display order. Select a marked column to sort by displayed value, again to reverse, then again to reset.</p>
 <nav>{nav}</nav></header>{body}</main><script>{FILTER_SCRIPT}</script></body></html>"""
 
 
