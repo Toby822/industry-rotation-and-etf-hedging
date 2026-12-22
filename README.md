@@ -160,3 +160,5 @@ To jump directly to a diagnostic, choose its title under the study heading and u
 ### Inspect growth by entry
 
 Move **Inspect period** below the growth chart with a pointer or the arrow keys. Start is 100 before costs. Each subsequent reading shows wealth after the holding period labelled by its entry date. The legend retains final values. Missing months do not create observations. Without JavaScript the holdings tables still provide the numbers.
+
+**Cash fees versus lost growth** separates money paid at rebalance from its effect on final wealth. For example, a fee of 1 on a starting 100 followed by a 20% gain reduces final wealth by 1.20. The extra 0.20 is growth foregone. The table also identifies the most expensive rebalance for each rule.

@@ -499,6 +499,38 @@ def picks_panel(rows, slots):
             + "</details>" + boundary_panel(rows, slots, RULE_NAMES))
 
 
+def cost_ledger(path, bps):
+    """Charge each trade on net opening capital before the holding return."""
+    capital = 100.0
+    for r in path:
+        charge = capital * r["turnover"] * bps / 10000
+        yield r["entry"], capital, charge
+        capital *= 1 + r["net"]
+
+
+def cost_breakdown(path, bps):
+    paid = fsum(charge for _, _, charge in cost_ledger(path, bps))
+    gross, net, _ = portfolio_totals(path)
+    drag = 100 * (gross - net)
+    return paid, drag - paid, drag
+
+
+def cost_panel(paths, bps):
+    rows = []
+    for name, path in paths.items():
+        paid, growth, drag = cost_breakdown(path, bps)
+        day, _, largest = max(cost_ledger(path, bps), key=lambda item: item[2])
+        rows.append([name, f"{paid:.5f}", f"{growth:+.5f}", f"{drag:.5f}",
+                     day if largest else "—", f"{largest:.5f}"])
+    return ("<details><summary>Cash fees versus lost growth</summary>"
+            "<p>Amounts per 100 invested. Cash fees use actual opening wealth before each trade. "
+            "Total drag compares terminal wealth with and without fees. The difference beyond "
+            "cash fees is lost growth, which can be negative when the withheld money would have lost value. "
+            "Peak date is the first entry with the largest charge.</p>"
+            + table("Cost breakdown per 100", ["Portfolio", "Paid", "Lost growth", "Total drag",
+                    "Peak date", "Peak fee"], rows, sortable=(1, 2, 3, 5)) + "</details>")
+
+
 def rotation_panel(rows, slots, bps):
     rows = list(rows)
     names = RULE_NAMES.copy()
@@ -543,6 +575,7 @@ def rotation_panel(rows, slots, bps):
             + membership_panel(paths)
             + turnover_panel(paths)
             + overlap_panel(paths)
+            + cost_panel(paths, bps)
             + fee_table(paths, bps)
             + breadth_panel(rows, slots, bps, names, paths)
             + "".join(details))

@@ -536,3 +536,18 @@ class ReportTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             report.wealth_chart({"A": [(100, 0)]}, [])
 
+
+    def test_cash_charges_use_net_opening_wealth_then_compound(self):
+        path = [dict(entry="A", turnover=1, gross=.2, net=.188),
+                dict(entry="B", turnover=2, gross=-.5, net=-.51)]
+        paid, growth, drag = report.cost_breakdown(path, 100)
+        self.assertAlmostEqual(paid, 1 + 118.8 * .02)
+        self.assertAlmostEqual(drag, 60 - 118.8 * .49)
+        self.assertAlmostEqual(growth, 1 * (1.2 * .5 - 1) + 2.376 * (.5 - 1))
+        self.assertIn("<td>B</td>", report.cost_panel({"Test": path}, 100))
+
+    def test_zero_fees_have_no_peak_entry(self):
+        path = list(rotation.rotation(rotation.example(), 10, 0))[:1]
+        self.assertEqual(report.cost_breakdown(path, 0), (0, 0, 0))
+        self.assertIn("<td>—</td>", report.cost_panel({"Test": path}, 0))
+
