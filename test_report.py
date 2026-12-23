@@ -748,3 +748,28 @@ class ReportTests(unittest.TestCase):
             self.assertAlmostEqual(fixed, reference[-1]["net_pnl"])
             self.assertAlmostEqual(fees, sum(r["costs"] for r in reference))
 
+
+    def test_linked_contributions_reconcile_to_terminal_gap_after_fees(self):
+        for bps in (0, 12.5, 100):
+            rows = list(rotation.rotation(rotation.example(), 7, bps, benchmark=True))
+            base = [r for r in rows if r["rule"] == "equal_weight"]
+            for key in rotation.scoring_rules():
+                path = [r for r in rows if r["rule"] == key]
+                linked = list(report.linked_gaps(path, base))
+                gap = report.portfolio_totals(path)[1] - report.portfolio_totals(base)[1]
+                self.assertAlmostEqual(sum(r[-1] for r in linked), gap)
+                for _, selection, cost, total in linked:
+                    self.assertAlmostEqual(selection + cost, total)
+                    if not bps:
+                        self.assertAlmostEqual(cost, 0)
+
+    def test_linking_order_uses_strategy_before_and_benchmark_after(self):
+        def periods(values):
+            return [dict(entry=i, gross=r, net=r) for i, r in enumerate(values)]
+        path, base = periods([.2, .1]), periods([.1, -.3])
+        effects = list(report.linked_gaps(path, base))
+        self.assertAlmostEqual(effects[0][-1], .1 * .7)
+        self.assertAlmostEqual(effects[1][-1], .4 * 1.2)
+        with self.assertRaisesRegex(ValueError, "dates"):
+            list(report.linked_gaps(path, base[::-1]))
+

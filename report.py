@@ -646,6 +646,39 @@ def weight_panel(paths, bps):
                     "Change", "Cost (bps)"], records(), sortable=range(4, 8)) + "</details>")
 
 
+def linked_gaps(path, benchmark):
+    """Replace benchmark periods with strategy periods in chronological order."""
+    suffix = [1.0]
+    for row in reversed(benchmark):
+        suffix.append(suffix[-1] * (1 + row["net"]))
+    prefix = 1.0
+    for index, (rule, base) in enumerate(zip(path, benchmark, strict=True)):
+        if rule["entry"] != base["entry"]:
+            raise ValueError("Benchmark entry dates do not match")
+        factor = prefix * suffix[len(benchmark) - index - 1]
+        gross = rule["gross"] - base["gross"]
+        net = rule["net"] - base["net"]
+        yield rule["entry"], factor * gross, factor * (net - gross), factor * net
+        prefix *= 1 + rule["net"]
+
+
+def linked_panel(paths):
+    data = []
+    for name, path in paths.items():
+        if name == "All industries":
+            continue
+        for entry, selection, fees, total in linked_gaps(path, paths["All industries"]):
+            data.append([entry, name, *[f"{v * 100:+.5f}" for v in (selection, fees, total)]])
+    return ("<details><summary>Which periods explain the final gap?</summary>"
+            "<p>Each row replaces one benchmark period with the strategy, earliest first. "
+            "Earlier periods use strategy growth and later ones use benchmark growth, both net. "
+            "For each rule, the contributions sum to its final net gap in percentage points "
+            "before rounding. This retrospective split depends on the replacement order.</p>"
+            + table("Linked contributions in percentage points",
+                    ["Entry", "Rule", "Selection", "Cost effect", "Contribution"], data,
+                    sortable=range(2, 5)) + "</details>")
+
+
 def rotation_panel(rows, slots, bps, *, trades=False):
     rows = list(rows)
     names = RULE_NAMES.copy()
@@ -694,6 +727,7 @@ def rotation_panel(rows, slots, bps, *, trades=False):
             + overlap_panel(paths)
             + cost_panel(paths, bps)
             + rolling_panel(paths)
+            + linked_panel(paths)
             + fee_table(paths, bps)
             + breadth_panel(rows, slots, bps, names, paths)
             + "".join(details))
