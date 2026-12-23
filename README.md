@@ -184,3 +184,5 @@ Choose a column to limit a search to that field. In **Where did each industry ra
 Run `python report.py --study hedging --threshold 7` and move **Try a different band**. Each of the 101 whole-share thresholds uses the same validated six closes, stock costs and option fees. The preview compares net P&L with gamma hedging at zero threshold. **Restore report band** returns to seven shares in this example. Other tables and exports always use the original report assumptions.
 
 **Try a trading cost per side** accepts fractional basis points. Change the rate to 12.5 and compare the preview with `python report.py --study rotation --rotation-bps 12.5 --output check.html`. The preview uses each period’s unrounded gross return and traded weight, including benchmark turnover. It holds the portfolio selections fixed.
+
+Run `python report.py --study picks` and open `report.html` to explore a single entry. **Positions per rule** shows equal weights, selections and the names shared by all three rules. Changing the date resets the preview to the report size and adjusts the slider limit to that entry’s universe. Only saved scores determine the order.

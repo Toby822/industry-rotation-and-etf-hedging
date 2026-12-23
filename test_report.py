@@ -693,3 +693,17 @@ class ReportTests(unittest.TestCase):
         for key, path in paths.items():
             self.assertEqual(periods[key], [[r["gross"], r["turnover"]] for r in path])
 
+
+    def test_candidate_explorer_uses_only_current_entry_scores(self):
+        from html import unescape
+        import json
+        rows = [dict(next(rotation.example()), asset=name, rank_score=1)
+                for name in ("Z", "A</option>")]
+        rows.append(dict(rows[0], entry="2025-02-02", asset="Other"))
+        markup = report.picks_explorer(rows, 1)
+        self.assertNotIn("A</option>", markup)
+        orders = [json.loads(unescape(t.split('"')[0])) for t in markup.split('data-ranked="')[1:]]
+        self.assertEqual(orders[0]["Rank"], ["A</option>", "Z"])
+        self.assertEqual(orders[1]["Rank"], ["Other"])
+        self.assertNotIn("next_return", markup)
+

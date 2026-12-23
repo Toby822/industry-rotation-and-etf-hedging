@@ -105,3 +105,18 @@ for (const bad of ["", "-1", "5000", "NaN"]) {
 }
 feeBox.button.click()
 assert.match(feeBox.output.textContent, /Rank 8.000%/)
+
+const pickFields = {select:new Control(), input:new Control(), output:new Control(), button:new Control()}
+pickFields.input.defaultValue = "1"
+pickFields.select.options = [{Rank:["A","B"],Top:["B","A"],Spread:["A","B"]},
+  {Rank:["C"],Top:["C"],Spread:["C"]}].map(ranked => ({dataset:{ranked:JSON.stringify(ranked)}}))
+const pickBox = {querySelector: key => pickFields[key]}
+new Function("document", script)({querySelectorAll:key => key === ".picks-preview" ? [pickBox] : []})
+assert.match(pickFields.output.textContent, /Shared by all · None/)
+pickFields.input.value = "2"
+pickFields.input.input()
+assert.match(pickFields.output.textContent, /Shared by all · A, B/)
+pickFields.select.selectedIndex = 1
+pickFields.select.change()
+assert.equal(pickFields.input.max, 1)
+assert.match(pickFields.output.textContent, /Shared by all · C/)

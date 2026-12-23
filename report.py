@@ -39,6 +39,9 @@ figure{margin:1.4rem 0}
 .scenario input{width:100%;margin:12px 0;accent-color:#007366}
 .scenario output{display:block;margin-bottom:12px;font-variant-numeric:tabular-nums}
 .scenario p{margin:0;font-size:.9rem}
+.picks-preview output{white-space:pre-line;overflow-wrap:anywhere}
+.picks-preview select{font:inherit;color:inherit;padding:4px;max-width:100%}
+.picks-preview label{display:block;margin-bottom:8px}
 .warning{background:#fff4dc;border-left:4px solid #a45405;padding:14px}
 figcaption,summary{font-weight:650}
 .bar{display:grid;grid-template-columns:9rem 1fr 6rem;gap:10px;align-items:center;
@@ -530,6 +533,22 @@ def ranks_panel(rows, slots):
                     sortable=range(2, 6)) + "</details>")
 
 
+def picks_explorer(rows, slots):
+    options = []
+    for entry, signals, _ in rotation.cross_sections(rows, require_returns=False):
+        if not options:
+            first_size = len(signals)
+        ranked = {RULE_NAMES[key]: assets for key, assets in rotation.select(signals, len(signals))}
+        options.append(f'<option data-ranked="{escape(json.dumps(ranked))}">{escape(entry)}</option>')
+    return ('<div class="scenario picks-preview" hidden>'
+            f'<label>Explore entry <select>{"".join(options)}</select></label>'
+            f'<label> Positions per rule <input type="range" min="1" value="{slots}" '
+            f'max="{first_size}"></label>'
+            '<output aria-live="polite"></output>'
+            '<button type="button" class="back">Restore report size</button>'
+            '<p>Preview only. Changing the size leaves the report tables unchanged.</p></div>')
+
+
 def picks_panel(rows, slots):
     data = [[r["entry"], RULE_NAMES[r["rule"]], f'{r["weight_per_asset"]:.3%}', r["holdings"]]
             for r in rotation.selections_only(rows, slots)]
@@ -537,7 +556,8 @@ def picks_panel(rows, slots):
               else "Score dates unavailable. Check signal timing before use.")
     return (f"<p>{timing} These are equal-weight targets in score order. "
             "No holding returns or trading costs are used.</p>"
-            "<details open><summary>Target portfolios</summary>"
+            + picks_explorer(rows, slots)
+            + "<details open><summary>Target portfolios</summary>"
             + table("Saved score selections", ["Entry", "Rule", "Weight each", "Holdings"], data)
             + "</details>" + boundary_panel(rows, slots, RULE_NAMES) + ranks_panel(rows, slots))
 
@@ -1024,6 +1044,34 @@ def source(path, example):
 
 
 FILTER_SCRIPT = """
+for (const box of document.querySelectorAll(".picks-preview")) {
+  const date = box.querySelector("select")
+  const size = box.querySelector("input")
+  const output = box.querySelector("output")
+  let ranked
+  function preview() {
+    const n = Number(size.value)
+    const groups = Object.entries(ranked).map(([name, assets]) => [name, assets.slice(0, n)])
+    const common = groups[0][1].filter(asset => groups.every(([, names]) => names.includes(asset)))
+    output.textContent = [
+      n + " positions at " + (100 / n).toFixed(3) + "% each",
+      ...groups.map(([name, assets]) => name + " · " + assets.join(", ")),
+      "Shared by all · " + (common.join(", ") || "None")
+    ].join(String.fromCharCode(10))
+  }
+  function loadDate() {
+    ranked = JSON.parse(date.options[date.selectedIndex].dataset.ranked)
+    size.max = Object.values(ranked)[0].length
+    size.value = size.defaultValue
+    preview()
+  }
+  date.addEventListener("change", loadDate)
+  size.addEventListener("input", preview)
+  box.querySelector("button").addEventListener("click", loadDate)
+  loadDate()
+  box.hidden = false
+}
+
 function reprice(periods, bps) {
   return periods.reduce((wealth, [gross, turnover]) =>
     wealth * ((1 - turnover * bps / 10000) * (1 + gross)), 1) - 1
