@@ -120,3 +120,12 @@ pickFields.select.selectedIndex = 1
 pickFields.select.change()
 assert.equal(pickFields.input.max, 1)
 assert.match(pickFields.output.textContent, /Shared by all · C/)
+
+column.selectedIndex = 1
+input.value = " Solar "
+exact.checked = true
+column.change()
+assert.equal(count["data-filter"], " · Industry exact “Solar”")
+assert.equal(count.textContent, "1 of 3 rows")
+reset.click()
+assert.equal(count["data-filter"], "")

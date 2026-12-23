@@ -198,3 +198,7 @@ Run `python report.py --study rotation --trades --output trades.html`. Open **Tr
 ### Match a saved table to its input
 
 The study label and visible-row JSON include the original replay settings. CSV reports show the filename and SHA-256 of the exact bytes parsed, including line endings, optional fields and rows outside a selected window. Compare with `sha256sum examples/industries.csv` on Linux. The digest identifies a file version. It cannot verify the publisher or signal timing. The picks report still ignores returns for all selections.
+
+### Print a focused report
+
+Expand the diagnostic tables you want, filter their rows and choose Print or Save as PDF in the browser. The print layout requests landscape pages and wraps long holdings. It omits closed tables and interactive previews. Filter text, row counts and the original summary remain visible. Check the print preview before sharing, particularly for sensitive search terms or identifiers.

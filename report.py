@@ -80,6 +80,26 @@ section a{display:inline-block;color:#006b61;margin-bottom:14px}
 .shares{display:block;height:6px;background:#00796b;border-radius:3px}
 .positions td:nth-child(3) .shares{background:#544abe}
 .positions td:nth-child(4) .shares{background:#a13918}
+.print-note{display:none}
+@media print{
+  @page{size:landscape;margin:12mm}
+  body,header,main,section{margin:0;padding:0;background:white;color:#14293d;font-size:10pt;max-width:none}
+  header p,header small{color:inherit}
+  h1{font-size:17pt}h2{font-size:14pt}
+  h2,h3,summary,figcaption{break-after:avoid}
+  figure,tr,.bar{break-inside:avoid}
+  section+section{break-before:page}
+  nav,a[download],.jump,.back,.scenario,.inspect,.cursor,.filter> :not(output),details:not([open]){display:none}
+  .print-note,.filter output{display:block;overflow-wrap:anywhere}
+  .filter output::after{content:attr(data-filter)}
+  .scroll{overflow:visible}
+  table{width:100%;table-layout:fixed;white-space:normal;font-size:8pt}
+  tr>:first-child{position:static}
+  td,th,td.wrap,.positions td:not(:last-child){min-width:0;padding:4px;overflow-wrap:anywhere}
+  th button{padding:0;color:inherit}
+  th:not([aria-sort]) button::after{content:none}
+  .track,.shares,i{print-color-adjust:exact}
+}
 summary{cursor:pointer;color:#006b61;padding:8px 0}
 details{border-top:1px solid #dae3ec}
 @media(max-width:560px){.bar{grid-template-columns:1fr auto;gap:3px}
@@ -1339,6 +1359,9 @@ for (const box of document.querySelectorAll("details")) {
       if (!row.hidden) matches++
     })
     count.textContent = matches + " of " + rows.length + " rows"
+    const field = headings[column.selectedIndex - 1] ?? "All columns"
+    const mode = exact.checked ? "exact" : "contains"
+    count.setAttribute("data-filter", query ? " · " + field + " " + mode + " “" + input.value.trim() + "”" : "")
     save.disabled = matches === 0
     reset.disabled = !input.value && !exact.checked && !column.selectedIndex
   }
@@ -1452,7 +1475,9 @@ def render(args):
 <body><main><header><small>Strategy comparison</small><h1>{title}</h1>
 <p>{intro}
 Built-in examples use synthetic data and cannot establish historical performance.
-Table filters only change visible rows. Charts, totals and CSV downloads use the full data. JSON saves visible rows in display order. Select a marked column to sort by displayed value, again to reverse, then again to reset.</p>
+Open the tables you want to print. Table filters only change visible rows. Charts, totals and CSV downloads use the full data. JSON saves visible rows in display order. Select a marked column to sort by displayed value, again to reverse, then again to reset.</p>
+<p class="print-note">Original report settings. Only expanded diagnostic tables are included.
+Row filters do not change the summary figures.</p>
 <nav>{nav}</nav></header>{body}</main><script>{FILTER_SCRIPT}</script></body></html>"""
 
 

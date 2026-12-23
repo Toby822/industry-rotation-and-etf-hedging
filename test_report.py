@@ -798,3 +798,12 @@ class ReportTests(unittest.TestCase):
         self.assertIn("7 slots · 2025-02-02 to 2025-03-02 · 3.5 bps per side", page)
         self.assertIn("band 6 · stock 2 bps · option fee USD 0.25", page)
 
+
+    def test_print_view_separates_filtered_tables_from_original_results(self):
+        from types import SimpleNamespace
+        page = report.render(SimpleNamespace(study="picks", industries=None, slots=5))
+        self.assertIn("Only expanded diagnostic tables", page)
+        self.assertIn("Row filters do not change the summary figures", page)
+        self.assertIn("details:not([open])", page)
+        self.assertIn('content:attr(data-filter)', page)
+
