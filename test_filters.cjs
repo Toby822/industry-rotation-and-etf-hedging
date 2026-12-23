@@ -68,3 +68,24 @@ assert.deepEqual(snapshot.columns, ["Industry", "Rank"])
 assert.deepEqual(snapshot.filter, {column: null, query: "solar", exact: false})
 assert.equal(snapshot.source, "Synthetic example")
 assert.equal(snapshot.table, "Industry ranks")
+
+// The band preview must restore the report setting after testing a different threshold.
+function previewBox(selector, dataset, start) {
+  const input = new Control()
+  input.defaultValue = input.value = start
+  const fields = {input, button: new Control(), output: new Control()}
+  const box = {dataset, hidden:true, querySelector: key => fields[key]}
+  new Function("document", script)({querySelectorAll: key => key === selector ? [box] : []})
+  assert.equal(box.hidden, false)
+  return fields
+}
+const cases = [0, 1].map(band => ({band, rebalances:2, volume:90, max_gap:0,
+  fees:1, net:10 - band, change:-band}))
+const bandBox = previewBox(".band-preview", {cases:JSON.stringify(cases)}, "1")
+assert.match(bandBox.output.textContent, /Net P&L \$9.00/)
+bandBox.input.value = "0"
+bandBox.input.input()
+assert.match(bandBox.output.textContent, /Net P&L \$10.00/)
+bandBox.button.click()
+assert.equal(bandBox.input.value, "1")
+assert.match(bandBox.output.textContent, /zero band \$-1.00/)

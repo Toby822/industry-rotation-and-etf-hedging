@@ -178,3 +178,7 @@ Run `python report.py --study hedging --put examples/put-timed.csv --output time
 Choose a column to limit a search to that field. In **Where did each industry rank?**, choose **Rank**, enable **Exact cell** and type `1` to find only the top industry at each entry. In **Which holdings changed?**, search **Dropped** with exact matching off to find a name within a list. Run `node test_filters.cjs` with Node.js and Python available to exercise the generated filter controls in a simulated DOM.
 
 **Save visible rows (JSON)** captures the current table in display order, along with column names, study, source label and filter settings. Values are formatted strings at the precision shown. The file includes the search text and may contain industry names, so check it before sharing. Use the existing CSV links for full-precision metrics across the whole selected window.
+
+### Try every hedge band offline
+
+Run `python report.py --study hedging --threshold 7` and move **Try a different band**. Each of the 101 whole-share thresholds uses the same validated six closes, stock costs and option fees. The preview compares net P&L with gamma hedging at zero threshold. **Restore report band** returns to seven shares in this example. Other tables and exports always use the original report assumptions.

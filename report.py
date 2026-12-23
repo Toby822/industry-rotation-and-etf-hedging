@@ -1,6 +1,7 @@
 """Build a standalone offline comparison of the two replays."""
 import argparse
 import csv
+import json
 from datetime import date
 from io import StringIO
 from urllib.parse import quote
@@ -33,6 +34,11 @@ figure{margin:1.4rem 0}
 .inspect{margin-top:14px;padding:12px;background:#edf4f4;border-radius:8px;font-variant-numeric:tabular-nums}
 .inspect input{display:block;width:100%;margin:10px 0;accent-color:#007366}
 .inspect label{font-weight:650}
+.scenario{background:#eef7f5;border-left:4px solid #007366;border-radius:8px;padding:16px;margin:16px 0}
+.scenario label{font-weight:650}
+.scenario input{width:100%;margin:12px 0;accent-color:#007366}
+.scenario output{display:block;margin-bottom:12px;font-variant-numeric:tabular-nums}
+.scenario p{margin:0;font-size:.9rem}
 .warning{background:#fff4dc;border-left:4px solid #a45405;padding:14px}
 figcaption,summary{font-weight:650}
 .bar{display:grid;grid-template-columns:9rem 1fr 6rem;gap:10px;align-items:center;
@@ -646,10 +652,11 @@ def hedge_totals(path):
     return stock, option, income, fees, path[-1]["net_pnl"]
 
 
-def band_sweep(rows, threshold, bps, fee):
+def band_sweep(rows, threshold, bps, fee, *, all_sizes=False):
     """Compare stock trades on one common path. Zero band follows gamma."""
     rows = list(rows)
-    for size in sorted({0, 2, 5, 10, 20, threshold}):
+    sizes = range(101) if all_sizes else sorted({0, 2, 5, 10, 20, threshold})
+    for size in sizes:
         path = list(hedge.replay(rows, "band", size, bps, fee))
         total_fees = fsum(r["costs"] for r in path)
         net = path[-1]["net_pnl"]
@@ -660,6 +667,18 @@ def band_sweep(rows, threshold, bps, fee):
                    max_gap=max(abs(r["share_gap"]) for r in path[:-1]),
                    fees=total_fees, saved=base_fees - total_fees,
                    net=net, change=net - base_net)
+
+
+def band_explorer(rows, threshold, bps, fee):
+    cases = list(band_sweep(rows, threshold, bps, fee, all_sizes=True))
+    payload = escape(json.dumps(cases, allow_nan=False, separators=(",", ":")))
+    return (f'<div class="scenario band-preview" data-cases="{payload}" hidden>'
+            '<label>Try a different band (shares) '
+            f'<input type="range" min="0" max="100" value="{threshold}"></label>'
+            '<output aria-live="polite"></output>'
+            '<button type="button" class="back">Restore report band</button>'
+            '<p>Preview only. Compare with a zero band on this same path. '
+            'The ledgers and downloads retain the original settings.</p></div>')
 
 
 def band_panel(rows, threshold, bps, fee):
@@ -968,6 +987,7 @@ def hedge_panel(rows, threshold, bps, fee):
             + bars("Net P&L at exit (USD)", values, "+.2f")
             + table("Hedge attribution", ["Policy", "Stock", "Put", "Dividends", "Fees", "Net P&L"], summary)
             + download("hedges", "hedge attribution", export)
+            + band_explorer(rows, threshold, bps, fee)
             + put_panel(ledgers, fee)
             + position_panel(ledgers)
             + cash_panel(ledgers)
@@ -989,6 +1009,27 @@ def source(path, example):
 
 
 FILTER_SCRIPT = """
+for (const box of document.querySelectorAll(".band-preview")) {
+  const cases = JSON.parse(box.dataset.cases)
+  const slider = box.querySelector("input")
+  const output = box.querySelector("output")
+  function preview() {
+    const r = cases[Number(slider.value)]
+    output.textContent = [
+      r.band + " share band", r.rebalances + " rebalances", r.volume + " shares traded",
+      "Max gap " + r.max_gap + " shares", "Fees $" + r.fees.toFixed(2),
+      "Net P&L $" + r.net.toFixed(2), "Change vs zero band $" + r.change.toFixed(2)
+    ].join(" · ")
+  }
+  slider.addEventListener("input", preview)
+  box.querySelector("button").addEventListener("click", () => {
+    slider.value = slider.defaultValue
+    preview()
+  })
+  preview()
+  box.hidden = false
+}
+
 for (const panel of document.querySelectorAll(".inspect")) {
   const slider = panel.querySelector("input")
   const output = panel.querySelector("output")

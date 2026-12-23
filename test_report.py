@@ -667,3 +667,16 @@ class ReportTests(unittest.TestCase):
         self.assertIn("Save visible rows (JSON)", page)
         self.assertIn('download="monthly-gaps.csv"', page)
 
+
+    def test_interactive_bands_cover_every_threshold_with_same_accounting(self):
+        from html import unescape
+        import json
+        page = report.band_explorer(list(hedge.example()), 7, 2.5, .45)
+        cases = json.loads(unescape(page.split('data-cases="')[1].split('"')[0]))
+        self.assertEqual([case["band"] for case in cases], list(range(101)))
+        for size in (0, 7, 13, 100):
+            path = list(hedge.replay(hedge.example(), "band", size, 2.5, .45))
+            self.assertAlmostEqual(cases[size]["net"], path[-1]["cash"])
+            self.assertEqual(cases[size]["volume"], sum(abs(r["trade"]) for r in path))
+            self.assertAlmostEqual(cases[size]["change"], path[-1]["cash"] - cases[0]["net"])
+
