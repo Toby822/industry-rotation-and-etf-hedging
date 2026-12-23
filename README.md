@@ -4,6 +4,22 @@ Two independent Python studies explore how a forecast changes a trade. One compa
 
 **All example inputs are synthetic.** The examples exercise the decision rules and accounting. They make no historical performance claim. Both replays use only the Python 3.10+ standard library and work offline.
 
+## Try the reports without installing Python
+
+Download either HTML file using **Download raw file** on GitHub. Open the saved file in a browser with JavaScript enabled. Everything runs locally on synthetic inputs.
+
+| Report | First thing to try |
+| --- | --- |
+| [Compare rotation and hedging](examples/compare.html) | Enter 12.5 bps in the cost preview, then move the hedge band to see how often shares trade. Open **Trades by industry** for the original weights. |
+| [Explore selections](examples/picks.html) | Switch entry dates and reduce the portfolio from five names to three. Check which industries remain common to every rule. |
+
+To regenerate these examples after changing the code, run the following from the repository root.
+
+```sh
+python report.py --trades --output examples/compare.html
+python report.py --study picks --slots 5 --output examples/picks.html
+```
+
 ## Compare the strategies offline
 
 Run `python report.py` and open `report.html` in a browser. The charts compare cumulative net returns and terminal hedge P&L on separate scales. Expand a rule to audit holdings, trades or cash. No server or extra packages are needed.

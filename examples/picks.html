@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Industry selections</title><style>
+*{box-sizing:border-box}
+body{margin:0;background:#eff3f6;color:#14293d;font:16px/1.55 system-ui,sans-serif}
+main{max-width:980px;margin:auto;padding:clamp(12px,4vw,44px)}
+header{background:#132a42;color:white;padding:clamp(20px,4vw,40px);border-radius:18px}
+small{font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#007366}
+section small{display:block;overflow-wrap:anywhere;text-transform:none;letter-spacing:normal}
+header small,header a{color:#91ebcd}
+h1,h2{line-height:1.15;letter-spacing:-.03em;margin:.35em 0}
+h1{font-size:clamp(30px,5vw,46px)}
+nav{display:flex;flex-wrap:wrap;gap:1.3rem}
+section{background:white;padding:clamp(14px,3vw,32px);border-radius:18px;margin:20px 0}
+p{max-width:75ch;color:#475b70}
+header p{color:#d9e8f2}
+figure{margin:1.4rem 0}
+.inspect{margin-top:14px;padding:12px;background:#edf4f4;border-radius:8px;font-variant-numeric:tabular-nums}
+.inspect input{display:block;width:100%;margin:10px 0;accent-color:#007366}
+.inspect label{font-weight:650}
+.scenario{background:#eef7f5;border-left:4px solid #007366;border-radius:8px;padding:16px;margin:16px 0}
+.scenario label{font-weight:650}
+.scenario input{width:100%;margin:12px 0;accent-color:#007366}
+.scenario output{display:block;margin-bottom:12px;font-variant-numeric:tabular-nums}
+.scenario p{margin:0;font-size:.9rem}
+.picks-preview output{white-space:pre-line;overflow-wrap:anywhere}
+.picks-preview select{font:inherit;color:inherit;padding:4px;max-width:100%}
+.picks-preview label{display:block;margin-bottom:8px}
+.warning{background:#fff4dc;border-left:4px solid #a45405;padding:14px}
+figcaption,summary{font-weight:650}
+.bar{display:grid;grid-template-columns:9rem 1fr 6rem;gap:10px;align-items:center;
+margin:12px 0;font-variant-numeric:tabular-nums}
+.track{position:relative;height:18px;background:#edf2f6;border-radius:3px}
+.track:after{position:absolute;content:"";left:50%;height:100%;border-left:1px solid #647889}
+i{position:absolute;top:2px;height:14px;background:#00796b;border-radius:2px}
+.loss{background:#b34023}
+b,td,th{text-align:right}
+.scroll{overflow:auto;margin:15px 0 24px}
+table{border-collapse:collapse;min-width:100%;white-space:nowrap;font-size:.92rem;
+font-variant-numeric:tabular-nums}
+td,th{padding:9px 12px;border-bottom:1px solid #dae3ec}
+th{color:#36506b;background:#f1f5f8}
+th button{border:0;background:transparent;padding:4px;color:#006b61;font:inherit;cursor:pointer}
+th button::after{content:" ↕"}
+th[aria-sort=ascending] button::after{content:" ↑"}
+th[aria-sort=descending] button::after{content:" ↓"}
+tr>:first-child{text-align:left;position:sticky;left:0;background:#f5f8fa}
+td.wrap{white-space:normal;min-width:16rem;overflow-wrap:anywhere;text-align:left}
+.filter{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:8px 0}
+.filter input,.filter button,.filter select,.back{max-width:100%;font:inherit;padding:7px 12px;border:1px solid #8593a0;
+border-radius:6px;background:white;color:inherit}
+.jump{padding:12px;background:#eff5f7;border-radius:8px}
+.back{color:#006b61;cursor:pointer;margin:0 0 16px}
+.jump,details{scroll-margin-top:12px}
+.filter input,.filter select{flex:1 1 180px;min-width:0}
+.filter button:enabled{background:#006b61;color:white;cursor:pointer}
+.filter label{white-space:nowrap}
+.filter input[type=checkbox]{accent-color:#007366}
+.filter output{font-size:.9rem;color:#475b70}
+section a{display:inline-block;color:#006b61;margin-bottom:14px}
+.positions td:not(:last-child){min-width:7.5rem;text-align:left}
+.shares{display:block;height:6px;background:#00796b;border-radius:3px}
+.positions td:nth-child(3) .shares{background:#544abe}
+.positions td:nth-child(4) .shares{background:#a13918}
+.print-note{display:none}
+@media print{
+  @page{size:landscape;margin:12mm}
+  body,header,main,section{margin:0;padding:0;background:white;color:#14293d;font-size:10pt;max-width:none}
+  header p,header small{color:inherit}
+  h1{font-size:17pt}h2{font-size:14pt}
+  h2,h3,summary,figcaption{break-after:avoid}
+  figure,tr,.bar{break-inside:avoid}
+  section+section{break-before:page}
+  nav,a[download],.jump,.back,.scenario,.inspect,.cursor,.filter> :not(output),details:not([open]){display:none}
+  .print-note,.filter output{display:block;overflow-wrap:anywhere}
+  .filter output::after{content:attr(data-filter)}
+  .scroll{overflow:visible}
+  table{width:100%;table-layout:fixed;white-space:normal;font-size:8pt}
+  tr>:first-child{position:static}
+  td,th,td.wrap,.positions td:not(:last-child){min-width:0;padding:4px;overflow-wrap:anywhere}
+  th button{padding:0;color:inherit}
+  th:not([aria-sort]) button::after{content:none}
+  .track,.shares,i{print-color-adjust:exact}
+}
+summary{cursor:pointer;color:#006b61;padding:8px 0}
+details{border-top:1px solid #dae3ec}
+@media(max-width:560px){.bar{grid-template-columns:1fr auto;gap:3px}
+.track{grid-row:2;grid-column:1/-1}td,th{padding:8px}}
+</style></head>
+<body><main><header><small>Strategy comparison</small><h1>Industry selections</h1>
+<p>Selections use saved scores only.
+Built-in examples use synthetic data and cannot establish historical performance.
+Open the tables you want to print. Table filters only change visible rows. Charts, totals and CSV downloads use the full data. JSON saves visible rows in display order. Select a marked column to sort by displayed value, again to reverse, then again to reset.</p>
+<p class="print-note">Original report settings. Only expanded diagnostic tables are included.
+Row filters do not change the summary figures.</p>
+<nav><a href="#picks">Industry selections</a></nav></header><section id="picks"><small>01 · Synthetic example · 5 slots · 2025-01-02 to 2025-03-02</small><h2>Industry selections</h2><p>Score dates unavailable. Check signal timing before use. These are equal-weight targets in score order. No holding returns or trading costs are used.</p><div class="scenario picks-preview" hidden><label>Explore entry <select><option data-ranked="{&quot;Rank&quot;: [&quot;Industry-44&quot;, &quot;Industry-18&quot;, &quot;Industry-41&quot;, &quot;Industry-15&quot;, &quot;Industry-38&quot;, &quot;Industry-12&quot;, &quot;Industry-35&quot;, &quot;Industry-09&quot;, &quot;Industry-32&quot;, &quot;Industry-06&quot;, &quot;Industry-29&quot;, &quot;Industry-03&quot;, &quot;Industry-26&quot;, &quot;Industry-49&quot;, &quot;Industry-23&quot;, &quot;Industry-46&quot;, &quot;Industry-20&quot;, &quot;Industry-43&quot;, &quot;Industry-17&quot;, &quot;Industry-40&quot;, &quot;Industry-14&quot;, &quot;Industry-37&quot;, &quot;Industry-11&quot;, &quot;Industry-34&quot;, &quot;Industry-08&quot;, &quot;Industry-31&quot;, &quot;Industry-05&quot;, &quot;Industry-28&quot;, &quot;Industry-02&quot;, &quot;Industry-25&quot;, &quot;Industry-48&quot;, &quot;Industry-22&quot;, &quot;Industry-45&quot;, &quot;Industry-19&quot;, &quot;Industry-42&quot;, &quot;Industry-16&quot;, &quot;Industry-39&quot;, &quot;Industry-13&quot;, &quot;Industry-36&quot;, &quot;Industry-10&quot;, &quot;Industry-33&quot;, &quot;Industry-07&quot;, &quot;Industry-30&quot;, &quot;Industry-04&quot;, &quot;Industry-27&quot;, &quot;Industry-01&quot;, &quot;Industry-24&quot;, &quot;Industry-47&quot;, &quot;Industry-21&quot;], &quot;Top probability&quot;: [&quot;Industry-45&quot;, &quot;Industry-36&quot;, &quot;Industry-27&quot;, &quot;Industry-18&quot;, &quot;Industry-09&quot;, &quot;Industry-49&quot;, &quot;Industry-40&quot;, &quot;Industry-31&quot;, &quot;Industry-22&quot;, &quot;Industry-13&quot;, &quot;Industry-04&quot;, &quot;Industry-44&quot;, &quot;Industry-35&quot;, &quot;Industry-26&quot;, &quot;Industry-17&quot;, &quot;Industry-08&quot;, &quot;Industry-48&quot;, &quot;Industry-39&quot;, &quot;Industry-30&quot;, &quot;Industry-21&quot;, &quot;Industry-12&quot;, &quot;Industry-03&quot;, &quot;Industry-43&quot;, &quot;Industry-34&quot;, &quot;Industry-25&quot;, &quot;Industry-16&quot;, &quot;Industry-07&quot;, &quot;Industry-47&quot;, &quot;Industry-38&quot;, &quot;Industry-29&quot;, &quot;Industry-20&quot;, &quot;Industry-11&quot;, &quot;Industry-02&quot;, &quot;Industry-42&quot;, &quot;Industry-33&quot;, &quot;Industry-24&quot;, &quot;Industry-15&quot;, &quot;Industry-06&quot;, &quot;Industry-46&quot;, &quot;Industry-37&quot;, &quot;Industry-28&quot;, &quot;Industry-19&quot;, &quot;Industry-10&quot;, &quot;Industry-01&quot;, &quot;Industry-41&quot;, &quot;Industry-32&quot;, &quot;Industry-23&quot;, &quot;Industry-14&quot;, &quot;Industry-05&quot;], &quot;Top \u2212 bottom&quot;: [&quot;Industry-36&quot;, &quot;Industry-22&quot;, &quot;Industry-09&quot;, &quot;Industry-45&quot;, &quot;Industry-08&quot;, &quot;Industry-44&quot;, &quot;Industry-31&quot;, &quot;Industry-43&quot;, &quot;Industry-18&quot;, &quot;Industry-30&quot;, &quot;Industry-17&quot;, &quot;Industry-29&quot;, &quot;Industry-04&quot;, &quot;Industry-16&quot;, &quot;Industry-40&quot;, &quot;Industry-03&quot;, &quot;Industry-15&quot;, &quot;Industry-27&quot;, &quot;Industry-39&quot;, &quot;Industry-02&quot;, &quot;Industry-26&quot;, &quot;Industry-38&quot;, &quot;Industry-01&quot;, &quot;Industry-13&quot;, &quot;Industry-25&quot;, &quot;Industry-37&quot;, &quot;Industry-49&quot;, &quot;Industry-12&quot;, &quot;Industry-24&quot;, &quot;Industry-48&quot;, &quot;Industry-11&quot;, &quot;Industry-23&quot;, &quot;Industry-35&quot;, &quot;Industry-47&quot;, &quot;Industry-10&quot;, &quot;Industry-34&quot;, &quot;Industry-46&quot;, &quot;Industry-21&quot;, &quot;Industry-33&quot;, &quot;Industry-20&quot;, &quot;Industry-32&quot;, &quot;Industry-07&quot;, &quot;Industry-19&quot;, &quot;Industry-06&quot;, &quot;Industry-42&quot;, &quot;Industry-05&quot;, &quot;Industry-41&quot;, &quot;Industry-28&quot;, &quot;Industry-14&quot;]}">2025-01-02</option><option data-ranked="{&quot;Rank&quot;: [&quot;Industry-15&quot;, &quot;Industry-38&quot;, &quot;Industry-12&quot;, &quot;Industry-35&quot;, &quot;Industry-09&quot;, &quot;Industry-32&quot;, &quot;Industry-06&quot;, &quot;Industry-29&quot;, &quot;Industry-03&quot;, &quot;Industry-26&quot;, &quot;Industry-49&quot;, &quot;Industry-23&quot;, &quot;Industry-46&quot;, &quot;Industry-20&quot;, &quot;Industry-43&quot;, &quot;Industry-17&quot;, &quot;Industry-40&quot;, &quot;Industry-14&quot;, &quot;Industry-37&quot;, &quot;Industry-11&quot;, &quot;Industry-34&quot;, &quot;Industry-08&quot;, &quot;Industry-31&quot;, &quot;Industry-05&quot;, &quot;Industry-28&quot;, &quot;Industry-02&quot;, &quot;Industry-25&quot;, &quot;Industry-48&quot;, &quot;Industry-22&quot;, &quot;Industry-45&quot;, &quot;Industry-19&quot;, &quot;Industry-42&quot;, &quot;Industry-16&quot;, &quot;Industry-39&quot;, &quot;Industry-13&quot;, &quot;Industry-36&quot;, &quot;Industry-10&quot;, &quot;Industry-33&quot;, &quot;Industry-07&quot;, &quot;Industry-30&quot;, &quot;Industry-04&quot;, &quot;Industry-27&quot;, &quot;Industry-01&quot;, &quot;Industry-24&quot;, &quot;Industry-47&quot;, &quot;Industry-21&quot;, &quot;Industry-44&quot;, &quot;Industry-18&quot;, &quot;Industry-41&quot;], &quot;Top probability&quot;: [&quot;Industry-49&quot;, &quot;Industry-40&quot;, &quot;Industry-31&quot;, &quot;Industry-22&quot;, &quot;Industry-13&quot;, &quot;Industry-04&quot;, &quot;Industry-44&quot;, &quot;Industry-35&quot;, &quot;Industry-26&quot;, &quot;Industry-17&quot;, &quot;Industry-08&quot;, &quot;Industry-48&quot;, &quot;Industry-39&quot;, &quot;Industry-30&quot;, &quot;Industry-21&quot;, &quot;Industry-12&quot;, &quot;Industry-03&quot;, &quot;Industry-43&quot;, &quot;Industry-34&quot;, &quot;Industry-25&quot;, &quot;Industry-16&quot;, &quot;Industry-07&quot;, &quot;Industry-47&quot;, &quot;Industry-38&quot;, &quot;Industry-29&quot;, &quot;Industry-20&quot;, &quot;Industry-11&quot;, &quot;Industry-02&quot;, &quot;Industry-42&quot;, &quot;Industry-33&quot;, &quot;Industry-24&quot;, &quot;Industry-15&quot;, &quot;Industry-06&quot;, &quot;Industry-46&quot;, &quot;Industry-37&quot;, &quot;Industry-28&quot;, &quot;Industry-19&quot;, &quot;Industry-10&quot;, &quot;Industry-01&quot;, &quot;Industry-41&quot;, &quot;Industry-32&quot;, &quot;Industry-23&quot;, &quot;Industry-14&quot;, &quot;Industry-05&quot;, &quot;Industry-45&quot;, &quot;Industry-36&quot;, &quot;Industry-27&quot;, &quot;Industry-18&quot;, &quot;Industry-09&quot;], &quot;Top \u2212 bottom&quot;: [&quot;Industry-22&quot;, &quot;Industry-08&quot;, &quot;Industry-44&quot;, &quot;Industry-31&quot;, &quot;Industry-43&quot;, &quot;Industry-30&quot;, &quot;Industry-17&quot;, &quot;Industry-29&quot;, &quot;Industry-04&quot;, &quot;Industry-16&quot;, &quot;Industry-40&quot;, &quot;Industry-03&quot;, &quot;Industry-15&quot;, &quot;Industry-39&quot;, &quot;Industry-02&quot;, &quot;Industry-26&quot;, &quot;Industry-38&quot;, &quot;Industry-01&quot;, &quot;Industry-13&quot;, &quot;Industry-25&quot;, &quot;Industry-37&quot;, &quot;Industry-49&quot;, &quot;Industry-12&quot;, &quot;Industry-24&quot;, &quot;Industry-36&quot;, &quot;Industry-48&quot;, &quot;Industry-11&quot;, &quot;Industry-23&quot;, &quot;Industry-35&quot;, &quot;Industry-47&quot;, &quot;Industry-10&quot;, &quot;Industry-34&quot;, &quot;Industry-46&quot;, &quot;Industry-09&quot;, &quot;Industry-21&quot;, &quot;Industry-33&quot;, &quot;Industry-45&quot;, &quot;Industry-20&quot;, &quot;Industry-32&quot;, &quot;Industry-07&quot;, &quot;Industry-19&quot;, &quot;Industry-06&quot;, &quot;Industry-18&quot;, &quot;Industry-42&quot;, &quot;Industry-05&quot;, &quot;Industry-41&quot;, &quot;Industry-28&quot;, &quot;Industry-27&quot;, &quot;Industry-14&quot;]}">2025-02-02</option><option data-ranked="{&quot;Rank&quot;: [&quot;Industry-35&quot;, &quot;Industry-09&quot;, &quot;Industry-32&quot;, &quot;Industry-06&quot;, &quot;Industry-29&quot;, &quot;Industry-03&quot;, &quot;Industry-26&quot;, &quot;Industry-49&quot;, &quot;Industry-23&quot;, &quot;Industry-46&quot;, &quot;Industry-20&quot;, &quot;Industry-43&quot;, &quot;Industry-17&quot;, &quot;Industry-40&quot;, &quot;Industry-14&quot;, &quot;Industry-37&quot;, &quot;Industry-11&quot;, &quot;Industry-34&quot;, &quot;Industry-08&quot;, &quot;Industry-31&quot;, &quot;Industry-05&quot;, &quot;Industry-28&quot;, &quot;Industry-02&quot;, &quot;Industry-25&quot;, &quot;Industry-48&quot;, &quot;Industry-22&quot;, &quot;Industry-45&quot;, &quot;Industry-19&quot;, &quot;Industry-42&quot;, &quot;Industry-16&quot;, &quot;Industry-39&quot;, &quot;Industry-13&quot;, &quot;Industry-36&quot;, &quot;Industry-10&quot;, &quot;Industry-33&quot;, &quot;Industry-07&quot;, &quot;Industry-30&quot;, &quot;Industry-04&quot;, &quot;Industry-27&quot;, &quot;Industry-01&quot;, &quot;Industry-24&quot;, &quot;Industry-47&quot;, &quot;Industry-21&quot;, &quot;Industry-44&quot;, &quot;Industry-18&quot;, &quot;Industry-41&quot;, &quot;Industry-15&quot;, &quot;Industry-38&quot;, &quot;Industry-12&quot;], &quot;Top probability&quot;: [&quot;Industry-04&quot;, &quot;Industry-44&quot;, &quot;Industry-35&quot;, &quot;Industry-26&quot;, &quot;Industry-17&quot;, &quot;Industry-08&quot;, &quot;Industry-48&quot;, &quot;Industry-39&quot;, &quot;Industry-30&quot;, &quot;Industry-21&quot;, &quot;Industry-12&quot;, &quot;Industry-03&quot;, &quot;Industry-43&quot;, &quot;Industry-34&quot;, &quot;Industry-25&quot;, &quot;Industry-16&quot;, &quot;Industry-07&quot;, &quot;Industry-47&quot;, &quot;Industry-38&quot;, &quot;Industry-29&quot;, &quot;Industry-20&quot;, &quot;Industry-11&quot;, &quot;Industry-02&quot;, &quot;Industry-42&quot;, &quot;Industry-33&quot;, &quot;Industry-24&quot;, &quot;Industry-15&quot;, &quot;Industry-06&quot;, &quot;Industry-46&quot;, &quot;Industry-37&quot;, &quot;Industry-28&quot;, &quot;Industry-19&quot;, &quot;Industry-10&quot;, &quot;Industry-01&quot;, &quot;Industry-41&quot;, &quot;Industry-32&quot;, &quot;Industry-23&quot;, &quot;Industry-14&quot;, &quot;Industry-05&quot;, &quot;Industry-45&quot;, &quot;Industry-36&quot;, &quot;Industry-27&quot;, &quot;Industry-18&quot;, &quot;Industry-09&quot;, &quot;Industry-49&quot;, &quot;Industry-40&quot;, &quot;Industry-31&quot;, &quot;Industry-22&quot;, &quot;Industry-13&quot;], &quot;Top \u2212 bottom&quot;: [&quot;Industry-08&quot;, &quot;Industry-44&quot;, &quot;Industry-43&quot;, &quot;Industry-30&quot;, &quot;Industry-17&quot;, &quot;Industry-29&quot;, &quot;Industry-04&quot;, &quot;Industry-16&quot;, &quot;Industry-03&quot;, &quot;Industry-15&quot;, &quot;Industry-39&quot;, &quot;Industry-02&quot;, &quot;Industry-26&quot;, &quot;Industry-38&quot;, &quot;Industry-01&quot;, &quot;Industry-25&quot;, &quot;Industry-37&quot;, &quot;Industry-12&quot;, &quot;Industry-24&quot;, &quot;Industry-36&quot;, &quot;Industry-48&quot;, &quot;Industry-11&quot;, &quot;Industry-23&quot;, &quot;Industry-35&quot;, &quot;Industry-47&quot;, &quot;Industry-10&quot;, &quot;Industry-22&quot;, &quot;Industry-34&quot;, &quot;Industry-46&quot;, &quot;Industry-09&quot;, &quot;Industry-21&quot;, &quot;Industry-33&quot;, &quot;Industry-45&quot;, &quot;Industry-20&quot;, &quot;Industry-32&quot;, &quot;Industry-07&quot;, &quot;Industry-19&quot;, &quot;Industry-31&quot;, &quot;Industry-06&quot;, &quot;Industry-18&quot;, &quot;Industry-42&quot;, &quot;Industry-05&quot;, &quot;Industry-41&quot;, &quot;Industry-28&quot;, &quot;Industry-40&quot;, &quot;Industry-27&quot;, &quot;Industry-14&quot;, &quot;Industry-13&quot;, &quot;Industry-49&quot;]}">2025-03-02</option></select></label><label> Positions per rule <input type="range" min="1" value="5" max="49"></label><output aria-live="polite"></output><button type="button" class="back">Restore report size</button><p>Preview only. Changing the size leaves the report tables unchanged.</p></div><details open><summary>Target portfolios</summary><div class="scroll" role="region" aria-label="Saved score selections" tabindex="0"><table aria-label="Saved score selections"><thead><tr><th scope="col">Entry</th><th scope="col">Rule</th><th scope="col">Weight each</th><th scope="col">Holdings</th></tr></thead><tbody><tr><td>2025-01-02</td><td>Rank</td><td>20.000%</td><td class="wrap">Industry-44, Industry-18, Industry-41, Industry-15, Industry-38</td></tr><tr><td>2025-01-02</td><td>Top probability</td><td>20.000%</td><td class="wrap">Industry-45, Industry-36, Industry-27, Industry-18, Industry-09</td></tr><tr><td>2025-01-02</td><td>Top − bottom</td><td>20.000%</td><td class="wrap">Industry-36, Industry-22, Industry-09, Industry-45, Industry-08</td></tr><tr><td>2025-02-02</td><td>Rank</td><td>20.000%</td><td class="wrap">Industry-15, Industry-38, Industry-12, Industry-35, Industry-09</td></tr><tr><td>2025-02-02</td><td>Top probability</td><td>20.000%</td><td class="wrap">Industry-49, Industry-40, Industry-31, Industry-22, Industry-13</td></tr><tr><td>2025-02-02</td><td>Top − bottom</td><td>20.000%</td><td class="wrap">Industry-22, Industry-08, Industry-44, Industry-31, Industry-43</td></tr><tr><td>2025-03-02</td><td>Rank</td><td>20.000%</td><td class="wrap">Industry-35, Industry-09, Industry-32, Industry-06, Industry-29</td></tr><tr><td>2025-03-02</td><td>Top probability</td><td>20.000%</td><td class="wrap">Industry-04, Industry-44, Industry-35, Industry-26, Industry-17</td></tr><tr><td>2025-03-02</td><td>Top − bottom</td><td>20.000%</td><td class="wrap">Industry-08, Industry-44, Industry-43, Industry-30, Industry-17</td></tr></tbody></table></div></details><details><summary>How close was the selection cut-off?</summary><p>Compare the last selected industry with the first excluded one. The gap is in each rule’s own score units. Ties counts all industries sharing a score across the boundary. Alphabetical order decides exact ties. A dash means every industry was selected.</p><div class="scroll" role="region" aria-label="Selection boundary" tabindex="0"><table aria-label="Selection boundary"><thead><tr><th scope="col">Entry</th><th scope="col">Rule</th><th scope="col">Last in</th><th scope="col">First out</th><th scope="col" data-numeric>Gap</th><th scope="col" data-numeric>Ties</th></tr></thead><tbody><tr><td>2025-01-02</td><td>Rank</td><td class="wrap">Industry-38</td><td class="wrap">Industry-12</td><td>0.020833</td><td>0</td></tr><tr><td>2025-01-02</td><td>Top probability</td><td class="wrap">Industry-09</td><td class="wrap">Industry-49</td><td>0.01</td><td>0</td></tr><tr><td>2025-01-02</td><td>Top − bottom</td><td class="wrap">Industry-08</td><td class="wrap">Industry-44</td><td>0.03</td><td>0</td></tr><tr><td>2025-02-02</td><td>Rank</td><td class="wrap">Industry-09</td><td class="wrap">Industry-32</td><td>0.020833</td><td>0</td></tr><tr><td>2025-02-02</td><td>Top probability</td><td class="wrap">Industry-13</td><td class="wrap">Industry-04</td><td>0.01</td><td>0</td></tr><tr><td>2025-02-02</td><td>Top − bottom</td><td class="wrap">Industry-43</td><td class="wrap">Industry-30</td><td>0.03</td><td>0</td></tr><tr><td>2025-03-02</td><td>Rank</td><td class="wrap">Industry-29</td><td class="wrap">Industry-03</td><td>0.020833</td><td>0</td></tr><tr><td>2025-03-02</td><td>Top probability</td><td class="wrap">Industry-17</td><td class="wrap">Industry-08</td><td>0.01</td><td>0</td></tr><tr><td>2025-03-02</td><td>Top − bottom</td><td class="wrap">Industry-17</td><td class="wrap">Industry-29</td><td>0.01</td><td>0</td></tr></tbody></table></div></details><details><summary>Where did each industry rank?</summary><p>Search the full candidate list, including excluded industries. Position 1 is best. Each rule selects positions 1 to 5. The final column counts how many rules selected the industry. Identifiers decide ties in ascending order.</p><div class="scroll" role="region" aria-label="Industry ranks" tabindex="0"><table aria-label="Industry ranks"><thead><tr><th scope="col">Entry</th><th scope="col">Industry</th><th scope="col" data-numeric>Rank</th><th scope="col" data-numeric>Top probability</th><th scope="col" data-numeric>Top − bottom</th><th scope="col" data-numeric>Rules selecting</th></tr></thead><tbody><tr><td>2025-01-02</td><td class="wrap">Industry-01</td><td>46</td><td>44</td><td>23</td><td>0</td></tr><tr><td>2025-01-02</td><td class="wrap">Industry-02</td><td>29</td><td>33</td><td>20</td><td>0</td></tr><tr><td>2025-01-02</td><td class="wrap">Industry-03</td><td>12</td><td>22</td><td>16</td><td>0</td></tr><tr><td>2025-01-02</td><td class="wrap">Industry-04</td><td>44</td><td>11</td><td>13</td><td>0</td></tr><tr><td>2025-01-02</td><td class="wrap">Industry-05</td><td>27</td><td>49</td><td>46</td><td>0</td></tr><tr><td>2025-01-02</td><td class="wrap">Industry-06</td><td>10</td><td>38</td><td>44</td><td>0</td></tr><tr><td>2025-01-02</td><td class="wrap">Industry-07</td><td>42</td><td>27</td><td>42</td><td>0</td></tr><tr><td>2025-01-02</td><td class="wrap">Industry-08</td><td>25</td><td>16</td><td>5</td><td>1</td></tr><tr><td>2025-01-02</td><td class="wrap">Industry-09</td><td>8</td><td>5</td><td>3</td><td>2</td></tr><tr><td>2025-01-02</td><td class="wrap">Industry-10</td><td>40</td><td>43</td><td>35</td><td>0</td></tr><tr><td>2025-01-02</td><td class="wrap">Industry-11</td><td>23</td><td>32</td><td>31</td><td>0</td></tr><tr><td>2025-01-02</td><td class="wrap">Industry-12</td><td>6</td><td>21</td><td>28</td><td>0</td></tr><tr><td>2025-01-02</td><td class="wrap">Industry-13</td><td>38</td><td>10</td><td>24</td><td>0</td></tr><tr><td>2025-01-02</td><td class="wrap">Industry-14</td><td>21</td><td>48</td><td>49</td><td>0</td></tr><tr><td>2025-01-02</td><td class="wrap">Industry-15</td><td>4</td><td>37</td><td>17</td><td>1</td></tr><tr><td>2025-01-02</td><td class="wrap">Industry-16</td><td>36</td><td>26</td><td>14</td><td>0</td></tr><tr><td>2025-01-02</td><td class="wrap">Industry-17</td><td>19</td><td>15</td><td>11</td><td>0</td></tr><tr><td>2025-01-02</td><td class="wrap">Industry-18</td><td>2</td><td>4</td><td>9</td><td>2</td></tr><tr><td>2025-01-02</td><td class="wrap">Industry-19</td><td>34</td><td>42</td><td>43</td><td>0</td></tr><tr><td>2025-01-02</td><td class="wrap">Industry-20</td><td>17</td><td>31</td><td>40</td><td>0</td></tr><tr><td>2025-01-02</td><td class="wrap">Industry-21</td><td>49</td><td>20</td><td>38</td><td>0</td></tr><tr><td>2025-01-02</td><td class="wrap">Industry-22</td><td>32</td><td>9</td><td>2</td><td>1</td></tr><tr><td>2025-01-02</td><td class="wrap">Industry-23</td><td>15</td><td>47</td><td>32</td><td>0</td></tr><tr><td>2025-01-02</td><td class="wrap">Industry-24</td><td>47</td><td>36</td><td>29</td><td>0</td></tr><tr><td>2025-01-02</td><td class="wrap">Industry-25</td><td>30</td><td>25</td><td>25</td><td>0</td></tr><tr><td>2025-01-02</td><td class="wrap">Industry-26</td><td>13</td><td>14</td><td>21</td><td>0</td></tr><tr><td>2025-01-02</td><td class="wrap">Industry-27</td><td>45</td><td>3</td><td>18</td><td>1</td></tr><tr><td>2025-01-02</td><td class="wrap">Industry-28</td><td>28</td><td>41</td><td>48</td><td>0</td></tr><tr><td>2025-01-02</td><td class="wrap">Industry-29</td><td>11</td><td>30</td><td>12</td><td>0</td></tr><tr><td>2025-01-02</td><td class="wrap">Industry-30</td><td>43</td><td>19</td><td>10</td><td>0</td></tr><tr><td>2025-01-02</td><td class="wrap">Industry-31</td><td>26</td><td>8</td><td>7</td><td>0</td></tr><tr><td>2025-01-02</td><td class="wrap">Industry-32</td><td>9</td><td>46</td><td>41</td><td>0</td></tr><tr><td>2025-01-02</td><td class="wrap">Industry-33</td><td>41</td><td>35</td><td>39</td><td>0</td></tr><tr><td>2025-01-02</td><td class="wrap">Industry-34</td><td>24</td><td>24</td><td>36</td><td>0</td></tr><tr><td>2025-01-02</td><td class="wrap">Industry-35</td><td>7</td><td>13</td><td>33</td><td>0</td></tr><tr><td>2025-01-02</td><td class="wrap">Industry-36</td><td>39</td><td>2</td><td>1</td><td>2</td></tr><tr><td>2025-01-02</td><td class="wrap">Industry-37</td><td>22</td><td>40</td><td>26</td><td>0</td></tr><tr><td>2025-01-02</td><td class="wrap">Industry-38</td><td>5</td><td>29</td><td>22</td><td>1</td></tr><tr><td>2025-01-02</td><td class="wrap">Industry-39</td><td>37</td><td>18</td><td>19</td><td>0</td></tr><tr><td>2025-01-02</td><td class="wrap">Industry-40</td><td>20</td><td>7</td><td>15</td><td>0</td></tr><tr><td>2025-01-02</td><td class="wrap">Industry-41</td><td>3</td><td>45</td><td>47</td><td>1</td></tr><tr><td>2025-01-02</td><td class="wrap">Industry-42</td><td>35</td><td>34</td><td>45</td><td>0</td></tr><tr><td>2025-01-02</td><td class="wrap">Industry-43</td><td>18</td><td>23</td><td>8</td><td>0</td></tr><tr><td>2025-01-02</td><td class="wrap">Industry-44</td><td>1</td><td>12</td><td>6</td><td>1</td></tr><tr><td>2025-01-02</td><td class="wrap">Industry-45</td><td>33</td><td>1</td><td>4</td><td>2</td></tr><tr><td>2025-01-02</td><td class="wrap">Industry-46</td><td>16</td><td>39</td><td>37</td><td>0</td></tr><tr><td>2025-01-02</td><td class="wrap">Industry-47</td><td>48</td><td>28</td><td>34</td><td>0</td></tr><tr><td>2025-01-02</td><td class="wrap">Industry-48</td><td>31</td><td>17</td><td>30</td><td>0</td></tr><tr><td>2025-01-02</td><td class="wrap">Industry-49</td><td>14</td><td>6</td><td>27</td><td>0</td></tr><tr><td>2025-02-02</td><td class="wrap">Industry-01</td><td>43</td><td>39</td><td>18</td><td>0</td></tr><tr><td>2025-02-02</td><td class="wrap">Industry-02</td><td>26</td><td>28</td><td>15</td><td>0</td></tr><tr><td>2025-02-02</td><td class="wrap">Industry-03</td><td>9</td><td>17</td><td>12</td><td>0</td></tr><tr><td>2025-02-02</td><td class="wrap">Industry-04</td><td>41</td><td>6</td><td>9</td><td>0</td></tr><tr><td>2025-02-02</td><td class="wrap">Industry-05</td><td>24</td><td>44</td><td>45</td><td>0</td></tr><tr><td>2025-02-02</td><td class="wrap">Industry-06</td><td>7</td><td>33</td><td>42</td><td>0</td></tr><tr><td>2025-02-02</td><td class="wrap">Industry-07</td><td>39</td><td>22</td><td>40</td><td>0</td></tr><tr><td>2025-02-02</td><td class="wrap">Industry-08</td><td>22</td><td>11</td><td>2</td><td>1</td></tr><tr><td>2025-02-02</td><td class="wrap">Industry-09</td><td>5</td><td>49</td><td>34</td><td>1</td></tr><tr><td>2025-02-02</td><td class="wrap">Industry-10</td><td>37</td><td>38</td><td>31</td><td>0</td></tr><tr><td>2025-02-02</td><td class="wrap">Industry-11</td><td>20</td><td>27</td><td>27</td><td>0</td></tr><tr><td>2025-02-02</td><td class="wrap">Industry-12</td><td>3</td><td>16</td><td>23</td><td>1</td></tr><tr><td>2025-02-02</td><td class="wrap">Industry-13</td><td>35</td><td>5</td><td>19</td><td>1</td></tr><tr><td>2025-02-02</td><td class="wrap">Industry-14</td><td>18</td><td>43</td><td>49</td><td>0</td></tr><tr><td>2025-02-02</td><td class="wrap">Industry-15</td><td>1</td><td>32</td><td>13</td><td>1</td></tr><tr><td>2025-02-02</td><td class="wrap">Industry-16</td><td>33</td><td>21</td><td>10</td><td>0</td></tr><tr><td>2025-02-02</td><td class="wrap">Industry-17</td><td>16</td><td>10</td><td>7</td><td>0</td></tr><tr><td>2025-02-02</td><td class="wrap">Industry-18</td><td>48</td><td>48</td><td>43</td><td>0</td></tr><tr><td>2025-02-02</td><td class="wrap">Industry-19</td><td>31</td><td>37</td><td>41</td><td>0</td></tr><tr><td>2025-02-02</td><td class="wrap">Industry-20</td><td>14</td><td>26</td><td>38</td><td>0</td></tr><tr><td>2025-02-02</td><td class="wrap">Industry-21</td><td>46</td><td>15</td><td>35</td><td>0</td></tr><tr><td>2025-02-02</td><td class="wrap">Industry-22</td><td>29</td><td>4</td><td>1</td><td>2</td></tr><tr><td>2025-02-02</td><td class="wrap">Industry-23</td><td>12</td><td>42</td><td>28</td><td>0</td></tr><tr><td>2025-02-02</td><td class="wrap">Industry-24</td><td>44</td><td>31</td><td>24</td><td>0</td></tr><tr><td>2025-02-02</td><td class="wrap">Industry-25</td><td>27</td><td>20</td><td>20</td><td>0</td></tr><tr><td>2025-02-02</td><td class="wrap">Industry-26</td><td>10</td><td>9</td><td>16</td><td>0</td></tr><tr><td>2025-02-02</td><td class="wrap">Industry-27</td><td>42</td><td>47</td><td>48</td><td>0</td></tr><tr><td>2025-02-02</td><td class="wrap">Industry-28</td><td>25</td><td>36</td><td>47</td><td>0</td></tr><tr><td>2025-02-02</td><td class="wrap">Industry-29</td><td>8</td><td>25</td><td>8</td><td>0</td></tr><tr><td>2025-02-02</td><td class="wrap">Industry-30</td><td>40</td><td>14</td><td>6</td><td>0</td></tr><tr><td>2025-02-02</td><td class="wrap">Industry-31</td><td>23</td><td>3</td><td>4</td><td>2</td></tr><tr><td>2025-02-02</td><td class="wrap">Industry-32</td><td>6</td><td>41</td><td>39</td><td>0</td></tr><tr><td>2025-02-02</td><td class="wrap">Industry-33</td><td>38</td><td>30</td><td>36</td><td>0</td></tr><tr><td>2025-02-02</td><td class="wrap">Industry-34</td><td>21</td><td>19</td><td>32</td><td>0</td></tr><tr><td>2025-02-02</td><td class="wrap">Industry-35</td><td>4</td><td>8</td><td>29</td><td>1</td></tr><tr><td>2025-02-02</td><td class="wrap">Industry-36</td><td>36</td><td>46</td><td>25</td><td>0</td></tr><tr><td>2025-02-02</td><td class="wrap">Industry-37</td><td>19</td><td>35</td><td>21</td><td>0</td></tr><tr><td>2025-02-02</td><td class="wrap">Industry-38</td><td>2</td><td>24</td><td>17</td><td>1</td></tr><tr><td>2025-02-02</td><td class="wrap">Industry-39</td><td>34</td><td>13</td><td>14</td><td>0</td></tr><tr><td>2025-02-02</td><td class="wrap">Industry-40</td><td>17</td><td>2</td><td>11</td><td>1</td></tr><tr><td>2025-02-02</td><td class="wrap">Industry-41</td><td>49</td><td>40</td><td>46</td><td>0</td></tr><tr><td>2025-02-02</td><td class="wrap">Industry-42</td><td>32</td><td>29</td><td>44</td><td>0</td></tr><tr><td>2025-02-02</td><td class="wrap">Industry-43</td><td>15</td><td>18</td><td>5</td><td>1</td></tr><tr><td>2025-02-02</td><td class="wrap">Industry-44</td><td>47</td><td>7</td><td>3</td><td>1</td></tr><tr><td>2025-02-02</td><td class="wrap">Industry-45</td><td>30</td><td>45</td><td>37</td><td>0</td></tr><tr><td>2025-02-02</td><td class="wrap">Industry-46</td><td>13</td><td>34</td><td>33</td><td>0</td></tr><tr><td>2025-02-02</td><td class="wrap">Industry-47</td><td>45</td><td>23</td><td>30</td><td>0</td></tr><tr><td>2025-02-02</td><td class="wrap">Industry-48</td><td>28</td><td>12</td><td>26</td><td>0</td></tr><tr><td>2025-02-02</td><td class="wrap">Industry-49</td><td>11</td><td>1</td><td>22</td><td>1</td></tr><tr><td>2025-03-02</td><td class="wrap">Industry-01</td><td>40</td><td>34</td><td>15</td><td>0</td></tr><tr><td>2025-03-02</td><td class="wrap">Industry-02</td><td>23</td><td>23</td><td>12</td><td>0</td></tr><tr><td>2025-03-02</td><td class="wrap">Industry-03</td><td>6</td><td>12</td><td>9</td><td>0</td></tr><tr><td>2025-03-02</td><td class="wrap">Industry-04</td><td>38</td><td>1</td><td>7</td><td>1</td></tr><tr><td>2025-03-02</td><td class="wrap">Industry-05</td><td>21</td><td>39</td><td>42</td><td>0</td></tr><tr><td>2025-03-02</td><td class="wrap">Industry-06</td><td>4</td><td>28</td><td>39</td><td>1</td></tr><tr><td>2025-03-02</td><td class="wrap">Industry-07</td><td>36</td><td>17</td><td>36</td><td>0</td></tr><tr><td>2025-03-02</td><td class="wrap">Industry-08</td><td>19</td><td>6</td><td>1</td><td>1</td></tr><tr><td>2025-03-02</td><td class="wrap">Industry-09</td><td>2</td><td>44</td><td>30</td><td>1</td></tr><tr><td>2025-03-02</td><td class="wrap">Industry-10</td><td>34</td><td>33</td><td>26</td><td>0</td></tr><tr><td>2025-03-02</td><td class="wrap">Industry-11</td><td>17</td><td>22</td><td>22</td><td>0</td></tr><tr><td>2025-03-02</td><td class="wrap">Industry-12</td><td>49</td><td>11</td><td>18</td><td>0</td></tr><tr><td>2025-03-02</td><td class="wrap">Industry-13</td><td>32</td><td>49</td><td>48</td><td>0</td></tr><tr><td>2025-03-02</td><td class="wrap">Industry-14</td><td>15</td><td>38</td><td>47</td><td>0</td></tr><tr><td>2025-03-02</td><td class="wrap">Industry-15</td><td>47</td><td>27</td><td>10</td><td>0</td></tr><tr><td>2025-03-02</td><td class="wrap">Industry-16</td><td>30</td><td>16</td><td>8</td><td>0</td></tr><tr><td>2025-03-02</td><td class="wrap">Industry-17</td><td>13</td><td>5</td><td>5</td><td>2</td></tr><tr><td>2025-03-02</td><td class="wrap">Industry-18</td><td>45</td><td>43</td><td>40</td><td>0</td></tr><tr><td>2025-03-02</td><td class="wrap">Industry-19</td><td>28</td><td>32</td><td>37</td><td>0</td></tr><tr><td>2025-03-02</td><td class="wrap">Industry-20</td><td>11</td><td>21</td><td>34</td><td>0</td></tr><tr><td>2025-03-02</td><td class="wrap">Industry-21</td><td>43</td><td>10</td><td>31</td><td>0</td></tr><tr><td>2025-03-02</td><td class="wrap">Industry-22</td><td>26</td><td>48</td><td>27</td><td>0</td></tr><tr><td>2025-03-02</td><td class="wrap">Industry-23</td><td>9</td><td>37</td><td>23</td><td>0</td></tr><tr><td>2025-03-02</td><td class="wrap">Industry-24</td><td>41</td><td>26</td><td>19</td><td>0</td></tr><tr><td>2025-03-02</td><td class="wrap">Industry-25</td><td>24</td><td>15</td><td>16</td><td>0</td></tr><tr><td>2025-03-02</td><td class="wrap">Industry-26</td><td>7</td><td>4</td><td>13</td><td>1</td></tr><tr><td>2025-03-02</td><td class="wrap">Industry-27</td><td>39</td><td>42</td><td>46</td><td>0</td></tr><tr><td>2025-03-02</td><td class="wrap">Industry-28</td><td>22</td><td>31</td><td>44</td><td>0</td></tr><tr><td>2025-03-02</td><td class="wrap">Industry-29</td><td>5</td><td>20</td><td>6</td><td>1</td></tr><tr><td>2025-03-02</td><td class="wrap">Industry-30</td><td>37</td><td>9</td><td>4</td><td>1</td></tr><tr><td>2025-03-02</td><td class="wrap">Industry-31</td><td>20</td><td>47</td><td>38</td><td>0</td></tr><tr><td>2025-03-02</td><td class="wrap">Industry-32</td><td>3</td><td>36</td><td>35</td><td>1</td></tr><tr><td>2025-03-02</td><td class="wrap">Industry-33</td><td>35</td><td>25</td><td>32</td><td>0</td></tr><tr><td>2025-03-02</td><td class="wrap">Industry-34</td><td>18</td><td>14</td><td>28</td><td>0</td></tr><tr><td>2025-03-02</td><td class="wrap">Industry-35</td><td>1</td><td>3</td><td>24</td><td>2</td></tr><tr><td>2025-03-02</td><td class="wrap">Industry-36</td><td>33</td><td>41</td><td>20</td><td>0</td></tr><tr><td>2025-03-02</td><td class="wrap">Industry-37</td><td>16</td><td>30</td><td>17</td><td>0</td></tr><tr><td>2025-03-02</td><td class="wrap">Industry-38</td><td>48</td><td>19</td><td>14</td><td>0</td></tr><tr><td>2025-03-02</td><td class="wrap">Industry-39</td><td>31</td><td>8</td><td>11</td><td>0</td></tr><tr><td>2025-03-02</td><td class="wrap">Industry-40</td><td>14</td><td>46</td><td>45</td><td>0</td></tr><tr><td>2025-03-02</td><td class="wrap">Industry-41</td><td>46</td><td>35</td><td>43</td><td>0</td></tr><tr><td>2025-03-02</td><td class="wrap">Industry-42</td><td>29</td><td>24</td><td>41</td><td>0</td></tr><tr><td>2025-03-02</td><td class="wrap">Industry-43</td><td>12</td><td>13</td><td>3</td><td>1</td></tr><tr><td>2025-03-02</td><td class="wrap">Industry-44</td><td>44</td><td>2</td><td>2</td><td>2</td></tr><tr><td>2025-03-02</td><td class="wrap">Industry-45</td><td>27</td><td>40</td><td>33</td><td>0</td></tr><tr><td>2025-03-02</td><td class="wrap">Industry-46</td><td>10</td><td>29</td><td>29</td><td>0</td></tr><tr><td>2025-03-02</td><td class="wrap">Industry-47</td><td>42</td><td>18</td><td>25</td><td>0</td></tr><tr><td>2025-03-02</td><td class="wrap">Industry-48</td><td>25</td><td>7</td><td>21</td><td>0</td></tr><tr><td>2025-03-02</td><td class="wrap">Industry-49</td><td>8</td><td>45</td><td>49</td><td>0</td></tr></tbody></table></div></details></section></main><script>
+for (const box of document.querySelectorAll(".picks-preview")) {
+  const date = box.querySelector("select")
+  const size = box.querySelector("input")
+  const output = box.querySelector("output")
+  let ranked
+  function preview() {
+    const n = Number(size.value)
+    const groups = Object.entries(ranked).map(([name, assets]) => [name, assets.slice(0, n)])
+    const common = groups[0][1].filter(asset => groups.every(([, names]) => names.includes(asset)))
+    output.textContent = [
+      n + " positions at " + (100 / n).toFixed(3) + "% each",
+      ...groups.map(([name, assets]) => name + " · " + assets.join(", ")),
+      "Shared by all · " + (common.join(", ") || "None")
+    ].join(String.fromCharCode(10))
+  }
+  function loadDate() {
+    ranked = JSON.parse(date.options[date.selectedIndex].dataset.ranked)
+    size.max = Object.values(ranked)[0].length
+    size.value = size.defaultValue
+    preview()
+  }
+  date.addEventListener("change", loadDate)
+  size.addEventListener("input", preview)
+  box.querySelector("button").addEventListener("click", loadDate)
+  loadDate()
+  box.hidden = false
+}
+
+function reprice(periods, bps) {
+  return periods.reduce((wealth, [gross, turnover]) =>
+    wealth * ((1 - turnover * bps / 10000) * (1 + gross)), 1) - 1
+}
+
+for (const box of document.querySelectorAll(".fee-preview")) {
+  const periods = JSON.parse(box.dataset.periods)
+  const input = box.querySelector("input")
+  const output = box.querySelector("output")
+  function preview() {
+    const bps = Number(input.value)
+    if (!input.value.trim() || !Number.isFinite(bps) || bps < 0 || bps >= 5000) {
+      output.textContent = "Enter a rate from 0 up to, but excluding, 5000 bps."
+      return
+    }
+    const base = reprice(periods["All industries"], bps)
+    output.textContent = Object.entries(periods).map(([name, path]) => {
+      const net = reprice(path, bps)
+      const gap = 100 * (net - base)
+      return name + " " + (100 * net).toFixed(3) + "%" +
+        (name === "All industries" ? "" : " (" + (gap > 0 ? "+" : "") + gap.toFixed(3) + " pp)")
+    }).join(" · ")
+  }
+  input.addEventListener("input", preview)
+  box.querySelector("button").addEventListener("click", () => {
+    input.value = input.defaultValue
+    preview()
+  })
+  preview()
+  box.hidden = false
+}
+
+for (const box of document.querySelectorAll(".band-preview")) {
+  const cases = JSON.parse(box.dataset.cases)
+  const slider = box.querySelector("input")
+  const output = box.querySelector("output")
+  function preview() {
+    const r = cases[Number(slider.value)]
+    output.textContent = [
+      r.band + " share band", r.rebalances + " rebalances", r.volume + " shares traded",
+      "Max gap " + r.max_gap + " shares", "Fees $" + r.fees.toFixed(2),
+      "Net P&L $" + r.net.toFixed(2), "Change vs zero band $" + r.change.toFixed(2)
+    ].join(" · ")
+  }
+  slider.addEventListener("input", preview)
+  box.querySelector("button").addEventListener("click", () => {
+    slider.value = slider.defaultValue
+    preview()
+  })
+  preview()
+  box.hidden = false
+}
+
+for (const panel of document.querySelectorAll(".inspect")) {
+  const slider = panel.querySelector("input")
+  const output = panel.querySelector("output")
+  const readings = panel.querySelector("select").options
+  const line = panel.parentElement.querySelector(".cursor")
+  function showPeriod() {
+    const index = Number(slider.value)
+    const x = 640 * index / (readings.length - 1)
+    line.setAttribute("x1", x)
+    line.setAttribute("x2", x)
+    line.setAttribute("visibility", "visible")
+    output.textContent = readings[index].textContent
+    slider.setAttribute("aria-valuetext", output.textContent)
+  }
+  slider.addEventListener("input", showPeriod)
+  panel.hidden = false
+  showPeriod()
+}
+
+for (const section of document.querySelectorAll("main section")) {
+  const panels = Array.from(section.querySelectorAll("details"))
+  if (panels.length < 2) continue
+  const heading = section.querySelector("h2")
+  const controls = document.createElement("div")
+  controls.className = "filter jump"
+  const select = document.createElement("select")
+  select.setAttribute("aria-label", "Choose a table in " + heading.textContent)
+  for (const panel of panels) {
+    const option = document.createElement("option")
+    option.textContent = panel.querySelector("summary").textContent
+    select.append(option)
+  }
+  const go = document.createElement("button")
+  go.type = "button"
+  go.textContent = "Open table"
+  go.addEventListener("click", () => {
+    const panel = panels[select.selectedIndex]
+    panel.open = true
+    panel.querySelector("summary").focus({preventScroll: true})
+    panel.scrollIntoView({block: "start"})
+  })
+  controls.append(select, go)
+  heading.after(controls)
+  for (const panel of panels) {
+    const back = document.createElement("button")
+    back.type = "button"
+    back.className = "back"
+    back.textContent = "Back to table list"
+    back.addEventListener("click", () => {
+      select.focus({preventScroll: true})
+      controls.scrollIntoView({block: "start"})
+    })
+    panel.append(back)
+  }
+}
+
+for (const box of document.querySelectorAll("details")) {
+  const table = box.querySelector("table")
+  if (!table || table.tBodies[0].rows.length < 2) continue
+  const rows = Array.from(table.tBodies[0].rows)
+  const text = rows.map(row => Array.from(row.cells, cell => cell.textContent.toLowerCase()))
+  const controls = document.createElement("div")
+  controls.className = "filter"
+  const input = document.createElement("input")
+  input.type = "search"
+  input.placeholder = "Filter rows"
+  input.setAttribute("aria-label", "Filter " + table.getAttribute("aria-label"))
+  const column = document.createElement("select")
+  column.setAttribute("aria-label", "Search column in " + table.getAttribute("aria-label"))
+  const headings = Array.from(table.tHead.rows[0].cells, cell => cell.textContent)
+  for (const label of ["All columns", ...headings]) {
+    const option = document.createElement("option")
+    option.textContent = label
+    column.append(option)
+  }
+  const exact = document.createElement("input")
+  exact.type = "checkbox"
+  const match = document.createElement("label")
+  match.append(exact, " Exact cell")
+  const count = document.createElement("output")
+  count.setAttribute("aria-live", "polite")
+  const reset = document.createElement("button")
+  reset.type = "button"
+  reset.textContent = "Clear"
+  const save = document.createElement("button")
+  save.type = "button"
+  save.textContent = "Save visible rows (JSON)"
+  save.addEventListener("click", () => {
+    const records = Array.from(table.tBodies[0].rows)
+      .filter(row => !row.hidden)
+      .map(row => Array.from(row.cells, cell => cell.textContent))
+    if (!records.length) return
+    const section = box.closest("section")
+    const snapshot = {
+      study: section.id,
+      source: section.querySelector("small").textContent,
+      table: table.getAttribute("aria-label"),
+      filter: {column: headings[column.selectedIndex - 1] ?? null,
+               query: input.value.trim(), exact: exact.checked},
+      columns: headings,
+      display_rows: records
+    }
+    const file = new Blob([JSON.stringify(snapshot, null, 2)], {type: "application/json"})
+    const link = document.createElement("a")
+    link.download = section.id + "-visible-rows.json"
+    link.href = URL.createObjectURL(file)
+    document.body.append(link)
+    link.click()
+    link.remove()
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000)
+  })
+  function update() {
+    const query = input.value.trim().toLowerCase()
+    let matches = 0
+    rows.forEach((row, index) => {
+      row.hidden = query !== "" && !text[index].some((cell, i) =>
+        (column.selectedIndex === 0 || column.selectedIndex === i + 1) &&
+        (exact.checked ? cell === query : cell.includes(query)))
+      if (!row.hidden) matches++
+    })
+    count.textContent = matches + " of " + rows.length + " rows"
+    const field = headings[column.selectedIndex - 1] ?? "All columns"
+    const mode = exact.checked ? "exact" : "contains"
+    count.setAttribute("data-filter", query ? " · " + field + " " + mode + " “" + input.value.trim() + "”" : "")
+    save.disabled = matches === 0
+    reset.disabled = !input.value && !exact.checked && !column.selectedIndex
+  }
+  input.addEventListener("input", update)
+  column.addEventListener("change", update)
+  exact.addEventListener("change", update)
+  reset.addEventListener("click", () => {
+    input.value = ""
+    exact.checked = false
+    column.selectedIndex = 0
+    update()
+    input.focus()
+  })
+  controls.append(column, input, match, reset, count, save)
+  table.parentElement.before(controls)
+  update()
+}
+
+for (const table of document.querySelectorAll("table")) {
+  const body = table.tBodies[0]
+  if (!body || body.rows.length < 2) continue
+  const original = Array.from(body.rows)
+  const headers = table.querySelectorAll("th[data-numeric]")
+  for (const header of headers) {
+    const values = new Map(original.map(row => {
+      const label = row.cells[header.cellIndex].textContent.trim()
+      const number = Number(label.replaceAll(",", "").replace(/[%×]$/, ""))
+      return [row, label && Number.isFinite(number) ? number : null]
+    }))
+    const button = document.createElement("button")
+    button.type = "button"
+    button.textContent = header.textContent
+    button.title = "Sort by displayed value. Select three times to restore original order."
+    header.replaceChildren(button)
+    button.addEventListener("click", () => {
+      const state = header.getAttribute("aria-sort")
+      for (const other of headers) other.removeAttribute("aria-sort")
+      if (state === "descending") {
+        body.replaceChildren(...original)
+        return
+      }
+      const sign = state === "ascending" ? -1 : 1
+      header.setAttribute("aria-sort", sign === 1 ? "ascending" : "descending")
+      const sorted = original.slice().sort((left, right) => {
+        const a = values.get(left), b = values.get(right)
+        if (a === null || b === null) return Number(a === null) - Number(b === null)
+        return sign * (a - b)
+      })
+      body.replaceChildren(...sorted)
+    })
+  }
+}
+</script></body></html>

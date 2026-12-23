@@ -807,3 +807,15 @@ class ReportTests(unittest.TestCase):
         self.assertIn("details:not([open])", page)
         self.assertIn('content:attr(data-filter)', page)
 
+
+    def test_downloadable_examples_match_the_synthetic_reports(self):
+        from types import SimpleNamespace
+        folder = Path(__file__).parent / "examples"
+        for name, study, slots, trades in [("compare", "both", 10, True), ("picks", "picks", 5, False)]:
+            with self.subTest(report=name):
+                args = SimpleNamespace(study=study, slots=slots, trades=trades, industries=None,
+                                       put=None, rotation_bps=5, threshold=5, stock_bps=1, fee=.65)
+                actual = (folder / (name + ".html")).read_text(encoding="utf-8")
+                self.assertTrue(actual == report.render(args), "Rebuild the offline examples from README.md")
+                self.assertNotIn(" src=", actual)
+                self.assertIn("Synthetic example", actual)
