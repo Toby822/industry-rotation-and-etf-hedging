@@ -773,3 +773,28 @@ class ReportTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "dates"):
             list(report.linked_gaps(path, base[::-1]))
 
+
+    def test_snapshot_label_hashes_the_exact_parsed_input_including_bom(self):
+        from hashlib import sha256
+        from tempfile import TemporaryDirectory
+        from unittest.mock import patch
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / "a&b.csv"
+            raw = ("entry,asset,rank_score,p_top,p_bottom\r\n"
+                   "2025-01-01,X,1,.5,.4\r\n").encode("utf-8-sig")
+            with patch.object(Path, "read_bytes", return_value=raw) as read:
+                label, rows = report.source(path, rotation.example, picks=True)
+                read.assert_called_once()
+            self.assertIn(sha256(raw).hexdigest(), label)
+            self.assertIn("a&amp;b.csv", label)
+            self.assertNotIn(folder, label)
+            self.assertEqual(rows[0]["asset"], "X")
+
+    def test_snapshot_labels_keep_their_own_assumptions(self):
+        from types import SimpleNamespace
+        from datetime import date
+        page = report.render(SimpleNamespace(study="both", industries=None, put=None, slots=7,
+                            rotation_bps=3.5, threshold=6, stock_bps=2, fee=.25, from_entry=date(2025, 2, 1)))
+        self.assertIn("7 slots · 2025-02-02 to 2025-03-02 · 3.5 bps per side", page)
+        self.assertIn("band 6 · stock 2 bps · option fee USD 0.25", page)
+

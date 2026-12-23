@@ -194,3 +194,7 @@ Run `python report.py --study rotation --trades --output trades.html`. Open **Tr
 **Did rebalancing improve the result?** holds the original shares of each policy through exit and compares that result with actual rebalancing. Each comparison starts with the same number of shares on both sides. This isolates the effect of subsequent trades, dividends and fees on one realised path. It cannot measure protection across different market paths.
 
 **Which periods explain the final gap?** converts monthly gaps to contributions that add up to the compounded net difference against all industries. Multiply each net gap by the strategy’s growth before the entry and benchmark growth after that holding period. The table separates the gross selection effect from the difference due to costs under the same weighting. These values use subsequent returns for attribution only.
+
+### Match a saved table to its input
+
+The study label and visible-row JSON include the original replay settings. CSV reports show the filename and SHA-256 of the exact bytes parsed, including line endings, optional fields and rows outside a selected window. Compare with `sha256sum examples/industries.csv` on Linux. The digest identifies a file version. It cannot verify the publisher or signal timing. The picks report still ignores returns for all selections.

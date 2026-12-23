@@ -2,6 +2,7 @@
 import argparse
 import csv
 import json
+from hashlib import sha256
 from datetime import date
 from io import StringIO
 from urllib.parse import quote
@@ -14,7 +15,7 @@ from tempfile import NamedTemporaryFile
 
 import hedge
 import rotation
-from replay_csv import read_rows
+from replay_csv import read_rows, read_stream
 
 
 STYLE = """
@@ -23,6 +24,7 @@ body{margin:0;background:#eff3f6;color:#14293d;font:16px/1.55 system-ui,sans-ser
 main{max-width:980px;margin:auto;padding:clamp(12px,4vw,44px)}
 header{background:#132a42;color:white;padding:clamp(20px,4vw,40px);border-radius:18px}
 small{font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#007366}
+section small{display:block;overflow-wrap:anywhere;text-transform:none;letter-spacing:normal}
 header small,header a{color:#91ebcd}
 h1,h2{line-height:1.15;letter-spacing:-.03em;margin:.35em 0}
 h1{font-size:clamp(30px,5vw,46px)}
@@ -1121,10 +1123,17 @@ def hedge_panel(rows, threshold, bps, fee):
             + attribution_panel(ledgers["band"], ledgers["gamma"]))
 
 
-def source(path, example):
+def source(path, example, *, picks=False):
     if path is None:
         return "Synthetic example", list(example())
-    return "CSV · " + escape(path.name), read_rows(path, next(example()))
+    required = set(next(example()))
+    if picks:
+        required.remove("next_return")
+    snapshot = path.read_bytes()
+    with StringIO(snapshot.decode("utf-8-sig"), newline="") as stream:
+        rows = read_stream(stream, required)
+    label = f"CSV · {escape(path.name)} · SHA-256 {sha256(snapshot).hexdigest()}"
+    return label, rows
 
 
 FILTER_SCRIPT = """
@@ -1409,11 +1418,7 @@ def render(args):
         raise ValueError("Entry dates apply only to industry scores")
     if args.study in ("picks", "both", "rotation"):
         picks = args.study == "picks"
-        if picks and args.industries:
-            scores = read_rows(args.industries, set(next(rotation.example())) - {"next_return"})
-            label = "CSV · " + escape(args.industries.name)
-        else:
-            label, scores = source(args.industries, rotation.example)
+        label, scores = source(args.industries, rotation.example, picks=picks)
         note = ""
         if start or end:
             scores = entry_window(scores, start, end, require_returns=not picks)
@@ -1421,13 +1426,16 @@ def render(args):
             if not picks:
                 note += "Replay starts in cash and charges for initial purchases. Each selected return covers its full holding period."
             note += "</p>"
+        label += f' · {args.slots} slots · {escape(scores[0]["entry"])} to {escape(scores[-1]["entry"])}' if scores else ""
         if picks:
             sections.append(("picks", "Industry selections", label, note + picks_panel(scores, args.slots)))
         else:
+            label += f" · {args.rotation_bps} bps per side"
             sections.append(("rotation", "Industry rotation", label,
                              note + rotation_panel(scores, args.slots, args.rotation_bps, trades=trades)))
     if args.study in ("both", "hedging"):
         label, quotes = source(args.put, hedge.example)
+        label += f" · band {args.threshold} · stock {args.stock_bps} bps · option fee USD {args.fee}"
         sections.append(("hedging", "ETF put hedging", label,
                          hedge_panel(quotes, args.threshold, args.stock_bps, args.fee)))
     title = " and ".join(item[1] for item in sections)
