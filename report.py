@@ -1011,6 +1011,36 @@ def bid_panel(ledgers):
             + "</details>")
 
 
+def frozen_hedge(path, rows, bps, fee):
+    """Keep the entry shares through exit, including all subsequent dividends."""
+    shares = path[0]["position"]
+    stock = shares * (path[-1]["close"] - path[0]["close"])
+    dividends = shares * fsum(float(r["dividend"]) for r in rows[1:])
+    volume_usd = shares * (path[0]["close"] + path[-1]["close"])
+    fees = 2 * fee + volume_usd * bps / 10000
+    option = path[0]["option_flow"] + path[-1]["option_flow"]
+    return stock + dividends + option - fees, fees
+
+
+def rebalance_panel(ledgers, rows, bps, fee):
+    data, changes = [], {}
+    for name, path in ledgers.items():
+        frozen, charges = frozen_hedge(path, rows, bps, fee)
+        actual = path[-1]["net_pnl"]
+        changes[name] = actual - frozen
+        additional = fsum(r["costs"] for r in path) - charges
+        data.append([name, path[0]["position"], f"{frozen:+.4f}", f"{actual:+.4f}",
+                     f"{additional:+.4f}", f"{changes[name]:+.4f}"])
+    return ("<details><summary>Did rebalancing improve the result?</summary>"
+            "<p>Hold each policy’s opening shares until liquidation. Both paths own the same "
+            "put, collect dividends on incoming shares and pay trading costs. Additional fees "
+            "compare the actual path with the fixed position. Net change already includes them.</p>"
+            + bars("Net change from rebalancing (USD)", changes, "+.2f")
+            + table("Fixed versus rebalanced hedge", ["Policy", "Entry shares", "Fixed net",
+                    "Actual net", "Additional fees", "Net change"], data, sortable=range(1, 6))
+            + "</details>")
+
+
 def hedge_panel(rows, threshold, bps, fee):
     rows = list(rows)
     summary, values, details = [], {}, []
@@ -1049,6 +1079,7 @@ def hedge_panel(rows, threshold, bps, fee):
             + outage_panel(rows, ledgers, threshold, bps, fee)
             + decision_panel(rows, ledgers['band'])
             + bid_panel(ledgers)
+            + rebalance_panel(ledgers, rows, bps, fee)
             + funding_panel(ledgers)
             + exit_panel(rows, ledgers, bps, fee)
             + stock_cost_panel(ledgers, bps, fee)

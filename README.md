@@ -190,3 +190,5 @@ Run `python report.py --study picks` and open `report.html` to explore a single 
 ### Reconcile each rebalance
 
 Run `python report.py --study rotation --trades --output trades.html`. Open **Trades by industry** and filter **Side** to **Sell**. A prior holding can drift above its target even when its membership is unchanged. Costs use the absolute weight change times the per-side rate. The report includes benchmark trades and names that left the universe. Omit the flag to keep long reports smaller.
+
+**Did rebalancing improve the result?** holds the original shares of each policy through exit and compares that result with actual rebalancing. Each comparison starts with the same number of shares on both sides. This isolates the effect of subsequent trades, dividends and fees on one realised path. It cannot measure protection across different market paths.

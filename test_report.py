@@ -728,3 +728,23 @@ class ReportTests(unittest.TestCase):
         self.assertIn("<td>6.000000</td>", page)
         self.assertNotIn("Rebalance ledger", report.rotation_panel(rows, 2, 9))
 
+
+    def test_frozen_hedge_keeps_entry_shares_and_includes_exit_dividend(self):
+        rows = list(hedge.example())
+        rows[0]["dividend"] = 9
+        rows[-1]["dividend"] = .5
+        path = list(hedge.replay(rows, "lag", 5, 10, .8))
+        fixed, fees = report.frozen_hedge(path, rows, 10, .8)
+        self.assertAlmostEqual(fees, 50 * (100 + 96) * .001 + 1.6)
+        self.assertAlmostEqual(fixed, 190 + 50 * (-4 + .3 + .5) - fees)
+
+    def test_frozen_result_matches_independent_no_rebalance_replay(self):
+        rows = list(hedge.example())
+        for mode in ("lag", "gamma", "band"):
+            path = list(hedge.replay(rows, mode, 7, 2.5, .55))
+            fixed, fees = report.frozen_hedge(path, rows, 2.5, .55)
+            flat = [dict(r, prior_delta=-path[0]["position"] / 100) for r in rows]
+            reference = list(hedge.replay(flat, "lag", 0, 2.5, .55))
+            self.assertAlmostEqual(fixed, reference[-1]["net_pnl"])
+            self.assertAlmostEqual(fees, sum(r["costs"] for r in reference))
+
