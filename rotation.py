@@ -85,7 +85,7 @@ def selections_only(rows, slots=10):
             yield dict(entry=entry, rule=rule, holdings=picks, weight_per_asset=1 / slots)
 
 
-def rotation(rows, slots=10, cost_bps=5, *, benchmark=False):
+def rotation(rows, slots=10, cost_bps=5, *, benchmark=False, include_weights=False):
     if not math.isfinite(cost_bps) or not 0 <= cost_bps < 5000:
         raise ValueError("Per-side cost must be in [0, 5000) bps")
     previous = {}
@@ -106,9 +106,13 @@ def rotation(rows, slots=10, cost_bps=5, *, benchmark=False):
             if gross <= -1:
                 raise PortfolioWipeout("Portfolio wiped out, no capital for next rebalance")
             previous[rule] = {a: (1 + realised[a]) / count / (1 + gross) for a in picks}
-            yield dict(entry=entry, rule=rule, holdings=picks, turnover=turnover,
+            result = dict(entry=entry, rule=rule, holdings=picks, turnover=turnover,
                        gross=gross, net=(1 - turnover * cost_bps / 10000) * (1 + gross) - 1,
                        opened=opened, closed=closed, resized=resized)
+            if include_weights:
+                result["weights"] = [(a, prior.get(a, 0), target.get(a, 0))
+                                     for a in sorted(prior.keys() | target.keys())]
+            yield result
 
 
 def main():

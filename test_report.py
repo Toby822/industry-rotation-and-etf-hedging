@@ -707,3 +707,24 @@ class ReportTests(unittest.TestCase):
         self.assertEqual(orders[1]["Rank"], ["Other"])
         self.assertNotIn("next_return", markup)
 
+
+    def test_rebalance_ledger_matches_turnover_and_keeps_csv_shape_by_default(self):
+        base = list(rotation.rotation(rotation.example(), 5, 9, benchmark=True))
+        audit = list(rotation.rotation(rotation.example(), 5, 9, benchmark=True, include_weights=True))
+        for expected, observed in zip(base, audit, strict=True):
+            weights = observed.pop("weights")
+            self.assertEqual(observed, expected)
+            self.assertAlmostEqual(sum(abs(a-b) for _, a, b in weights), observed["turnover"])
+            self.assertAlmostEqual(sum(b for _, _, b in weights), 1)
+
+    def test_rebalance_sells_drifted_weight_when_industry_disappears(self):
+        rows = [dict(next(rotation.example()), entry=day, asset=asset, next_return=gain)
+                for day, names in [("2025-01-02", "AB"), ("2025-02-02", "BC")]
+                for asset, gain in zip(names, (1, 0))]
+        trade = list(rotation.rotation(rows, 2, include_weights=True))[3]
+        self.assertEqual(trade["weights"][0], ("A", 2/3, 0))
+        page = report.weight_panel({"Rank": [trade]}, 9)
+        self.assertIn("<td>Sell</td><td>66.66667%</td>", page)
+        self.assertIn("<td>6.000000</td>", page)
+        self.assertNotIn("Rebalance ledger", report.rotation_panel(rows, 2, 9))
+

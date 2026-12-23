@@ -186,3 +186,7 @@ Run `python report.py --study hedging --threshold 7` and move **Try a different 
 **Try a trading cost per side** accepts fractional basis points. Change the rate to 12.5 and compare the preview with `python report.py --study rotation --rotation-bps 12.5 --output check.html`. The preview uses each period’s unrounded gross return and traded weight, including benchmark turnover. It holds the portfolio selections fixed.
 
 Run `python report.py --study picks` and open `report.html` to explore a single entry. **Positions per rule** shows equal weights, selections and the names shared by all three rules. Changing the date resets the preview to the report size and adjusts the slider limit to that entry’s universe. Only saved scores determine the order.
+
+### Reconcile each rebalance
+
+Run `python report.py --study rotation --trades --output trades.html`. Open **Trades by industry** and filter **Side** to **Sell**. A prior holding can drift above its target even when its membership is unchanged. Costs use the absolute weight change times the per-side rate. The report includes benchmark trades and names that left the universe. Omit the flag to keep long reports smaller.

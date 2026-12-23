@@ -628,12 +628,30 @@ def rolling_panel(paths):
                     sortable=(0, *range(3, 3 + len(names)))) + "</details>")
 
 
-def rotation_panel(rows, slots, bps):
+def weight_panel(paths, bps):
+    def records():
+        for name, path in paths.items():
+            for period in path:
+                for asset, before, after in period["weights"]:
+                    change = after - before
+                    if not change:
+                        continue
+                    yield [period["entry"], name, [asset], "Buy" if change > 0 else "Sell",
+                           f"{before:.5%}", f"{after:.5%}", f"{change:+.5%}", f"{abs(change)*bps:.6f}"]
+    return ("<details><summary>Trades by industry</summary>"
+            "<p>Prior weights include drift from the preceding return. Each non-zero change "
+            "is target less prior weight. Absolute changes sum to turnover before rounding. "
+            "Cost is in basis points of opening wealth. The first entry starts from cash.</p>"
+            + table("Rebalance ledger", ["Entry", "Rule", "Industry", "Side", "Prior", "Target",
+                    "Change", "Cost (bps)"], records(), sortable=range(4, 8)) + "</details>")
+
+
+def rotation_panel(rows, slots, bps, *, trades=False):
     rows = list(rows)
     names = RULE_NAMES.copy()
     names["equal_weight"] = "All industries"
     paths = {name: [] for name in names.values()}
-    for r in rotation.rotation(rows, slots, bps, benchmark=True):
+    for r in rotation.rotation(rows, slots, bps, benchmark=True, include_weights=trades):
         paths[names[r["rule"]]].append(r)
     summary, values, details = [], {}, []
     benchmark_net = portfolio_totals(paths["All industries"])[1]
@@ -672,6 +690,7 @@ def rotation_panel(rows, slots, bps):
             + boundary_panel(rows, slots, names)
             + membership_panel(paths)
             + turnover_panel(paths)
+            + (weight_panel(paths, bps) if trades else "")
             + overlap_panel(paths)
             + cost_panel(paths, bps)
             + rolling_panel(paths)
@@ -1318,6 +1337,9 @@ def entry_window(rows, start, end, *, require_returns):
 def render(args):
     sections = []
     start, end = getattr(args, "from_entry", None), getattr(args, "to_entry", None)
+    trades = getattr(args, "trades", False)
+    if trades and args.study not in ("rotation", "both"):
+        raise ValueError("--trades requires a rotation replay")
     if args.study == "hedging" and (start or end):
         raise ValueError("Entry dates apply only to industry scores")
     if args.study in ("picks", "both", "rotation"):
@@ -1338,7 +1360,7 @@ def render(args):
             sections.append(("picks", "Industry selections", label, note + picks_panel(scores, args.slots)))
         else:
             sections.append(("rotation", "Industry rotation", label,
-                             note + rotation_panel(scores, args.slots, args.rotation_bps)))
+                             note + rotation_panel(scores, args.slots, args.rotation_bps, trades=trades)))
     if args.study in ("both", "hedging"):
         label, quotes = source(args.put, hedge.example)
         sections.append(("hedging", "ETF put hedging", label,
@@ -1388,6 +1410,7 @@ def main():
     p.add_argument("--to-entry", type=date.fromisoformat, help="Last eligible industry entry (YYYY-MM-DD)")
     p.add_argument("--put", type=Path)
     p.add_argument("--slots", type=int, default=10)
+    p.add_argument("--trades", action="store_true", help="Include per-industry rebalance weights and costs")
     p.add_argument("--rotation-bps", type=float, default=5)
     p.add_argument("--threshold", type=int, default=5)
     p.add_argument("--stock-bps", type=float, default=1)
