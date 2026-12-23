@@ -89,3 +89,19 @@ assert.match(bandBox.output.textContent, /Net P&L \$10.00/)
 bandBox.button.click()
 assert.equal(bandBox.input.value, "1")
 assert.match(bandBox.output.textContent, /zero band \$-1.00/)
+
+const trades = {"Rank":[[.2, 1], [-.1, 2]], "All industries":[[.1, 1], [0, 0]]}
+const feeBox = previewBox(".fee-preview", {periods:JSON.stringify(trades)}, "0")
+assert.match(feeBox.output.textContent, /Rank 8.000% \(-2.000 pp\)/)
+feeBox.input.value = "12.5"
+feeBox.input.input()
+const net = 1.2 * .99875 * .9 * .9975 - 1
+const gap = net - (1.1 * .99875 - 1)
+assert.ok(feeBox.output.textContent.includes((100 * net).toFixed(3) + "% (" + (100 * gap).toFixed(3) + " pp)"))
+for (const bad of ["", "-1", "5000", "NaN"]) {
+  feeBox.input.value = bad
+  feeBox.input.input()
+  assert.match(feeBox.output.textContent, /Enter a rate/)
+}
+feeBox.button.click()
+assert.match(feeBox.output.textContent, /Rank 8.000%/)

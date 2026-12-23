@@ -680,3 +680,16 @@ class ReportTests(unittest.TestCase):
             self.assertEqual(cases[size]["volume"], sum(abs(r["trade"]) for r in path))
             self.assertAlmostEqual(cases[size]["change"], path[-1]["cash"] - cases[0]["net"])
 
+
+    def test_fee_preview_preserves_unrounded_trades_without_embedding_names_of_assets(self):
+        from html import unescape
+        import json
+        trades = list(rotation.rotation(rotation.example(), 7, 3.25, benchmark=True))
+        paths = {rule: [r for r in trades if r["rule"] == rule] for rule in ("rank", "equal_weight")}
+        page = report.fee_explorer(paths, 3.25)
+        self.assertNotIn("Industry-", page)
+        self.assertIn('value="3.25"', page)
+        periods = json.loads(unescape(page.split('data-periods="')[1].split('"')[0]))
+        for key, path in paths.items():
+            self.assertEqual(periods[key], [[r["gross"], r["turnover"]] for r in path])
+

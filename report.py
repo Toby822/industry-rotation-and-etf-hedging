@@ -192,6 +192,20 @@ def fee_scenarios(paths, bps):
         yield cost, returns
 
 
+def fee_explorer(paths, bps):
+    periods = {name: [[r["gross"], r["turnover"]] for r in path]
+               for name, path in paths.items()}
+    payload = escape(json.dumps(periods, allow_nan=False, separators=(",", ":")))
+    return (f'<div class="scenario fee-preview" data-periods="{payload}" hidden>'
+            '<label>Try a trading cost per side (bps) '
+            f'<input type="number" min="0" step="any" value="{bps}"></label>'
+            '<output aria-live="polite"></output>'
+            '<button type="button" class="back">Restore report cost</button>'
+            '<p>Preview only. Net returns compound after charging every trade, including entry. '
+            'Gaps are percentage points against all industries at the same rate. '
+            'The rest of this report retains its original cost.</p></div>')
+
+
 def fee_table(paths, bps):
     strategies = [name for name in paths if name != "All industries"]
     rows, export = [], []
@@ -629,6 +643,7 @@ def rotation_panel(rows, slots, bps):
             + bars("Cumulative net return", values, "+.2%")
             + table("Portfolio comparison", ["Rule", "Turnover", "Gross", "Net", "vs all (pp)", "Drag (bps)", "Max drawdown"], summary)
             + download("portfolios", "portfolio comparison", export)
+            + fee_explorer(paths, bps)
             + wealth_chart(curves, [r["entry"] for r in paths["Rank"]])
             + recovery_panel(paths, curves)
             + monthly_panel(paths)
@@ -1009,6 +1024,38 @@ def source(path, example):
 
 
 FILTER_SCRIPT = """
+function reprice(periods, bps) {
+  return periods.reduce((wealth, [gross, turnover]) =>
+    wealth * ((1 - turnover * bps / 10000) * (1 + gross)), 1) - 1
+}
+
+for (const box of document.querySelectorAll(".fee-preview")) {
+  const periods = JSON.parse(box.dataset.periods)
+  const input = box.querySelector("input")
+  const output = box.querySelector("output")
+  function preview() {
+    const bps = Number(input.value)
+    if (!input.value.trim() || !Number.isFinite(bps) || bps < 0 || bps >= 5000) {
+      output.textContent = "Enter a rate from 0 up to, but excluding, 5000 bps."
+      return
+    }
+    const base = reprice(periods["All industries"], bps)
+    output.textContent = Object.entries(periods).map(([name, path]) => {
+      const net = reprice(path, bps)
+      const gap = 100 * (net - base)
+      return name + " " + (100 * net).toFixed(3) + "%" +
+        (name === "All industries" ? "" : " (" + (gap > 0 ? "+" : "") + gap.toFixed(3) + " pp)")
+    }).join(" · ")
+  }
+  input.addEventListener("input", preview)
+  box.querySelector("button").addEventListener("click", () => {
+    input.value = input.defaultValue
+    preview()
+  })
+  preview()
+  box.hidden = false
+}
+
 for (const box of document.querySelectorAll(".band-preview")) {
   const cases = JSON.parse(box.dataset.cases)
   const slider = box.querySelector("input")
