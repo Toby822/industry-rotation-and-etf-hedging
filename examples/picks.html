@@ -271,6 +271,11 @@ for (const section of document.querySelectorAll("main section")) {
   }
 }
 
+function measurement(label) {
+  const number = Number(label.replaceAll(",", "").replace(/[%×]$/, ""))
+  return label && Number.isFinite(number) ? number : null
+}
+
 for (const box of document.querySelectorAll("details")) {
   const table = box.querySelector("table")
   if (!table || table.tBodies[0].rows.length < 2) continue
@@ -290,6 +295,34 @@ for (const box of document.querySelectorAll("details")) {
     option.textContent = label
     column.append(option)
   }
+  const metrics = Array.from(table.tHead.rows[0].cells)
+    .filter(cell => cell.hasAttribute("data-numeric")).map(cell => cell.cellIndex)
+  const metric = document.createElement("select")
+  metric.setAttribute("aria-label", "Numeric range for " + table.getAttribute("aria-label"))
+  for (const name of ["No numeric range", ...metrics.map(i => headings[i])]) {
+    const option = document.createElement("option")
+    option.textContent = name
+    metric.append(option)
+  }
+  const bounds = ["Minimum", "Maximum"].map(name => {
+    const field = document.createElement("input")
+    field.type = "number"
+    field.step = "any"
+    field.placeholder = name
+    field.setAttribute("aria-label", name + " in displayed units")
+    field.addEventListener("input", update)
+    return field
+  })
+  function range() {
+    const index = metrics[metric.selectedIndex - 1]
+    if (index === undefined) return null
+    const [min, max] = bounds.map(field => field.value === "" ? null : Number(field.value))
+    return {index, column: headings[index], min, max}
+  }
+  metric.addEventListener("change", () => {
+    for (const field of bounds) field.value = ""
+    update()
+  })
   const exact = document.createElement("input")
   exact.type = "checkbox"
   const match = document.createElement("label")
@@ -317,6 +350,7 @@ for (const box of document.querySelectorAll("details")) {
       columns: headings,
       display_rows: records
     }
+    if (range()) snapshot.filter.range = range()
     const file = new Blob([JSON.stringify(snapshot, null, 2)], {type: "application/json"})
     const link = document.createElement("a")
     link.download = section.id + "-visible-rows.json"
@@ -328,19 +362,31 @@ for (const box of document.querySelectorAll("details")) {
   })
   function update() {
     const query = input.value.trim().toLowerCase()
+    const limit = range()
+    for (const field of bounds) field.hidden = !limit
+    const invalid = limit && (bounds.some(field => field.validity.badInput) ||
+      (limit.min !== null && limit.max !== null && limit.min > limit.max))
     let matches = 0
     rows.forEach((row, index) => {
       row.hidden = query !== "" && !text[index].some((cell, i) =>
         (column.selectedIndex === 0 || column.selectedIndex === i + 1) &&
         (exact.checked ? cell === query : cell.includes(query)))
+      if (limit && !row.hidden) {
+        const value = measurement(text[index][limit.index].trim())
+        row.hidden = invalid || value === null || (limit.min !== null && value < limit.min) ||
+          (limit.max !== null && value > limit.max)
+      }
       if (!row.hidden) matches++
     })
-    count.textContent = matches + " of " + rows.length + " rows"
+    count.textContent = invalid ? "Check the numeric range" : matches + " of " + rows.length + " rows"
     const field = headings[column.selectedIndex - 1] ?? "All columns"
     const mode = exact.checked ? "exact" : "contains"
-    count.setAttribute("data-filter", query ? " · " + field + " " + mode + " “" + input.value.trim() + "”" : "")
+    const terms = query ? " · " + field + " " + mode + " “" + input.value.trim() + "”" : ""
+    const interval = limit ? " · " + limit.column + " [" + (limit.min ?? "−∞") +
+      ", " + (limit.max ?? "+∞") + "]" : ""
+    count.setAttribute("data-filter", terms + interval)
     save.disabled = matches === 0
-    reset.disabled = !input.value && !exact.checked && !column.selectedIndex
+    reset.disabled = !limit && !input.value && !exact.checked && !column.selectedIndex
   }
   input.addEventListener("input", update)
   column.addEventListener("change", update)
@@ -348,11 +394,14 @@ for (const box of document.querySelectorAll("details")) {
   reset.addEventListener("click", () => {
     input.value = ""
     exact.checked = false
-    column.selectedIndex = 0
+    column.selectedIndex = metric.selectedIndex = 0
+    for (const field of bounds) field.value = ""
     update()
     input.focus()
   })
-  controls.append(column, input, match, reset, count, save)
+  controls.append(column, input, match)
+  if (metrics.length) controls.append(metric, ...bounds)
+  controls.append(reset, count, save)
   table.parentElement.before(controls)
   update()
 }
@@ -365,8 +414,7 @@ for (const table of document.querySelectorAll("table")) {
   for (const header of headers) {
     const values = new Map(original.map(row => {
       const label = row.cells[header.cellIndex].textContent.trim()
-      const number = Number(label.replaceAll(",", "").replace(/[%×]$/, ""))
-      return [row, label && Number.isFinite(number) ? number : null]
+      return [row, measurement(label)]
     }))
     const button = document.createElement("button")
     button.type = "button"

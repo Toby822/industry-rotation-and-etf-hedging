@@ -5,6 +5,7 @@ const script = execFileSync("python", ["-c", "import report;print(report.FILTER_
                             {cwd: __dirname, encoding: "utf8"})
 class Control {
   selectedIndex = 0
+  validity = {badInput:false}
   checked = false
   value = ""
   children = []
@@ -15,7 +16,7 @@ class Control {
   remove() {}
   focus() { this.focused = true }
 }
-const makeRow = (...values) => ({cells: values.map(textContent => ({textContent}))})
+const makeRow = (...values) => ({cells: values.map((textContent, cellIndex) => ({textContent, cellIndex, hasAttribute: () => cellIndex === 1}))})
 const rows = [makeRow("Solar", "1"), makeRow("solar power", "10"), makeRow("1", "3")]
 let controls
 const table = {
@@ -33,7 +34,7 @@ const document = {
 new Function("document", "URL", "setTimeout", "Blob", script)(
   document, {createObjectURL(file) { blob = file; return "blob:test" }, revokeObjectURL() {}},
   fn => fn(), class { constructor(parts) { this.data = parts.join("") } })
-const [column, input, match, reset, count, save] = controls.children
+const [column, input, match, metric, minimum, maximum, reset, count, save] = controls.children
 const exact = match.children[0]
 const visible = () => rows.map(row => !row.hidden)
 assert.equal(count.textContent, "3 of 3 rows")
@@ -176,4 +177,31 @@ find.value = ""
 find.input()
 assert.equal(choices.children.length, 2)
 assert.ok(!openTable.disabled)
+
+
+assert.ok(minimum.hidden)
+metric.selectedIndex = 1
+metric.change()
+assert.ok(!maximum.hidden)
+input.value = "Solar"
+input.input()
+minimum.value = "1"
+maximum.value = "3"
+maximum.input()
+assert.equal(count.textContent, "1 of 3 rows")
+assert.match(count["data-filter"], /Rank \[1, 3\]/)
+save.click()
+const filtered = JSON.parse(blob.data)
+assert.deepEqual(filtered.display_rows, [["Solar", "1"]])
+assert.deepEqual(filtered.filter.range, {index:1, column:"Rank", min:1, max:3})
+maximum.value = "0"
+maximum.input()
+assert.ok(save.disabled)
+assert.match(count.textContent, /Check the numeric range/)
+reset.click()
+assert.ok(maximum.hidden && maximum.value === "" && visible().every(Boolean))
+const parseMeasure = new Function("document", script + "\nreturn measurement")({querySelectorAll: () => []})
+assert.equal(parseMeasure("-1,024.3%"), -1024.3)
+assert.equal(parseMeasure("2.01×"), 2.01)
+assert.equal(parseMeasure("—"), null)
 

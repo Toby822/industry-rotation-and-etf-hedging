@@ -238,3 +238,7 @@ Open `exits.html` from the **What if the position closed earlier?** example. Eac
 ### Find a diagnostic quickly
 
 Use **Find a table or column** at the start of a study. For example, type `longest industry` to find the selection history by its column names. Words can appear in any order across the title, table name and headings. Press Enter to open the first match. Clearing the search restores the full list without changing any row filters.
+
+### Combine text and numeric filters
+
+In **Linked industry effects**, set the text column to **Rule**, type `Rank`, and choose **Total** in the numeric menu. Enter 0 as the maximum to isolate non-positive contributions. Bounds are inclusive and use the displayed precision. Type 5 for 5%. Choosing a metric excludes missing values and switching metrics clears both bounds. The JSON and print views record the range. **Clear** restores all rows.
