@@ -234,3 +234,7 @@ In the hedge preview, set **Stock cost** to 7.25 bps and **Fee per option trade*
 ### Compare early exits with the scheduled unwind
 
 Open `exits.html` from the **What if the position closed earlier?** example. Each bar compares one quoted exit with the same policy held to the last close. Use **Download early exit scenarios CSV** for unrounded results. The additional synthetic file keeps the prices and decision times in `put-timed.csv` and adds four illustrative bids. These comparisons use the eventual exit in hindsight and cannot guide an earlier trade.
+
+### Find a diagnostic quickly
+
+Use **Find a table or column** at the start of a study. For example, type `longest industry` to find the selection history by its column names. Words can appear in any order across the title, table name and headings. Press Enter to open the first match. Clearing the search restores the full list without changing any row filters.

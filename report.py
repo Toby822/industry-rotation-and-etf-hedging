@@ -1363,21 +1363,46 @@ for (const section of document.querySelectorAll("main section")) {
   controls.className = "filter jump"
   const select = document.createElement("select")
   select.setAttribute("aria-label", "Choose a table in " + heading.textContent)
-  for (const panel of panels) {
-    const option = document.createElement("option")
-    option.textContent = panel.querySelector("summary").textContent
-    select.append(option)
-  }
+  const search = document.createElement("input")
+  search.type = "search"
+  search.placeholder = "Find a table or column"
+  search.setAttribute("aria-label", "Find a table or column in " + heading.textContent)
+  const count = document.createElement("output")
+  count.setAttribute("aria-live", "polite")
+  const records = panels.map(panel => {
+    const title = panel.querySelector("summary").textContent
+    const names = Array.from(panel.querySelectorAll("table"), table => table.getAttribute("aria-label"))
+    const columns = Array.from(panel.querySelectorAll("th"), cell => cell.textContent)
+    return {panel, title, index: [title, ...names, ...columns].join(" ").toLowerCase()}
+  })
+  let matches
   const go = document.createElement("button")
   go.type = "button"
   go.textContent = "Open table"
+  function findTables() {
+    const terms = search.value.toLowerCase().trim().split(/\\s+/)
+    matches = records.filter(record => terms.every(term => record.index.includes(term)))
+    select.replaceChildren()
+    for (const record of matches) {
+      const option = document.createElement("option")
+      option.textContent = record.title
+      select.append(option)
+    }
+    go.disabled = select.disabled = !matches.length
+    count.textContent = matches.length + " of " + panels.length + " tables"
+  }
+  search.addEventListener("input", findTables)
+  search.addEventListener("keydown", event => {
+    if (event.key === "Enter" && matches.length) go.click()
+  })
+  findTables()
   go.addEventListener("click", () => {
-    const panel = panels[select.selectedIndex]
+    const panel = matches[select.selectedIndex].panel
     panel.open = true
     panel.querySelector("summary").focus({preventScroll: true})
     panel.scrollIntoView({block: "start"})
   })
-  controls.append(select, go)
+  controls.append(search, select, go, count)
   heading.after(controls)
   for (const panel of panels) {
     const back = document.createElement("button")
@@ -1385,7 +1410,7 @@ for (const section of document.querySelectorAll("main section")) {
     back.className = "back"
     back.textContent = "Back to table list"
     back.addEventListener("click", () => {
-      select.focus({preventScroll: true})
+      search.focus({preventScroll: true})
       controls.scrollIntoView({block: "start"})
     })
     panel.append(back)

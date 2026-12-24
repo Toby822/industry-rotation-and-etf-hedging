@@ -143,3 +143,37 @@ for (const invalid of ["", "-1", "NaN", "Infinity"]) {
 bandBox.button.click()
 assert.match(bandBox.output.textContent, /Net P&L \$9.00/)
 
+
+function diagnostic(title, name, columns) {
+  const summary = Object.assign(new Control(), {textContent: title})
+  return Object.assign(new Control(), {
+    querySelector: () => summary,
+    querySelectorAll: key => key === "table" ? [{getAttribute: () => name}] :
+      columns.map(textContent => ({textContent})),
+    scrollIntoView() { this.scrolled = true }
+  })
+}
+Control.prototype.replaceChildren = function(...items) { this.children = items; this.selectedIndex = 0 }
+const panels = [diagnostic("Daily cash", "Cash", ["Date"]),
+                diagnostic("Persistence", "Selection history", ["Industry", "Longest run"])]
+let finder
+const group = {querySelectorAll: () => panels, querySelector: () => ({
+  textContent:"Rotation", after: node => finder = node.children
+})}
+new Function("document", script)({createElement: () => new Control(),
+  querySelectorAll: key => key === "main section" ? [group] : []})
+const [find, choices, openTable, total] = finder
+find.value = " longest   HISTORY "
+find.input()
+assert.equal(total.textContent, "1 of 2 tables")
+assert.equal(choices.children[0].textContent, "Persistence")
+find.keydown({key:"Enter"})
+assert.ok(panels[1].open && panels[1].scrolled && !panels[0].open)
+find.value = "unknown"
+find.input()
+assert.ok(openTable.disabled && choices.disabled)
+find.value = ""
+find.input()
+assert.equal(choices.children.length, 2)
+assert.ok(!openTable.disabled)
+
