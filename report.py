@@ -1613,10 +1613,34 @@ def entry_window(rows, start, end, *, require_returns):
     return [row for row in rows if row["entry"] in entries]
 
 
+def score_age_panel(scores, limit):
+    """Audit validated candidates in the selected window without reading outcomes."""
+    if "score_date" not in scores[0]:
+        if limit is not None:
+            raise ValueError("--max-score-age requires score_date on every row")
+        return ""
+    data = []
+    for row in scores:
+        age = (date.fromisoformat(row["entry"]) - date.fromisoformat(row["score_date"])).days
+        if limit is not None and age > limit:
+            raise ValueError(f"Score for {row['asset']} at {row['entry']} is {age} days old "
+                             f"and exceeds --max-score-age {limit}")
+        data.append([row["entry"], [row["asset"].strip()], row["score_date"], age])
+    data.sort(key=lambda item: -item[-1])
+    return ("<details><summary>How old were the scores at entry?</summary>"
+            "<p>Calendar days from the supplied score date to entry, oldest first. "
+            "Includes all eligible candidates. These dates cannot establish a training cutoff.</p>"
+            + table("Score age", ["Entry", "Industry", "Score date", "Age (days)"], data,
+                    sortable=(3,)) + "</details>")
+
+
 def render(args):
     sections = []
     start, end = getattr(args, "from_entry", None), getattr(args, "to_entry", None)
     trades = getattr(args, "trades", False)
+    limit = getattr(args, "max_score_age", None)
+    if limit is not None and (limit < 1 or args.study == "hedging"):
+        raise ValueError("--max-score-age requires industry scores and a positive day count")
     if trades and args.study not in ("rotation", "both"):
         raise ValueError("--trades requires a rotation replay")
     if args.study == "hedging" and (start or end):
@@ -1632,12 +1656,18 @@ def render(args):
                 note += "Replay starts in cash and charges for initial purchases. Each selected return covers its full holding period."
             note += "</p>"
         label += f' · {args.slots} slots · {escape(scores[0]["entry"])} to {escape(scores[-1]["entry"])}' if scores else ""
+        if limit is not None:
+            label += f" · maximum score age {limit} days"
+        if not (start or end) and (limit is not None or (scores and "score_date" in scores[0])):
+            scores = entry_window(scores, None, None, require_returns=not picks)
+        ages = score_age_panel(scores, limit) if scores else ""
         if picks:
-            sections.append(("picks", "Industry selections", label, note + picks_panel(scores, args.slots)))
+            panel = picks_panel(scores, args.slots)
+            sections.append(("picks", "Industry selections", label, note + panel + ages))
         else:
             label += f" · {args.rotation_bps} bps per side"
-            sections.append(("rotation", "Industry rotation", label,
-                             note + rotation_panel(scores, args.slots, args.rotation_bps, trades=trades)))
+            panel = rotation_panel(scores, args.slots, args.rotation_bps, trades=trades)
+            sections.append(("rotation", "Industry rotation", label, note + panel + ages))
     if args.study in ("both", "hedging"):
         label, quotes = source(args.put, hedge.example)
         label += f" · band {args.threshold} · stock {args.stock_bps} bps · option fee USD {args.fee}"
@@ -1686,6 +1716,8 @@ def main():
     p.add_argument("--study", choices=("both", "rotation", "hedging", "picks"), default="both",
                    help="Include only the chosen study or both by default")
     p.add_argument("--industries", type=Path)
+    p.add_argument("--max-score-age", type=int,
+                   help="Reject selected entries with any score older than this many calendar days")
     p.add_argument("--from-entry", type=date.fromisoformat, help="First eligible industry entry (YYYY-MM-DD)")
     p.add_argument("--to-entry", type=date.fromisoformat, help="Last eligible industry entry (YYYY-MM-DD)")
     p.add_argument("--put", type=Path)

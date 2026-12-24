@@ -900,3 +900,33 @@ class ReportTests(unittest.TestCase):
             self.assertAlmostEqual(float(actual["net_wealth"]), value)
             self.assertAlmostEqual(float(actual["drawdown"]), value / peak - 1)
 
+
+    def test_age_limit_covers_unselected_names_and_only_the_chosen_window(self):
+        from types import SimpleNamespace
+        path = Path(__file__).parent / "examples/dated-picks.csv"
+        args = SimpleNamespace(study="picks", industries=path, slots=1, max_score_age=6)
+        page = report.render(args)
+        self.assertIn("maximum score age 6 days", page)
+        self.assertIn("2024-12-27</td><td>6", page)
+        args.max_score_age = 3
+        with self.assertRaisesRegex(ValueError, "Steel.*6 days"):
+            report.render(args)
+        args.from_entry = report.date(2025, 2, 1)
+        self.assertNotIn("2024-12-27", report.render(args))
+        args.industries = None
+        with self.assertRaisesRegex(ValueError, "requires score_date"):
+            report.render(args)
+        args.max_score_age = 0
+        with self.assertRaisesRegex(ValueError, "positive day count"):
+            report.render(args)
+
+    def test_age_limit_catches_stale_unselected_candidate_in_replay(self):
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        rows = [dict(r, score_date="2025-01-01") for r in list(rotation.example())[:49]]
+        rows[0].update(score_date="2024-12-20", rank_score=-1, p_top=0, p_bottom=1)
+        args = SimpleNamespace(study="rotation", industries=None, slots=1, rotation_bps=0, max_score_age=2)
+        with patch.object(report, "source", return_value=("test", rows)):
+            with self.assertRaisesRegex(ValueError, "Industry-01.*13 days"):
+                report.render(args)
+

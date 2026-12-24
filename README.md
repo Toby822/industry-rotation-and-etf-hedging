@@ -246,3 +246,9 @@ In **Linked industry effects**, set the text column to **Rule**, type `Rank`, an
 ### Compare declines across portfolios
 
 Open **Recovery from the largest drawdown** and move the period slider to compare each portfolio with its own running high, including the starting 100. Zero means the portfolio reached or matched its high. **Download wealth and drawdown CSV** includes the benchmark and every observed period at full precision. A drawdown of −0.05 in the file means 5% below peak. Entry dates identify holding periods, with values measured at the end of each period.
+
+### Audit score freshness before relying on a selection
+
+Run `python report.py --study picks --industries examples/dated-picks.csv --slots 1 --max-score-age 6 --output dates.html`. Open **How old were the scores at entry?** to see the six-day-old Steel score. Change the limit to 3 to reject the report. Add `--from-entry 2025-02-01` to check only February against that limit.
+
+The optional limit counts calendar days, includes the boundary and applies to every candidate within the requested window in picks and rotation reports. It requires dated scores. The existing check for same-day or future scores still covers the whole input. The synthetic sample contains no holding returns.
