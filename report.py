@@ -1090,6 +1090,11 @@ def exit_panel(rows, ledgers, bps, fee):
     if not scenarios:
         return ("<p>To compare earlier exits, supply optional put bids in "
                 "<code>put_bid</code> on closes 2 to 5.</p>")
+    outcomes = [dict(date=day, policy=mode, bid=bid, net_pnl=value,
+                     scheduled_net=path[-1]["net_pnl"], change=value - path[-1]["net_pnl"])
+                for day, bid, values in scenarios
+                for (mode, path), value in zip(ledgers.items(), values, strict=True)]
+    changes = {r["date"] + " · " + r["policy"]: r["change"] for r in outcomes}
     scenarios.append((rows[-1]["date"] + " (scheduled)", hedge.price(rows[-1]["put_bid"]),
                       [path[-1]["net_pnl"] for path in ledgers.values()]))
     return ("<details><summary>What if the position closed earlier?</summary>"
@@ -1099,6 +1104,10 @@ def exit_panel(rows, ledgers, bps, fee):
             + table("Net exit P&L in USD", ["Close", "Put bid", *ledgers],
                     ([day, f"{bid:g}", *[f"{value:+.4f}" for value in values]]
                      for day, bid, values in scenarios))
+            + bars("Early exit minus scheduled P&L by policy (USD)", changes, "+.2f")
+            + "<p>Positive values mean closing early would have improved that policy’s result. "
+              "The comparison uses the final bid in hindsight.</p>"
+            + download("early-exits", "early exit scenarios", outcomes)
             + "</details>")
 
 

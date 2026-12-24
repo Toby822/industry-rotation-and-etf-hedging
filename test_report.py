@@ -858,3 +858,20 @@ class ReportTests(unittest.TestCase):
             self.assertAlmostEqual(case["gross_pnl"] - case["stock_notional"] * .000725 - 2.6,
                                    expected[-1]["net_pnl"])
 
+
+    def test_early_exit_chart_and_download_compare_each_policy_to_its_own_exit(self):
+        import csv, io, re
+        from urllib.parse import unquote
+        path = Path(__file__).parent / "examples/put-bids.csv"
+        rows = report.read_rows(path, next(hedge.example()))
+        rows[3]["put_bid"] = ""
+        page = report.hedge_panel(rows, 7, 2.25, .8)
+        self.assertIn("Early exit minus scheduled P&amp;L", page)
+        payload = re.search(r'download="early-exits.csv" href="[^,]+,([^"]+)"', page)[1]
+        data = list(csv.DictReader(io.StringIO(unquote(payload))))
+        self.assertEqual(len(data), 9)
+        self.assertNotIn(rows[3]["date"], {r["date"] for r in data})
+        for row in data:
+            end = list(hedge.replay(rows, row["policy"], 7, 2.25, .8))[-1]["cash"]
+            self.assertAlmostEqual(float(row["change"]), float(row["net_pnl"]) - end)
+

@@ -163,7 +163,7 @@ Run `python report.py --study picks --industries examples/industries.csv --slots
 
 **How much cash does the hedge tie up?** measures overnight borrowing from negative closing balances. Multiply the cost per percentage point by an annual rate expressed in percentage points (e.g. 5 for 5%). The calculation uses simple ACT/365 interest, includes weekend gaps and ends at liquidation. It leaves the original zero-financing ledger unchanged.
 
-**What if the position closed earlier?** appears in the hedge report when you enter a closing `put_bid` on any of rows 2 to 5 of the six observations. For a synthetic example, set the 5 March bid to 4.00 in a copy of `examples/put.csv` and run `python report.py --study hedging --put copy.csv`. Each alternative unwinds the previous position at the close after collecting dividends. Blank bids are skipped and a zero bid is a real zero. The scheduled trade ledger still holds the option to the final close.
+**What if the position closed earlier?** appears in the hedge report when you enter a closing `put_bid` on any of rows 2 to 5 of the six observations. For a synthetic example with four interim quotes, run `python report.py --study hedging --put examples/put-bids.csv --output exits.html`. Each alternative unwinds the previous position at the close after collecting dividends. Blank bids are skipped and a zero bid is a real zero. The scheduled trade ledger still holds the option to the final close.
 
 ### Replay a specific entry window
 
@@ -230,3 +230,7 @@ Open **Which industries explain the final selection effect?** and filter to one 
 ### Test a different execution quote
 
 In the hedge preview, set **Stock cost** to 7.25 bps and **Fee per option trade** to 1.30 USD. Move the band slider. Both the selected and zero bands pay the new stock rate on their own traded dollar amounts, including liquidation. The two option fees change net P&L equally and cancel in the difference. Restore the original settings before comparing with the saved ledgers.
+
+### Compare early exits with the scheduled unwind
+
+Open `exits.html` from the **What if the position closed earlier?** example. Each bar compares one quoted exit with the same policy held to the last close. Use **Download early exit scenarios CSV** for unrounded results. The additional synthetic file keeps the prices and decision times in `put-timed.csv` and adds four illustrative bids. These comparisons use the eventual exit in hindsight and cannot guide an earlier trade.
