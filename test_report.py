@@ -96,7 +96,7 @@ class ReportTests(unittest.TestCase):
         files = {}
         for name, payload in re.findall(r'download="(.*?)\.csv" href="data:text/csv;charset=utf-8,([^"]+)"', page):
             files[name] = list(csv.DictReader(io.StringIO(unquote(payload))))
-        self.assertEqual(set(files), {"portfolios", "fee-scenarios", "hedges", "bands", "monthly-gaps", "cash-flows"})
+        self.assertEqual(set(files), {"portfolios", "fee-scenarios", "hedges", "bands", "monthly-gaps", "cash-flows", "wealth-paths"})
         self.assertEqual(len(files["cash-flows"]), 18)
         self.assertEqual(files["cash-flows"][-1]["closing_cash"], files["hedges"][-1]["net_pnl"])
         self.assertEqual(len(files["portfolios"]), 4)
@@ -874,4 +874,29 @@ class ReportTests(unittest.TestCase):
         for row in data:
             end = list(hedge.replay(rows, row["policy"], 7, 2.25, .8))[-1]["cash"]
             self.assertAlmostEqual(float(row["change"]), float(row["net_pnl"]) - end)
+
+    def test_drawdown_chart_tracks_a_new_high_and_unrecovered_decline(self):
+        curve = list(report.wealth_path([{"net": r} for r in (-.2, .5, -.25)]))
+        chart = report.wealth_chart({"A": curve}, ["Jan", "Feb", "Mar"], drawdown=True)
+        self.assertIn("Entry Jan · A -20.00%", chart)
+        self.assertIn("Entry Feb · A 0.00%", chart)
+        self.assertIn("Entry Mar · A -25.00%", chart)
+        self.assertIn("Range -25.00% to 0.00%", chart)
+
+    def test_download_wealth_paths_keep_full_precision_and_benchmark(self):
+        import csv, io, re
+        from urllib.parse import unquote
+        page = report.rotation_panel(rotation.example(), 4, 2.5)
+        payload = re.search(r'download="wealth-paths.csv" href="[^,]+,([^"]+)"', page)[1]
+        data = list(csv.DictReader(io.StringIO(unquote(payload))))
+        self.assertEqual(len(data), 12)
+        self.assertEqual(data[-1]["rule"], "All industries")
+        value = peak = 100
+        for actual, trade in zip(data[-3:], (r for r in rotation.rotation(rotation.example(), 4, 2.5,
+                                  benchmark=True) if r["rule"] == "equal_weight"), strict=True):
+            value *= 1 + trade["net"]
+            peak = max(value, peak)
+            self.assertEqual(actual["entry"], trade["entry"])
+            self.assertAlmostEqual(float(actual["net_wealth"]), value)
+            self.assertAlmostEqual(float(actual["drawdown"]), value / peak - 1)
 

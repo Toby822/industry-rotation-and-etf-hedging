@@ -167,8 +167,13 @@ def wealth_path(path):
         yield wealth, wealth / peak - 1
 
 
-def wealth_chart(paths, entries=None):
-    series = {name: [100.0] + [w for w, _ in points] for name, points in paths.items()}
+def wealth_chart(paths, entries=None, *, drawdown=False):
+    if drawdown:
+        start, fmt, title = 0.0, ".2%", "Drawdown from each portfolio’s own peak"
+        series = {name: [start] + [d for _, d in points] for name, points in paths.items()}
+    else:
+        start, fmt, title = 100.0, ".2f", "Growth of 100 after costs"
+        series = {name: [start] + [w for w, _ in points] for name, points in paths.items()}
     low = min(map(min, series.values()))
     high = max(map(max, series.values()))
     spread = high - low or 1
@@ -176,7 +181,7 @@ def wealth_chart(paths, entries=None):
     def y(value):
         return 145 - (value - low) * 130 / spread
 
-    base = y(100)
+    base = y(start)
     lines = [f'<path d="M 0 {base:.3f} h 640" stroke="#8a9daf"/>']
     inspector = ""
     if entries is not None:
@@ -185,9 +190,9 @@ def wealth_chart(paths, entries=None):
             raise ValueError("Each wealth series must match the entry dates")
         readings = []
         for i, label in enumerate(labels):
-            numbers = " · ".join(f"{name} {values[i]:.2f}" for name, values in series.items())
+            numbers = " · ".join(f"{name} {values[i]:{fmt}}" for name, values in series.items())
             readings.append(f'<option>{escape(label)} · {escape(numbers)}</option>')
-        inspector = (f'<div class="inspect" hidden><label>Inspect period '
+        inspector = (f'<div class="inspect" hidden><label>Inspect period · {title} '
                      f'<input type="range" min="0" max="{len(entries)}" value="{len(entries)}"></label>'
                      f'<select hidden>{"".join(readings)}</select><output></output></div>')
         lines.append('<line class="cursor" x1="640" x2="640" y1="0" y2="160" '
@@ -200,11 +205,11 @@ def wealth_chart(paths, entries=None):
                      f'stroke-dasharray="{dash}" stroke-width="3"/>')
         keys.append(f'<span style="color:{colour}"><svg width="34" height="14" aria-hidden="true">'
                     f'<path d="M0 9h30" stroke="{colour}" stroke-width="3" stroke-dasharray="{dash}"/>'
-                    f'</svg>{escape(name)} {values[-1]:.2f}</span>')
-    return (f'<figure><figcaption>Growth of 100 after costs</figcaption>'
-            f'<p>Range {low:.2f} to {high:.2f} · horizontal line at 100 · equal steps per period</p>'
-            f'<svg viewBox="0 0 640 160" width="100%" role="img" aria-label="Net wealth by period. '
-            f'Exact values appear in the holdings tables.">{"".join(lines)}</svg>'
+                    f'</svg>{escape(name)} {values[-1]:{fmt}}</span>')
+    return (f'<figure><figcaption>{title}</figcaption>'
+            f'<p>Range {low:{fmt}} to {high:{fmt}} · horizontal line at {start:{fmt}} · equal steps per period</p>'
+            f'<svg viewBox="0 0 640 160" width="100%" role="img" aria-label="{title} by period. '
+            f'Rounded values appear in the holdings tables.">{"".join(lines)}</svg>'
             f'<div style="display:flex;flex-wrap:wrap;gap:1rem">{"".join(keys)}</div>{inspector}</figure>')
 
 
@@ -341,10 +346,16 @@ def recovery_panel(paths, curves):
         rows.append([name, labels[peak], labels[trough],
                      labels[recovery] if recovery else "Unrecovered",
                      recovery - trough if recovery else "—"])
+    entries = [r["entry"] for r in paths["All industries"]]
+    export = [dict(entry=entry, rule=name, net_wealth=wealth, drawdown=decline)
+              for name, curve in curves.items()
+              for entry, (wealth, decline) in zip(entries, curve, strict=True)]
     return ("<details><summary>Recovery from the largest drawdown</summary>"
             "<p>Dates label the entry for each period, with wealth measured at its end. "
             "Recovery means the first return to the previous peak. Unrecovered means the sample "
             "ended first. Durations count observed periods from the trough.</p>"
+            + wealth_chart(curves, entries, drawdown=True)
+            + download("wealth-paths", "wealth and drawdown", export)
             + table("Drawdown recovery", ["Rule", "Peak", "Trough", "Recovery", "Periods to recover"], rows)
             + "</details>")
 

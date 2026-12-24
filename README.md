@@ -242,3 +242,7 @@ Use **Find a table or column** at the start of a study. For example, type `longe
 ### Combine text and numeric filters
 
 In **Linked industry effects**, set the text column to **Rule**, type `Rank`, and choose **Total** in the numeric menu. Enter 0 as the maximum to isolate non-positive contributions. Bounds are inclusive and use the displayed precision. Type 5 for 5%. Choosing a metric excludes missing values and switching metrics clears both bounds. The JSON and print views record the range. **Clear** restores all rows.
+
+### Compare declines across portfolios
+
+Open **Recovery from the largest drawdown** and move the period slider to compare each portfolio with its own running high, including the starting 100. Zero means the portfolio reached or matched its high. **Download wealth and drawdown CSV** includes the benchmark and every observed period at full precision. A drawdown of −0.05 in the file means 5% below peak. Entry dates identify holding periods, with values measured at the end of each period.
