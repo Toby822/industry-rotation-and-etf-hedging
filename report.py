@@ -995,6 +995,37 @@ def cash_panel(ledgers):
             + download("cash-flows", "daily cash", flows) + "</details>")
 
 
+def daily_stock_pnl(ledgers, bps):
+    """Mark the incoming shares at the close before charging today's stock trade."""
+    for policy, path in ledgers.items():
+        shares, previous, cumulative = 0, None, 0.0
+        for row in path:
+            close = row["close"]
+            move = 0.0 if previous is None else shares * (close - previous)
+            cost = abs(row["trade"]) * close * bps / 10000
+            net = fsum([move, row["dividend_income"], -cost])
+            cumulative += net
+            yield dict(policy=policy, date=row["date"], incoming_shares=shares, price_pnl=move,
+                       dividends=row["dividend_income"], stock_fees=cost, daily_net=net,
+                       cumulative_net=cumulative)
+            shares, previous = row["position"], close
+
+
+def daily_stock_panel(ledgers, bps):
+    data = list(daily_stock_pnl(ledgers, bps))
+    return ("<details><summary>When did the stock hedge gain or lose?</summary>"
+            "<p>Stock P&amp;L in USD uses shares held since the previous close. Entry incurs "
+            "only stock fees. The final row includes the last price move and the cost to unwind. "
+            "The cumulative result measures the change from the put alone. It excludes the "
+            "option itself, so no interim put quotes are needed.</p>"
+            + table("Daily stock P&L", ["Policy", "Date", "Incoming shares", "Price P&L", "Dividends",
+                    "Stock fees", "Daily net", "Cumulative net"],
+                    ([r["policy"], r["date"], r["incoming_shares"], *[f"{r[k]:+.4f}" for k in
+                      ("price_pnl", "dividends", "stock_fees", "daily_net", "cumulative_net")]]
+                     for r in data), sortable=range(2, 8))
+            + download("daily-stock", "daily stock P&amp;L", data) + "</details>")
+
+
 def put_comparison(ledgers, fee):
     """Measure the incremental result of adding shares to the same long put."""
     for mode, path in ledgers.items():
@@ -1226,6 +1257,7 @@ def hedge_panel(rows, threshold, bps, fee):
             + download("hedges", "hedge attribution", export)
             + band_explorer(rows, threshold, bps, fee)
             + put_panel(ledgers, fee)
+            + daily_stock_panel(ledgers, bps)
             + position_panel(ledgers)
             + cash_panel(ledgers)
             + "".join(details)

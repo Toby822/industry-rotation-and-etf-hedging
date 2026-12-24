@@ -252,3 +252,7 @@ Open **Recovery from the largest drawdown** and move the period slider to compar
 Run `python report.py --study picks --industries examples/dated-picks.csv --slots 1 --max-score-age 6 --output dates.html`. Open **How old were the scores at entry?** to see the six-day-old Steel score. Change the limit to 3 to reject the report. Add `--from-entry 2025-02-01` to check only February against that limit.
 
 The optional limit counts calendar days, includes the boundary and applies to every candidate within the requested window in picks and rotation reports. It requires dated scores. The existing check for same-day or future scores still covers the whole input. The synthetic sample contains no holding returns.
+
+### Separate daily stock P&L from cash flows
+
+Open **When did the stock hedge gain or lose?**, filter **Policy** to `band` and sort **Daily net**. Stock purchases reduce cash immediately, while price P&L depends on the shares held overnight. The `daily-stock.csv` export includes dividends, stock charges and running net P&L. Add the final cumulative amount for one policy to the put-only result to recover that policy’s terminal net P&L. The stock series alone cannot measure daily changes in the value of the put.

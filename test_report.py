@@ -96,7 +96,7 @@ class ReportTests(unittest.TestCase):
         files = {}
         for name, payload in re.findall(r'download="(.*?)\.csv" href="data:text/csv;charset=utf-8,([^"]+)"', page):
             files[name] = list(csv.DictReader(io.StringIO(unquote(payload))))
-        self.assertEqual(set(files), {"portfolios", "fee-scenarios", "hedges", "bands", "monthly-gaps", "cash-flows", "wealth-paths"})
+        self.assertEqual(set(files), {"portfolios", "fee-scenarios", "hedges", "bands", "monthly-gaps", "cash-flows", "wealth-paths", "daily-stock"})
         self.assertEqual(len(files["cash-flows"]), 18)
         self.assertEqual(files["cash-flows"][-1]["closing_cash"], files["hedges"][-1]["net_pnl"])
         self.assertEqual(len(files["portfolios"]), 4)
@@ -929,4 +929,26 @@ class ReportTests(unittest.TestCase):
         with patch.object(report, "source", return_value=("test", rows)):
             with self.assertRaisesRegex(ValueError, "Industry-01.*13 days"):
                 report.render(args)
+
+    def test_daily_stock_uses_prior_shares_and_charges_both_ends(self):
+        rows = list(hedge.example())
+        rows[-1]["dividend"] = .25
+        path = list(hedge.replay(rows, "lag", bps=10, fee=2))
+        ledger = list(report.daily_stock_pnl({"lag": path}, 10))
+        self.assertEqual(ledger[0]["daily_net"], -5)
+        self.assertEqual(ledger[2]["incoming_shares"], 49)
+        self.assertAlmostEqual(ledger[2]["daily_net"], 49 * (-3 + .3) - 4 * 98 * .001)
+        self.assertAlmostEqual(ledger[-1]["daily_net"], 61 * (-3 + .25) - 61 * 96 * .001)
+
+    def test_daily_stock_and_put_alone_reconcile_for_every_policy(self):
+        for threshold in (0, 5, 100):
+            paths = {k: list(hedge.replay(hedge.example(), k, threshold, 3.25, 1.45))
+                     for k in ("lag", "gamma", "band")}
+            data = list(report.daily_stock_pnl(paths, 3.25))
+            self.assertEqual(len(data), 18)
+            for policy, standalone, _, difference in report.put_comparison(paths, 1.45):
+                block = [r for r in data if r["policy"] == policy]
+                self.assertAlmostEqual(block[-1]["cumulative_net"], difference)
+                self.assertAlmostEqual(standalone + sum(r["daily_net"] for r in block),
+                                       paths[policy][-1]["cash"])
 
