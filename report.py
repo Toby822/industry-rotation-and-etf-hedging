@@ -37,6 +37,8 @@ figure{margin:1.4rem 0}
 .inspect input{display:block;width:100%;margin:10px 0;accent-color:#007366}
 .inspect label{font-weight:650}
 .scenario{background:#eef7f5;border-left:4px solid #007366;border-radius:8px;padding:16px;margin:16px 0}
+.execution{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:12px}
+.execution input{padding:8px;font:inherit}
 .scenario label{font-weight:650}
 .scenario input{width:100%;margin:12px 0;accent-color:#007366}
 .scenario output{display:block;margin-bottom:12px;font-variant-numeric:tabular-nums}
@@ -844,6 +846,8 @@ def band_sweep(rows, threshold, bps, fee, *, all_sizes=False):
         yield dict(band=size, rebalances=sum(r["trade"] != 0 for r in path[1:-1]),
                    volume=sum(abs(r["trade"]) for r in path),
                    max_gap=max(abs(r["share_gap"]) for r in path[:-1]),
+                   stock_notional=fsum(abs(r["trade"]) * r["close"] for r in path),
+                   gross_pnl=fsum(hedge_totals(path)[:3]),
                    fees=total_fees, saved=base_fees - total_fees,
                    net=net, change=net - base_net)
 
@@ -854,8 +858,12 @@ def band_explorer(rows, threshold, bps, fee):
     return (f'<div class="scenario band-preview" data-cases="{payload}" hidden>'
             '<label>Try a different band (shares) '
             f'<input type="range" min="0" max="100" value="{threshold}"></label>'
+            '<div class="execution">'
+            f'<label>Stock cost (bps)<input class="stock" type="number" min="0" step="any" value="{bps}"></label>'
+            f'<label>Fee per option trade (USD)<input class="option" type="number" min="0" step="any" value="{fee}"></label>'
+            '</div>'
             '<output aria-live="polite"></output>'
-            '<button type="button" class="back">Restore report band</button>'
+            '<button type="button" class="back">Restore band and fees</button>'
             '<p>Preview only. Compare with a zero band on this same path. '
             'The ledgers and downloads retain the original settings.</p></div>')
 
@@ -1289,18 +1297,30 @@ for (const box of document.querySelectorAll(".fee-preview")) {
 for (const box of document.querySelectorAll(".band-preview")) {
   const cases = JSON.parse(box.dataset.cases)
   const slider = box.querySelector("input")
+  const stock = box.querySelector(".stock")
+  const option = box.querySelector(".option")
   const output = box.querySelector("output")
   function preview() {
     const r = cases[Number(slider.value)]
+    const charge = item => item.stock_notional * Number(stock.value) / 10000 + 2 * Number(option.value)
+    const fees = charge(r)
+    const net = r.gross_pnl - fees
+    const change = net - (cases[0].gross_pnl - charge(cases[0]))
+    if ([stock, option].some(field => !field.value.trim() || Number(field.value) < 0) ||
+        !Number.isFinite(change) || !Number.isFinite(net)) {
+      output.textContent = "Enter finite non-negative costs for both trades."
+      return
+    }
     output.textContent = [
       r.band + " share band", r.rebalances + " rebalances", r.volume + " shares traded",
-      "Max gap " + r.max_gap + " shares", "Fees $" + r.fees.toFixed(2),
-      "Net P&L $" + r.net.toFixed(2), "Change vs zero band $" + r.change.toFixed(2)
+      "Max gap " + r.max_gap + " shares", "Fees $" + fees.toFixed(2),
+      "Net P&L $" + net.toFixed(2), "Change vs zero band $" + change.toFixed(2)
     ].join(" · ")
   }
-  slider.addEventListener("input", preview)
+  const fields = [slider, stock, option]
+  for (const field of fields) field.addEventListener("input", preview)
   box.querySelector("button").addEventListener("click", () => {
-    slider.value = slider.defaultValue
+    for (const field of fields) field.value = field.defaultValue
     preview()
   })
   preview()

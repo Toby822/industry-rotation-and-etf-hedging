@@ -851,3 +851,10 @@ class ReportTests(unittest.TestCase):
         self.assertAlmostEqual(selection + fees,
                                report.portfolio_totals(path)[1] - report.portfolio_totals(base)[1])
 
+
+    def test_band_preview_repricing_matches_an_independent_replay(self):
+        for case in report.band_sweep(list(hedge.example()), 7, 2, .6):
+            expected = list(hedge.replay(hedge.example(), "band", case["band"], 7.25, 1.3))
+            self.assertAlmostEqual(case["gross_pnl"] - case["stock_notional"] * .000725 - 2.6,
+                                   expected[-1]["net_pnl"])
+

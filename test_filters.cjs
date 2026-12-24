@@ -73,14 +73,15 @@ assert.equal(snapshot.table, "Industry ranks")
 function previewBox(selector, dataset, start) {
   const input = new Control()
   input.defaultValue = input.value = start
-  const fields = {input, button: new Control(), output: new Control()}
+  const fields = {input, ".stock": new Control(), ".option": new Control(), button: new Control(), output: new Control()}
+  for (const field of [fields[".stock"], fields[".option"]]) field.defaultValue = field.value = "0"
   const box = {dataset, hidden:true, querySelector: key => fields[key]}
   new Function("document", script)({querySelectorAll: key => key === selector ? [box] : []})
   assert.equal(box.hidden, false)
   return fields
 }
 const cases = [0, 1].map(band => ({band, rebalances:2, volume:90, max_gap:0,
-  fees:1, net:10 - band, change:-band}))
+  stock_notional:10000 - band * 2000, gross_pnl:10 - band}))
 const bandBox = previewBox(".band-preview", {cases:JSON.stringify(cases)}, "1")
 assert.match(bandBox.output.textContent, /Net P&L \$9.00/)
 bandBox.input.value = "0"
@@ -129,3 +130,16 @@ assert.equal(count["data-filter"], " · Industry exact “Solar”")
 assert.equal(count.textContent, "1 of 3 rows")
 reset.click()
 assert.equal(count["data-filter"], "")
+
+bandBox[".stock"].value = "2.5"
+bandBox[".option"].value = ".8"
+bandBox[".stock"].input()
+assert.match(bandBox.output.textContent, /Fees \$3.60.*Net P&L \$5.40.*zero band \$-0.50/)
+for (const invalid of ["", "-1", "NaN", "Infinity"]) {
+  bandBox[".option"].value = invalid
+  bandBox[".option"].input()
+  assert.match(bandBox.output.textContent, /non-negative/)
+}
+bandBox.button.click()
+assert.match(bandBox.output.textContent, /Net P&L \$9.00/)
+
