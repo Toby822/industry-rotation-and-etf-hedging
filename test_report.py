@@ -832,3 +832,22 @@ class ReportTests(unittest.TestCase):
         self.assertEqual(list(report.selection_history(rows[:6], 1))[0][4:6], (2, 1))
         self.assertIn("Selection history", report.picks_panel(rows, 1))
 
+
+    def test_linked_industries_reconcile_with_costs_and_changing_universe(self):
+        returns = {"2025-01-01": {"A": .2, "B": -.1}, "2025-02-01": {"A": -.2, "C": .3}}
+        rows = [dict(entry=e, asset=a, next_return=r, rank_score=r, p_top=0, p_bottom=0)
+                for e, assets in returns.items() for a, r in assets.items()]
+        ledger = list(rotation.rotation(rows, 1, 50, benchmark=True))
+        path = [r for r in ledger if r["rule"] == "rank"]
+        base = [r for r in ledger if r["rule"] == "equal_weight"]
+        effects = {a: (held, omitted, total) for a, held, omitted, total
+                   in report.industry_effects(path, base, returns)}
+        self.assertAlmostEqual(effects["A"][0], .1 * (1 + base[1]["net"]))
+        self.assertAlmostEqual(effects["A"][1], .1 * (1 + path[0]["net"]))
+        self.assertEqual(effects["B"][0], 0)
+        self.assertEqual(effects["C"][1], 0)
+        selection = sum(row[2] for row in effects.values())
+        fees = sum(row[2] for row in report.linked_gaps(path, base))
+        self.assertAlmostEqual(selection + fees,
+                               report.portfolio_totals(path)[1] - report.portfolio_totals(base)[1])
+

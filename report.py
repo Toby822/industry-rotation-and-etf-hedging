@@ -700,7 +700,7 @@ def weight_panel(paths, bps):
                     "Change", "Cost (bps)"], records(), sortable=range(4, 8)) + "</details>")
 
 
-def linked_gaps(path, benchmark):
+def linked_periods(path, benchmark):
     """Replace benchmark periods with strategy periods in chronological order."""
     suffix = [1.0]
     for row in reversed(benchmark):
@@ -710,10 +710,45 @@ def linked_gaps(path, benchmark):
         if rule["entry"] != base["entry"]:
             raise ValueError("Benchmark entry dates do not match")
         factor = prefix * suffix[len(benchmark) - index - 1]
+        yield rule, base, factor
+        prefix *= 1 + rule["net"]
+
+
+def linked_gaps(path, benchmark):
+    for rule, base, factor in linked_periods(path, benchmark):
         gross = rule["gross"] - base["gross"]
         net = rule["net"] - base["net"]
         yield rule["entry"], factor * gross, factor * (net - gross), factor * net
-        prefix *= 1 + rule["net"]
+
+
+def industry_effects(path, benchmark, returns):
+    """Split linked selection into overweight and omission effects by name."""
+    parts = {}
+    for rule, _, factor in linked_periods(path, benchmark):
+        selected = set(rule["holdings"])
+        for asset, effect in active_contributions(returns[rule["entry"]], selected).items():
+            held, omitted = parts.setdefault(asset, ([], []))
+            (held if asset in selected else omitted).append(effect * factor)
+    for asset, (held, omitted) in sorted(parts.items()):
+        yield asset, fsum(held), fsum(omitted), fsum(held + omitted)
+
+
+def linked_industries_panel(paths, rows):
+    returns = {entry: realised for entry, _, realised in rotation.cross_sections(rows, require_returns=True)}
+    data = []
+    for rule, path in paths.items():
+        if rule == "All industries":
+            continue
+        effects = industry_effects(path, paths["All industries"], returns)
+        for asset, held, omitted, total in sorted(effects, key=lambda row: -row[3]):
+            data.append([rule, [asset], *[f"{100*v:+.5f}" for v in (held, omitted, total)]])
+    return ("<details><summary>Which industries explain the final selection effect?</summary>"
+            "<p>Contributions in percentage points use the same growth factors as the period breakdown. "
+            "Held measures the extra weight over equal weight. Omitted measures the effect of zero "
+            "weight when available. Each rule’s totals sum to its linked selection effect before "
+            "rounding. The separate cost effect stays in the period breakdown.</p>"
+            + table("Linked industry effects", ["Rule", "Industry", "Held", "Omitted", "Total"],
+                    data, sortable=(2, 3, 4)) + "</details>")
 
 
 def linked_panel(paths):
@@ -783,6 +818,7 @@ def rotation_panel(rows, slots, bps, *, trades=False):
             + cost_panel(paths, bps)
             + rolling_panel(paths)
             + linked_panel(paths)
+            + linked_industries_panel(paths, rows)
             + fee_table(paths, bps)
             + breadth_panel(rows, slots, bps, names, paths)
             + "".join(details))

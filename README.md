@@ -222,3 +222,7 @@ Expand the diagnostic tables you want, filter their rows and choose Print or Sav
 ### Check persistent picks
 
 In either rotation report, open **Which industries keep getting selected?** and sort by **Current run**. A selection share of 100% can reflect a single eligible month. Compare **Available** and **Longest run** to distinguish that case from a persistent pick. A missing calendar month breaks a run. These counts use the original report size and window, even while previewing a different size.
+
+### Trace the compounded gap to individual industries
+
+Open **Which industries explain the final selection effect?** and filter to one rule. Sort **Omitted** to see whether leaving out a name helped or hurt over the whole window. A name outside the available universe contributes nothing that month. Sum **Total** across industries and add the linked cost effects from **Which periods explain the final gap?** to reconcile to the final net gap, allowing for display rounding. The calculation uses future growth only to explain completed periods.
