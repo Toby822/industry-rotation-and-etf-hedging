@@ -819,3 +819,16 @@ class ReportTests(unittest.TestCase):
                 self.assertTrue(actual == report.render(args), "Rebuild the offline examples from README.md")
                 self.assertNotIn(" src=", actual)
                 self.assertIn("Synthetic example", actual)
+
+    def test_selection_history_tracks_calendar_streaks_without_outcomes(self):
+        rows = [dict(entry=f"{y}-{m:02}-01", asset=a, rank_score=int(a == "A"),
+                     p_top=0, p_bottom=0) for y, m, assets in
+                [(2024, 12, "AB"), (2025, 1, "AB"), (2025, 3, "AC"),
+                 (2025, 4, "B"), (2025, 5, "A")] for a in assets]
+        history = {(a, rule): values for a, rule, *values in report.selection_history(rows, 1)}
+        self.assertEqual(history["A", "Rank"], [4, 4, 2, 1, "2025-05-01"])
+        self.assertEqual(history["B", "Rank"], [3, 1, 1, 0, "2025-04-01"])
+        self.assertEqual(history["C", "Rank"], [1, 0, 0, 0, None])
+        self.assertEqual(list(report.selection_history(rows[:6], 1))[0][4:6], (2, 1))
+        self.assertIn("Selection history", report.picks_panel(rows, 1))
+

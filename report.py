@@ -571,6 +571,37 @@ def picks_explorer(rows, slots):
             '<p>Preview only. Changing the size leaves the report tables unchanged.</p></div>')
 
 
+def selection_history(rows, slots):
+    """Count eligible entries separately from streaks of calendar months."""
+    eligible, held = {}, {}
+    for entry, signals, _ in rotation.cross_sections(rows, require_returns=False):
+        day = date.fromisoformat(entry)
+        month = day.year * 12 + day.month
+        for asset in signals:
+            eligible[asset] = eligible.get(asset, 0) + 1
+        for key, assets in rotation.select(signals, slots):
+            for asset in assets:
+                count, last, run, longest, _ = held.get((asset, key), (0, None, 0, 0, None))
+                run = run + 1 if last == month - 1 else 1
+                held[asset, key] = count + 1, month, run, max(run, longest), entry
+    for asset in sorted(eligible):
+        for key, rule in RULE_NAMES.items():
+            count, last, run, longest, entry = held.get((asset, key), (0, None, 0, 0, None))
+            yield asset, rule, eligible[asset], count, longest, run if last == month else 0, entry
+
+
+def history_panel(rows, slots):
+    data = [([asset], rule, n, count, f"{count / n:.1%}", longest, current, last or "—")
+            for asset, rule, n, count, longest, current, last in selection_history(rows, slots)]
+    return ("<details><summary>Which industries keep getting selected?</summary>"
+            "<p>Share uses only entries where the industry was available. Runs count consecutive "
+            "calendar months and break on missing months. Current ends at the last report entry. "
+            "A dash means never selected in this window.</p>"
+            + table("Selection history", ["Industry", "Rule", "Available", "Selected", "Share",
+                                          "Longest run", "Current run", "Last selected"],
+                    data, sortable=range(2, 7)) + "</details>")
+
+
 def picks_panel(rows, slots):
     data = [[r["entry"], RULE_NAMES[r["rule"]], f'{r["weight_per_asset"]:.3%}', r["holdings"]]
             for r in rotation.selections_only(rows, slots)]
@@ -581,7 +612,8 @@ def picks_panel(rows, slots):
             + picks_explorer(rows, slots)
             + "<details open><summary>Target portfolios</summary>"
             + table("Saved score selections", ["Entry", "Rule", "Weight each", "Holdings"], data)
-            + "</details>" + boundary_panel(rows, slots, RULE_NAMES) + ranks_panel(rows, slots))
+            + "</details>" + boundary_panel(rows, slots, RULE_NAMES)
+            + history_panel(rows, slots) + ranks_panel(rows, slots))
 
 
 def cost_ledger(path, bps):
@@ -744,6 +776,7 @@ def rotation_panel(rows, slots, bps, *, trades=False):
             + attribution_by_industry(paths, rows)
             + boundary_panel(rows, slots, names)
             + membership_panel(paths)
+            + history_panel(rows, slots)
             + turnover_panel(paths)
             + (weight_panel(paths, bps) if trades else "")
             + overlap_panel(paths)

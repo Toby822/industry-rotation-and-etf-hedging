@@ -218,3 +218,7 @@ The study label and visible-row JSON include the original replay settings. CSV r
 ### Print a focused report
 
 Expand the diagnostic tables you want, filter their rows and choose Print or Save as PDF in the browser. The print layout requests landscape pages and wraps long holdings. It omits closed tables and interactive previews. Filter text, row counts and the original summary remain visible. Check the print preview before sharing, particularly for sensitive search terms or identifiers.
+
+### Check persistent picks
+
+In either rotation report, open **Which industries keep getting selected?** and sort by **Current run**. A selection share of 100% can reflect a single eligible month. Compare **Available** and **Longest run** to distinguish that case from a persistent pick. A missing calendar month breaks a run. These counts use the original report size and window, even while previewing a different size.
