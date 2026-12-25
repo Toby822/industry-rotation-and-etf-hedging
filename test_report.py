@@ -1024,3 +1024,29 @@ class ReportTests(unittest.TestCase):
     def test_equal_final_positions_can_hide_different_trades(self):
         cases = [dict(band=i, positions=(1, x, 3, 3, 3)) for i, x in enumerate((2, 1, 1))]
         self.assertEqual([(a, b) for a, b, *_ in report.band_ranges(cases)], [(0, 0), (1, 2)])
+
+    def test_stock_fee_crossing_reprices_to_equal_net_including_exit(self):
+        rows = list(hedge.example())
+        def paths(rate):
+            return {k: list(hedge.replay(rows, k, 10, rate, .75)) for k in ("lag", "gamma", "band")}
+        original = paths(3)
+        for left, right, gap, extra, rate in report.stock_crossings(original):
+            self.assertAlmostEqual(gap - 3 * extra / 10000,
+                                   original[left][-1]["cash"] - original[right][-1]["cash"])
+            if isinstance(rate, float):
+                at_tie = paths(rate)
+                self.assertAlmostEqual(at_tie[left][-1]["cash"], at_tie[right][-1]["cash"])
+
+    def test_fee_crossings_cover_zero_and_parallel_lines(self):
+        def compare(close):
+            active = list(hedge.replay(hedge.example(), "lag"))
+            for i, row in enumerate(active):
+                row.update(close=100 if i == 0 else close, dividend_income=0,
+                           trade=1 if i == 0 else -1 if i == 5 else 0, position=int(i < 5))
+            idle = [dict(row, trade=0, position=0) for row in active]
+            return next(report.stock_crossings({"a": active, "b": idle}))[-1]
+        self.assertAlmostEqual(compare(101), 10000 / 201)
+        self.assertEqual(compare(100), 0)
+        self.assertEqual(compare(99), "None")
+        path = list(hedge.replay(hedge.example(), "lag"))
+        self.assertEqual(next(report.stock_crossings({"a": path, "b": path}))[-1], "All rates")

@@ -272,3 +272,7 @@ Run `python report.py --study rotation --industries examples/tied-scores.csv --s
 ### Find thresholds that change actual trades
 
 Open **Which bands produce identical trades?**. Each row represents an inclusive interval of slider settings with exactly the same sequence of positions on this path. Move one step beyond the selected interval to see the next distinct sequence, if available. Equal trading volume alone does not imply the trades happened at the same closes.
+
+### Find a stock fee that changes the comparison
+
+In **At what stock fee do two hedges break even?**, divide the zero-fee P&L gap by the extra dollar amount traded and multiply by 10,000. The tie rate compares two policies on this path, including opening and closing trades. It does not imply either hedge earned a profit or that such a rate is available.

@@ -8,7 +8,7 @@ from io import StringIO
 from urllib.parse import quote
 from html import escape
 from math import fsum, prod
-from itertools import groupby
+from itertools import combinations, groupby
 from statistics import correlation
 from pathlib import Path
 from tempfile import NamedTemporaryFile
@@ -1037,6 +1037,40 @@ def stock_fee_grid(ledgers, selected, fee):
         yield rate, {k: pnl - volume * rate / 10000 for k, (pnl, volume) in inputs.items()}
 
 
+def stock_crossings(ledgers):
+    """Compare stock overlays directly so the common option cash flows cancel."""
+    overlays = {}
+    for name, path in ledgers.items():
+        stock, _, dividends, _, _ = hedge_totals(path)
+        volume = fsum(abs(r["trade"]) * r["close"] for r in path)
+        overlays[name] = (stock + dividends, volume)
+    for (left, (a, x)), (right, (b, y)) in combinations(overlays.items(), 2):
+        gap, extra = a - b, x - y
+        if not extra:
+            crossing = "All rates" if not gap else "None"
+        elif gap * extra < 0:
+            crossing = "None"
+        else:
+            crossing = 10000 * gap / extra if gap else 0.0
+        yield left, right, gap, extra, crossing
+
+
+def crossing_panel(ledgers, bps):
+    rows = []
+    for left, right, gap, extra, crossing in stock_crossings(ledgers):
+        current = gap - extra * bps / 10000
+        label = crossing if isinstance(crossing, str) else f"{crossing:.6g}"
+        rows.append([left, right, f"{gap:+.4f}", f"{extra:+.2f}", label, f"{current:+.4f}"])
+    return ("<details><summary>At what stock fee do two hedges break even?</summary>"
+            "<p>Each difference is left minus right in USD. The same put and option fees cancel. "
+            "The tie rate is the non-negative stock charge in bps that equalises the two net results "
+            "on these trades. A positive extra notional means higher costs hurt the left policy more. "
+            "None means the paths never tie at a non-negative rate.</p>"
+            + table("Stock fee crossings", ["Left", "Right", "Gap at zero", "Extra notional",
+                    "Tie rate (bps)", "Gap at report rate"], rows, sortable=(2, 3, 5))
+            + "</details>")
+
+
 def stock_cost_panel(ledgers, selected, fee):
     rows = []
     for rate, pnl in stock_fee_grid(ledgers, selected, fee):
@@ -1374,6 +1408,7 @@ def hedge_panel(rows, threshold, bps, fee):
             + funding_panel(ledgers)
             + exit_panel(rows, ledgers, bps, fee)
             + stock_cost_panel(ledgers, bps, fee)
+            + crossing_panel(ledgers, bps)
             + band_panel(rows, threshold, bps, fee)
             + attribution_panel(ledgers["band"], ledgers["gamma"]))
 
