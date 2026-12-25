@@ -264,3 +264,7 @@ In the rotation cost preview, set both entry dates to February 2025 and enter 12
 ### Compare up and down periods
 
 Open **Did the rules hold up in falling markets?** and filter **Market** to **Down**. Read the mean net return alongside the mean gap to see whether a rule lost money while outperforming. The sign of the equal-weight benchmark before costs determines the group. The chart uses the whole sample and the table shows the group size. These are retrospective averages, not compounded returns or trading signals.
+
+### Check whether alphabetical ties matter
+
+Run `python report.py --study rotation --industries examples/tied-scores.csv --slots 3 --output ties.html`. In **How much did the tie-break matter?**, Steel is fixed and three names compete for two places. The synthetic Rank portfolio holds Banks and Farming alongside Steel. Its gross return is 0%, versus 7% if the two best realised returns among the tied names had been known. Cloud is below the cutoff and cannot enter either bound. The table only appears for split ties in a realised replay.

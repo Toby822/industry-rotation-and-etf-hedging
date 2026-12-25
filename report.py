@@ -571,6 +571,39 @@ def selection_boundary(signals, size, score):
     return last, first, gap, tied
 
 
+def tie_ranges(rows, slots):
+    """Post-trade gross bounds over exact ties that straddle the last slot."""
+    for entry, signals, returns in rotation.cross_sections(rows, require_returns=True):
+        for key, picks in rotation.select(signals, slots):
+            score = rotation.scoring_rules()[key]
+            cutoff = score(signals[picks[-1]])
+            tied = sorted(returns[a] for a in signals if score(signals[a]) == cutoff)
+            fixed = [returns[a] for a in picks if score(signals[a]) > cutoff]
+            free = slots - len(fixed)
+            if free == len(tied):
+                continue
+            low = fsum(r / slots for r in fixed + tied[:free])
+            actual = fsum(returns[a] / slots for a in picks)
+            high = fsum(r / slots for r in fixed + tied[-free:])
+            yield entry, RULE_NAMES[key], len(tied), free, low, actual, high
+
+
+def tie_panel(rows, slots):
+    ranges = list(tie_ranges(rows, slots))
+    if not ranges:
+        return ""
+    return ("<details><summary>How much did the tie-break matter?</summary>"
+            "<p>Only exact ties crossing the selection boundary appear. Keep higher scores fixed "
+            "and fill the remaining slots with the worst or best realised returns among tied names. "
+            "These one-period gross bounds use hindsight and ignore turnover. The replay still "
+            "selects alphabetically without looking at returns.</p>"
+            + table("Tie sensitivity", ["Entry", "Rule", "Tied", "Slots in tie", "Low",
+                                        "Actual", "High", "Span (pp)"],
+                    ([day, rule, n, k, f"{low:.3%}", f"{actual:.3%}", f"{high:.3%}",
+                      f"{100*(high-low):.3f}"] for day, rule, n, k, low, actual, high in ranges),
+                    sortable=range(2, 8)) + "</details>")
+
+
 def boundary_panel(rows, slots, names):
     data = []
     for entry, signals, _ in rotation.cross_sections(rows, require_returns=False):
@@ -867,6 +900,7 @@ def rotation_panel(rows, slots, bps, *, trades=False):
             + ranking_panel(rows, names)
             + attribution_by_industry(paths, rows)
             + boundary_panel(rows, slots, names)
+            + tie_panel(rows, slots)
             + membership_panel(paths)
             + history_panel(rows, slots)
             + turnover_panel(paths)

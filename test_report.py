@@ -988,3 +988,19 @@ class ReportTests(unittest.TestCase):
         groups = list(report.market_groups({"Rank": one, "All industries": one}))
         self.assertEqual(len(groups), 1)
         self.assertEqual(groups[0][1], "Up")
+
+    def test_tie_range_only_changes_boundary_seats(self):
+        rows = report.read_rows(Path(__file__).parent / "examples/tied-scores.csv", next(rotation.example()))
+        case, = report.tie_ranges(rows, 3)
+        self.assertEqual(case[:4], ("2025-01-02", "Rank", 3, 2))
+        self.assertAlmostEqual(case[4], 0)
+        self.assertAlmostEqual(case[5], next(rotation.rotation(rows, 3))["gross"])
+        self.assertAlmostEqual(case[6], .07)
+        self.assertEqual(list(report.tie_ranges(rows, 4)), [])
+        self.assertIn("Tie sensitivity", report.rotation_panel(rows, 3, 5))
+        self.assertNotIn("Tie sensitivity", report.picks_panel(rows, 3))
+        self.assertEqual(list(report.tie_ranges(rows[::-1], 3)), [case])
+        picks = list(rotation.selections_only(rows, 3))
+        rows[1]["next_return"] = -1
+        self.assertEqual(picks, list(rotation.selections_only(rows, 3)))
+        self.assertLess(next(report.tie_ranges(rows, 3))[4], 0)
