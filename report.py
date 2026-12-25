@@ -932,7 +932,8 @@ def band_sweep(rows, threshold, bps, fee, *, all_sizes=False):
         net = path[-1]["net_pnl"]
         if size == 0:
             base_fees, base_net = total_fees, net
-        yield dict(band=size, rebalances=sum(r["trade"] != 0 for r in path[1:-1]),
+        yield dict(band=size, positions=tuple(r["position"] for r in path[:-1]),
+                   rebalances=sum(r["trade"] != 0 for r in path[1:-1]),
                    volume=sum(abs(r["trade"]) for r in path),
                    max_gap=max(abs(r["share_gap"]) for r in path[:-1]),
                    stock_notional=fsum(abs(r["trade"]) * r["close"] for r in path),
@@ -941,8 +942,33 @@ def band_sweep(rows, threshold, bps, fee, *, all_sizes=False):
                    net=net, change=net - base_net)
 
 
+def band_ranges(cases):
+    """Combine neighbouring integer bands only when all five positions match."""
+    for positions, group in groupby(cases, key=lambda case: case["positions"]):
+        members = list(group)
+        first, last = members[0], members[-1]
+        yield first["band"], last["band"], positions, first
+
+
+def band_range_panel(cases, threshold):
+    data = []
+    for start, end, positions, case in band_ranges(cases):
+        label = str(start) if start == end else f"{start}–{end}"
+        if start <= threshold <= end:
+            label += " (selected)"
+        data.append([label, " → ".join(map(str, positions)), case["volume"], case["max_gap"],
+                     f'{case["fees"]:.3f}', f'{case["net"]:+.3f}'])
+    return ("<details><summary>Which bands produce identical trades?</summary>"
+            "<p>Each inclusive range holds the same shares at all five decision closes. "
+            "The sixth close always sells the remaining shares. Volume includes that sale. "
+            "Fees and net P&amp;L use the original report settings in USD.</p>"
+            + table("Equivalent hedge bands", ["Band", "Shares at closes 1–5", "Volume",
+                    "Max gap", "Fees", "Net P&L"], data, sortable=range(2, 6)) + "</details>")
+
+
 def band_explorer(rows, threshold, bps, fee):
     cases = list(band_sweep(rows, threshold, bps, fee, all_sizes=True))
+    ranges = band_range_panel(cases, threshold)
     payload = escape(json.dumps(cases, allow_nan=False, separators=(",", ":")))
     return (f'<div class="scenario band-preview" data-cases="{payload}" hidden>'
             '<label>Try a different band (shares) '
@@ -954,12 +980,14 @@ def band_explorer(rows, threshold, bps, fee):
             '<output aria-live="polite"></output>'
             '<button type="button" class="back">Restore band and fees</button>'
             '<p>Preview only. Compare with a zero band on this same path. '
-            'The ledgers and downloads retain the original settings.</p></div>')
+            'The ledgers and downloads retain the original settings.</p></div>' + ranges)
 
 
 def band_panel(rows, threshold, bps, fee):
     sweep = [dict(r, stock_bps=bps, option_fee=fee, selected=int(r["band"] == threshold))
              for r in band_sweep(rows, threshold, bps, fee)]
+    for case in sweep:
+        del case["positions"]
     comparison = table("Hedge threshold comparison",
                        ["Band", "Rebalances", "Shares traded", "Max gap", "Fees", "Fees saved", "Net P&L", "P&L change"],
                        ([str(r["band"]) + (" (selected)" if r["band"] == threshold else ""),

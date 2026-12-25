@@ -268,3 +268,7 @@ Open **Did the rules hold up in falling markets?** and filter **Market** to **Do
 ### Check whether alphabetical ties matter
 
 Run `python report.py --study rotation --industries examples/tied-scores.csv --slots 3 --output ties.html`. In **How much did the tie-break matter?**, Steel is fixed and three names compete for two places. The synthetic Rank portfolio holds Banks and Farming alongside Steel. Its gross return is 0%, versus 7% if the two best realised returns among the tied names had been known. Cloud is below the cutoff and cannot enter either bound. The table only appears for split ties in a realised replay.
+
+### Find thresholds that change actual trades
+
+Open **Which bands produce identical trades?**. Each row represents an inclusive interval of slider settings with exactly the same sequence of positions on this path. Move one step beyond the selected interval to see the next distinct sequence, if available. Equal trading volume alone does not imply the trades happened at the same closes.

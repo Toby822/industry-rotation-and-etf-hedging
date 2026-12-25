@@ -1004,3 +1004,23 @@ class ReportTests(unittest.TestCase):
         rows[1]["next_return"] = -1
         self.assertEqual(picks, list(rotation.selections_only(rows, 3)))
         self.assertLess(next(report.tie_ranges(rows, 3))[4], 0)
+
+    def test_equivalent_bands_partition_the_full_slider_by_position_path(self):
+        rows = list(hedge.example())
+        cases = list(report.band_sweep(rows, 7, 2, .4, all_sizes=True))
+        previous = None
+        seen = []
+        for start, end, positions, case in report.band_ranges(cases):
+            self.assertNotEqual(previous, positions)
+            previous = positions
+            for size in range(start, end+1):
+                path = list(hedge.replay(rows, "band", size, 2, .4))
+                self.assertEqual(positions, tuple(r["position"] for r in path[:-1]))
+                self.assertEqual(path[-1]["net_pnl"], case["net"])
+                seen.append(size)
+        self.assertEqual(seen, list(range(101)))
+        self.assertEqual(report.band_range_panel(cases, 7).count("(selected)"), 1)
+
+    def test_equal_final_positions_can_hide_different_trades(self):
+        cases = [dict(band=i, positions=(1, x, 3, 3, 3)) for i, x in enumerate((2, 1, 1))]
+        self.assertEqual([(a, b) for a, b, *_ in report.band_ranges(cases)], [(0, 0), (1, 2)])
