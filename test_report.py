@@ -952,3 +952,19 @@ class ReportTests(unittest.TestCase):
                 self.assertAlmostEqual(standalone + sum(r["daily_net"] for r in block),
                                        paths[policy][-1]["cash"])
 
+
+    def test_preview_fresh_purchase_matches_replay_for_all_windows(self):
+        rows = list(rotation.example())
+        trades = list(rotation.rotation(rows, 5, 12.5, benchmark=True))
+        dates = sorted({r["entry"] for r in trades})
+        for i, start in enumerate(dates):
+            for end in dates[i:]:
+                chosen = [r for r in rows if start <= r["entry"] <= end]
+                fresh = list(rotation.rotation(chosen, 5, 12.5, benchmark=True))
+                for rule in {r["rule"] for r in trades}:
+                    path = [r for r in trades if start <= r["entry"] <= end and r["rule"] == rule]
+                    path[0] = dict(path[0], turnover=1)
+                    expected = [r for r in fresh if r["rule"] == rule]
+                    for actual, replay in zip(path, expected, strict=True):
+                        self.assertEqual(actual["gross"], replay["gross"])
+                        self.assertAlmostEqual(actual["turnover"], replay["turnover"], places=14)

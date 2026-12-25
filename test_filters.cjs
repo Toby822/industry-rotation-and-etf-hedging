@@ -74,7 +74,7 @@ assert.equal(snapshot.table, "Industry ranks")
 function previewBox(selector, dataset, start) {
   const input = new Control()
   input.defaultValue = input.value = start
-  const fields = {input, ".stock": new Control(), ".option": new Control(), button: new Control(), output: new Control()}
+  const fields = {input, ".first": new Control(), ".last": new Control(), ".stock": new Control(), ".option": new Control(), button: new Control(), output: new Control()}
   for (const field of [fields[".stock"], fields[".option"]]) field.defaultValue = field.value = "0"
   const box = {dataset, hidden:true, querySelector: key => fields[key]}
   new Function("document", script)({querySelectorAll: key => key === selector ? [box] : []})
@@ -205,3 +205,16 @@ assert.equal(parseMeasure("-1,024.3%"), -1024.3)
 assert.equal(parseMeasure("2.01×"), 2.01)
 assert.equal(parseMeasure("—"), null)
 
+
+feeBox.input.value = "100"
+feeBox[".first"].selectedIndex = 1
+feeBox[".first"].change()
+assert.match(feeBox.output.textContent, /Rank -10.900% \(-9.900 pp\)/)
+assert.match(feeBox.output.textContent, /All industries -1.000%/)
+feeBox[".last"].selectedIndex = 0
+feeBox[".last"].change()
+assert.match(feeBox.output.textContent, /Choose a last entry/)
+feeBox.button.click()
+assert.equal(feeBox[".last"].selectedIndex, 1)
+assert.equal(feeBox[".first"].selectedIndex, 0)
+assert.match(feeBox.output.textContent, /Rank 8.000%/)

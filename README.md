@@ -256,3 +256,7 @@ The optional limit counts calendar days, includes the boundary and applies to ev
 ### Separate daily stock P&L from cash flows
 
 Open **When did the stock hedge gain or lose?**, filter **Policy** to `band` and sort **Daily net**. Stock purchases reduce cash immediately, while price P&L depends on the shares held overnight. The `daily-stock.csv` export includes dividends, stock charges and running net P&L. Add the final cumulative amount for one policy to the put-only result to recover that policy’s terminal net P&L. The stock series alone cannot measure daily changes in the value of the put.
+
+### Replay an entry window in the browser
+
+In the rotation cost preview, set both entry dates to February 2025 and enter 12.5 bps. The preview buys the entire portfolio from cash, even if no names changed in February. Later periods use their original turnover. The last entry includes its full return without an extra liquidation. For matching tables and exports, run `python report.py --study rotation --from-entry 2025-02-02 --to-entry 2025-02-02 --rotation-bps 12.5 --output feb.html`.

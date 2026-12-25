@@ -38,6 +38,7 @@ figure{margin:1.4rem 0}
 .inspect label{font-weight:650}
 .scenario{background:#eef7f5;border-left:4px solid #007366;border-radius:8px;padding:16px;margin:16px 0}
 .execution{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:12px}
+.execution select{display:block;width:100%;margin:8px 0;padding:7px;font:inherit}
 .execution input{padding:8px;font:inherit}
 .scenario label{font-weight:650}
 .scenario input{width:100%;margin:12px 0;accent-color:#007366}
@@ -228,14 +229,19 @@ def fee_explorer(paths, bps):
     periods = {name: [[r["gross"], r["turnover"]] for r in path]
                for name, path in paths.items()}
     payload = escape(json.dumps(periods, allow_nan=False, separators=(",", ":")))
+    dates = [escape(r["entry"]) for r in next(iter(paths.values()))]
+    options = "".join(f"<option>{d}</option>" for d in dates)
     return (f'<div class="scenario fee-preview" data-periods="{payload}" hidden>'
+            '<div class="execution">'
+            f'<label>First entry<select class="first">{options}</select></label>'
+            f'<label>Last entry<select class="last">{options}</select></label></div>'
             '<label>Try a trading cost per side (bps) '
             f'<input type="number" min="0" step="any" value="{bps}"></label>'
             '<output aria-live="polite"></output>'
-            '<button type="button" class="back">Restore report cost</button>'
-            '<p>Preview only. Net returns compound after charging every trade, including entry. '
+            '<button type="button" class="back">Restore dates and cost</button>'
+            '<p>Preview only. Each window starts in cash, pays for the first purchase and includes the full last period. '
             'Gaps are percentage points against all industries at the same rate. '
-            'The rest of this report retains its original cost.</p></div>')
+            'Other tables and charts keep the original dates and cost.</p></div>')
 
 
 def fee_table(paths, bps):
@@ -1315,12 +1321,17 @@ for (const box of document.querySelectorAll(".picks-preview")) {
 }
 
 function reprice(periods, bps) {
-  return periods.reduce((wealth, [gross, turnover]) =>
-    wealth * ((1 - turnover * bps / 10000) * (1 + gross)), 1) - 1
+  // A fresh start buys the whole portfolio. Later trades retain their drifted weights.
+  return periods.reduce((wealth, [gross, turnover], index) =>
+    wealth * ((1 - (index === 0 ? 1 : turnover) * bps / 10000) * (1 + gross)), 1) - 1
 }
 
 for (const box of document.querySelectorAll(".fee-preview")) {
   const periods = JSON.parse(box.dataset.periods)
+  const first = box.querySelector(".first")
+  const last = box.querySelector(".last")
+  const end = periods["All industries"].length - 1
+  last.selectedIndex = end
   const input = box.querySelector("input")
   const output = box.querySelector("output")
   function preview() {
@@ -1329,16 +1340,25 @@ for (const box of document.querySelectorAll(".fee-preview")) {
       output.textContent = "Enter a rate from 0 up to, but excluding, 5000 bps."
       return
     }
-    const base = reprice(periods["All industries"], bps)
+    if (first.selectedIndex > last.selectedIndex) {
+      output.textContent = "Choose a last entry on or after the first."
+      return
+    }
+    const replay = path => reprice(path.slice(first.selectedIndex, last.selectedIndex + 1), bps)
+    const base = replay(periods["All industries"])
     output.textContent = Object.entries(periods).map(([name, path]) => {
-      const net = reprice(path, bps)
+      const net = replay(path)
       const gap = 100 * (net - base)
       return name + " " + (100 * net).toFixed(3) + "%" +
         (name === "All industries" ? "" : " (" + (gap > 0 ? "+" : "") + gap.toFixed(3) + " pp)")
     }).join(" · ")
   }
+  first.addEventListener("change", preview)
+  last.addEventListener("change", preview)
   input.addEventListener("input", preview)
   box.querySelector("button").addEventListener("click", () => {
+    first.selectedIndex = 0
+    last.selectedIndex = end
     input.value = input.defaultValue
     preview()
   })
