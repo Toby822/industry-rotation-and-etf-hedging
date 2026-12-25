@@ -968,3 +968,23 @@ class ReportTests(unittest.TestCase):
                     for actual, replay in zip(path, expected, strict=True):
                         self.assertEqual(actual["gross"], replay["gross"])
                         self.assertAlmostEqual(actual["turnover"], replay["turnover"], places=14)
+
+    def test_market_groups_keep_direction_before_costs_and_gap_after_costs(self):
+        paths = {"All industries": [dict(entry=i, gross=g, net=g-.01)
+                                    for i, g in enumerate([-.1, -.2, 0, .005])],
+                 "Rank": [dict(entry=i, net=n) for i, n in enumerate([-.08, -.22, -.01, 0])]}
+        down, flat, up = report.market_groups(paths)
+        self.assertEqual(down[:4], ("Rank", "Down", 2, 1))
+        self.assertAlmostEqual(down[-1], .01)
+        self.assertEqual(flat[:4], ("Rank", "Flat", 1, 0))
+        self.assertEqual(up[:4], ("Rank", "Up", 1, 1))
+        self.assertAlmostEqual(up[-1], .005)
+        paths["Rank"][0]["entry"] = 2
+        with self.assertRaisesRegex(ValueError, "entry dates"):
+            list(report.market_groups(paths))
+
+    def test_unobserved_market_directions_are_not_reported_as_zero(self):
+        one = [dict(entry="2025-01-01", gross=.1, net=.08)]
+        groups = list(report.market_groups({"Rank": one, "All industries": one}))
+        self.assertEqual(len(groups), 1)
+        self.assertEqual(groups[0][1], "Up")

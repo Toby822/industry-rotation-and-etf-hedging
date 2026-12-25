@@ -328,6 +328,43 @@ def monthly_panel(paths):
             + "</details>")
 
 
+def market_groups(paths):
+    """Classify realised periods independently of the trading fee."""
+    benchmark = paths["All industries"]
+    for name, path in paths.items():
+        if name == "All industries":
+            continue
+        groups = {"Down": [], "Flat": [], "Up": []}
+        for row, base in zip(path, benchmark, strict=True):
+            if row["entry"] != base["entry"]:
+                raise ValueError("Benchmark entry dates do not match")
+            move = base["gross"]
+            label = "Down" if move < 0 else "Up" if move > 0 else "Flat"
+            groups[label].append((row["net"], base["net"]))
+        for label, values in groups.items():
+            if values:
+                n = len(values)
+                net = fsum(x for x, _ in values) / n
+                base = fsum(y for _, y in values) / n
+                yield name, label, n, sum(x - y > 1e-12 for x, y in values), net, base, net - base
+
+
+def market_panel(paths):
+    groups = list(market_groups(paths))
+    return ("<details><summary>Did the rules hold up in falling markets?</summary>"
+            "<p>Up, flat and down refer to the gross return of all supplied industries. "
+            "Only observed groups appear. Returns are arithmetic means after costs. "
+            "Ahead counts net gaps above 1e-12 in decimal returns. A positive gap can still "
+            "mean a loss. Market direction is known only after the period.</p>"
+            + bars("Mean net gap by market direction (pp)",
+                   {name + " · " + label: 100 * gap for name, label, *_, gap in groups}, "+.3f")
+            + table("Results by market direction",
+                    ["Rule", "Market", "Periods", "Ahead", "Mean net", "Mean benchmark", "Gap (pp)"],
+                    ([name, label, n, ahead, f"{net:.3%}", f"{base:.3%}", f"{100*gap:+.3f}"]
+                     for name, label, n, ahead, net, base, gap in groups), sortable=range(2, 7))
+            + "</details>")
+
+
 def worst_drawdown(curve):
     """Indices refer to period ends, with index zero reserved for initial capital."""
     wealth = [100.0] + [w for w, _ in curve]
@@ -826,6 +863,7 @@ def rotation_panel(rows, slots, bps, *, trades=False):
             + wealth_chart(curves, [r["entry"] for r in paths["Rank"]])
             + recovery_panel(paths, curves)
             + monthly_panel(paths)
+            + market_panel(paths)
             + ranking_panel(rows, names)
             + attribution_by_industry(paths, rows)
             + boundary_panel(rows, slots, names)

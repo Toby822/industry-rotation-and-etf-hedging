@@ -260,3 +260,7 @@ Open **When did the stock hedge gain or lose?**, filter **Policy** to `band` and
 ### Replay an entry window in the browser
 
 In the rotation cost preview, set both entry dates to February 2025 and enter 12.5 bps. The preview buys the entire portfolio from cash, even if no names changed in February. Later periods use their original turnover. The last entry includes its full return without an extra liquidation. For matching tables and exports, run `python report.py --study rotation --from-entry 2025-02-02 --to-entry 2025-02-02 --rotation-bps 12.5 --output feb.html`.
+
+### Compare up and down periods
+
+Open **Did the rules hold up in falling markets?** and filter **Market** to **Down**. Read the mean net return alongside the mean gap to see whether a rule lost money while outperforming. The sign of the equal-weight benchmark before costs determines the group. The chart uses the whole sample and the table shows the group size. These are retrospective averages, not compounded returns or trading signals.
