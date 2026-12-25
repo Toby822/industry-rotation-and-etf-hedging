@@ -74,8 +74,8 @@ assert.equal(snapshot.table, "Industry ranks")
 function previewBox(selector, dataset, start) {
   const input = new Control()
   input.defaultValue = input.value = start
-  const fields = {input, ".first": new Control(), ".last": new Control(), ".stock": new Control(), ".option": new Control(), button: new Control(), output: new Control()}
-  for (const field of [fields[".stock"], fields[".option"]]) field.defaultValue = field.value = "0"
+  const fields = {input, ".capital": new Control(), ".first": new Control(), ".last": new Control(), ".stock": new Control(), ".option": new Control(), button: new Control(), output: new Control()}
+  for (const field of [fields[".capital"], fields[".stock"], fields[".option"]]) field.defaultValue = field.value = "0"
   const box = {dataset, hidden:true, querySelector: key => fields[key]}
   new Function("document", script)({querySelectorAll: key => key === selector ? [box] : []})
   assert.equal(box.hidden, false)
@@ -218,3 +218,20 @@ feeBox.button.click()
 assert.equal(feeBox[".last"].selectedIndex, 1)
 assert.equal(feeBox[".first"].selectedIndex, 0)
 assert.match(feeBox.output.textContent, /Rank 8.000%/)
+
+const funding = previewBox(".funding", {loans: JSON.stringify({
+  band:{net:20, loans:[["Thu",365,1],["Fri",730,3]]}
+})}, "10")
+assert.match(funding.output.textContent, /interest \$0.70 · net \$19.30/)
+const cash = funding[".capital"]
+cash.value = "365"
+cash.input()
+assert.match(funding.output.textContent, /interest \$0.30 · net \$19.70/)
+cash.value = "1000"
+cash.input()
+assert.match(funding.output.textContent, /interest \$0.00 · net \$20.00/)
+cash.value = "-1"
+cash.input()
+assert.match(funding.output.textContent, /non-negative/)
+funding.button.click()
+assert.match(funding.output.textContent, /net \$19.30/)

@@ -1050,3 +1050,14 @@ class ReportTests(unittest.TestCase):
         self.assertEqual(compare(99), "None")
         path = list(hedge.replay(hedge.example(), "lag"))
         self.assertEqual(next(report.stock_crossings({"a": path, "b": path}))[-1], "All rates")
+
+    def test_funding_preview_uses_same_calendar_and_excludes_exit(self):
+        from html import unescape
+        import json
+        path = list(hedge.replay(hedge.example()))
+        page = report.funding_explorer({"gamma": path})
+        data = json.loads(unescape(page.split('data-loans="')[1].split('"')[0]))["gamma"]
+        self.assertEqual(data["net"], path[-1]["cash"])
+        self.assertEqual([row[-1] for row in data["loans"]], [1, 1, 1, 1, 3])
+        exposure = sum(amount * span for _, amount, span in data["loans"])
+        self.assertAlmostEqual(exposure / 36500, report.funding_exposure(path)[-1])

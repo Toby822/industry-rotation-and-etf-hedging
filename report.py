@@ -44,7 +44,7 @@ figure{margin:1.4rem 0}
 .scenario input{width:100%;margin:12px 0;accent-color:#007366}
 .scenario output{display:block;margin-bottom:12px;font-variant-numeric:tabular-nums}
 .scenario p{margin:0;font-size:.9rem}
-.picks-preview output{white-space:pre-line;overflow-wrap:anywhere}
+.funding output,.picks-preview output{white-space:pre-line;overflow-wrap:anywhere}
 .picks-preview select{font:inherit;color:inherit;padding:4px;max-width:100%}
 .picks-preview label{display:block;margin-bottom:8px}
 .warning{background:#fff4dc;border-left:4px solid #a45405;padding:14px}
@@ -1220,19 +1220,36 @@ def outage_panel(rows, ledgers, threshold, bps, fee):
             + "</details>")
 
 
+def funding_intervals(path):
+    for current, following in zip(path, path[1:]):
+        span = (date.fromisoformat(following["date"]) - date.fromisoformat(current["date"])).days
+        yield current["date"], max(0.0, -current["cash"]), span
+
+
 def funding_exposure(path):
     """Measure closing cash deficits carried to the next supplied close."""
     peak, first, days, exposures = 0.0, None, 0, []
-    for current, following in zip(path, path[1:]):
-        deficit = -current["cash"]
+    for day, deficit, span in funding_intervals(path):
         if deficit <= 0:
             continue
         if deficit > peak:
-            peak, first = deficit, current["date"]
-        span = (date.fromisoformat(following["date"]) - date.fromisoformat(current["date"])).days
+            peak, first = deficit, day
         days += span
         exposures.append(deficit * span)
     return peak, first, days, fsum(exposures) / 36500
+
+
+def funding_explorer(ledgers):
+    data = {name: dict(net=path[-1]["net_pnl"], loans=list(funding_intervals(path)))
+            for name, path in ledgers.items()}
+    return (f'<div class="scenario funding" data-loans="{escape(json.dumps(data, allow_nan=False))}" hidden>'
+            '<div class="execution"><label>Annual borrowing rate (%)'
+            '<input type="number" value="5" step="any" min="0"></label>'
+            '<label>Cash available (USD)<input class="capital" type="number" value="0" '
+            'step="any" min="0"></label></div><output aria-live="polite"></output>'
+            '<button type="button" class="back">Restore funding assumptions</button>'
+            '<p>Preview using the original trades. Only the deficit above available cash accrues '
+            'interest. Cash itself earns nothing and is excluded from profit.</p></div>')
 
 
 def funding_panel(ledgers):
@@ -1246,6 +1263,7 @@ def funding_panel(ledgers):
             "Simple interest uses actual calendar days over 365 with no interest on positive cash. "
             "Peak shows the largest overnight deficit, excluding intraday and margin requirements. "
             "The 5% annual rate is illustrative. Headline results still use zero financing.</p>"
+            + funding_explorer(ledgers)
             + table("Funding sensitivity in USD", ["Policy", "Peak deficit", "First peak",
                     "Days funded", "Cost per 1% annual", "Net at 5%"], data)
             + "</details>")
@@ -1495,6 +1513,35 @@ for (const box of document.querySelectorAll(".fee-preview")) {
     first.selectedIndex = 0
     last.selectedIndex = end
     input.value = input.defaultValue
+    preview()
+  })
+  preview()
+  box.hidden = false
+}
+
+for (const box of document.querySelectorAll(".funding")) {
+  const paths = JSON.parse(box.dataset.loans)
+  const rate = box.querySelector("input")
+  const capital = box.querySelector(".capital")
+  const output = box.querySelector("output")
+  const fields = [rate, capital]
+  function preview() {
+    if (fields.some(f => !f.value.trim() || !Number.isFinite(Number(f.value)) || Number(f.value) < 0)) {
+      output.textContent = "Enter non-negative cash and annual rate."
+      return
+    }
+    output.textContent = Object.entries(paths).map(([name, path]) => {
+      const borrowed = path.loans.reduce((sum, [, deficit, days]) =>
+        sum + Math.max(0, deficit - Number(capital.value)) * days, 0)
+      const interest = borrowed * (Number(rate.value) / 36500)
+      const net = path.net - interest
+      return Number.isFinite(net) ? name + " · interest $" + interest.toFixed(2) +
+        " · net $" + net.toFixed(2) : name + " · amount out of range"
+    }).join(String.fromCharCode(10))
+  }
+  for (const field of fields) field.addEventListener("input", preview)
+  box.querySelector("button").addEventListener("click", () => {
+    for (const field of fields) field.value = field.defaultValue
     preview()
   })
   preview()

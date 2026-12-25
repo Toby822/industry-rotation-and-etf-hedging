@@ -276,3 +276,7 @@ Open **Which bands produce identical trades?**. Each row represents an inclusive
 ### Find a stock fee that changes the comparison
 
 In **At what stock fee do two hedges break even?**, divide the zero-fee P&L gap by the extra dollar amount traded and multiply by 10,000. The tie rate compares two policies on this path, including opening and closing trades. It does not imply either hedge earned a profit or that such a rate is available.
+
+### Estimate overnight borrowing costs
+
+In **How much cash does the hedge tie up?**, enter an annual rate and compare zero available cash with USD 5,000. Each close borrows only the remaining shortfall. A Friday deficit held until Monday accrues three days of simple interest. The preview deducts interest once and leaves the original trade settings, fixed 5% table and zero-financing headline intact.
