@@ -108,12 +108,14 @@ for (const bad of ["", "-1", "5000", "NaN"]) {
 feeBox.button.click()
 assert.match(feeBox.output.textContent, /Rank 8.000%/)
 
-const pickFields = {select:new Control(), input:new Control(), output:new Control(), button:new Control()}
+const pickFields = {".save-picks":new Control(), select:new Control(), input:new Control(), output:new Control(), button:new Control()}
 pickFields.input.defaultValue = "1"
 pickFields.select.options = [{Rank:["A","B"],Top:["B","A"],Spread:["A","B"]},
   {Rank:["C"],Top:["C"],Spread:["C"]}].map(ranked => ({dataset:{ranked:JSON.stringify(ranked)}}))
-const pickBox = {querySelector: key => pickFields[key]}
-new Function("document", script)({querySelectorAll:key => key === ".picks-preview" ? [pickBox] : []})
+const pickBox = {closest:()=>section, querySelector: key => pickFields[key]}
+new Function("document", "URL", "setTimeout", "Blob", script)(
+  {...document,querySelectorAll:key => key === ".picks-preview" ? [pickBox] : []},
+  {createObjectURL(file) {blob=file; return "blob:selection"}, revokeObjectURL(){}}, fn=>fn(), class {constructor(parts){this.data=parts.join("")}})
 assert.match(pickFields.output.textContent, /Shared by all · None/)
 pickFields.input.value = "2"
 pickFields.input.input()
@@ -249,3 +251,16 @@ trailSelect.selectedIndex = 1
 trailSelect.change()
 assert.deepEqual(trailCells(1), ["Feb","2","1 · In","3"])
 assert.deepEqual(trailCells(0), ["Jan","—","—","—"])
+
+pickFields.select.selectedIndex = 0
+pickFields.select.options[0].textContent = "2025-01-02"
+pickFields.select.options[0].dataset.ranked = JSON.stringify({Rank:["A, B","C"],Top:["C","A, B"]})
+pickFields.select.change()
+pickFields.input.value = "2"
+pickFields.input.input()
+pickFields[".save-picks"].click()
+assert.equal(captured, "selection-preview.json")
+const pickFile = JSON.parse(blob.data)
+assert.deepEqual(pickFile.preview, {entry:"2025-01-02", positions_per_rule:2, weight_per_asset:.5,
+  holdings:{Rank:["A, B","C"],Top:["C","A, B"]}, shared:["A, B","C"]})
+assert.equal(pickFile.report_source, "Synthetic example")

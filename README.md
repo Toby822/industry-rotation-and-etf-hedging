@@ -288,3 +288,7 @@ Run `python report.py --study picks --industries examples/dated-picks.csv --slot
 ### Follow one industry through the rankings
 
 Choose **Follow an industry** in the picks report. Each row shows three ranks for the same observation. **In** marks a selection at the saved portfolio size. A dash means the name was absent from that entry. Only supplied entry dates are shown. Moving the separate size preview leaves this history unchanged.
+
+### Save a selection at a different portfolio size
+
+Choose a date in **Explore entry**, change the number of positions and click **Save preview (JSON)**. Read `preview.holdings` for ordered arrays by rule. The decimal weight applies to each selected name within one rule. The source label describes the original report, while `preview` records your actual selection. The file contains the selected identifiers and no holding returns.

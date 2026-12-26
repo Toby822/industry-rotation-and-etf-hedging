@@ -697,7 +697,8 @@ def picks_explorer(rows, slots):
             f'max="{first_size}"></label>'
             '<output aria-live="polite"></output>'
             '<button type="button" class="back">Restore report size</button>'
-            '<p>Preview only. Changing the size leaves the report tables unchanged.</p></div>')
+            '<button type="button" class="back save-picks">Save preview (JSON)</button>'
+            '<p>Preview only. The JSON uses the chosen entry and size. Report tables stay unchanged.</p></div>')
 
 
 def rank_trail(rows, slots):
@@ -1502,15 +1503,33 @@ def source(path, example, *, picks=False):
 
 
 FILTER_SCRIPT = """
+function saveJson(filename, snapshot) {
+  const file = new Blob([JSON.stringify(snapshot, null, 2)], {type: "application/json"})
+  const link = document.createElement("a")
+  link.download = filename
+  link.href = URL.createObjectURL(file)
+  document.body.append(link)
+  link.click()
+  link.remove()
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000)
+}
+
 for (const box of document.querySelectorAll(".picks-preview")) {
   const date = box.querySelector("select")
   const size = box.querySelector("input")
   const output = box.querySelector("output")
-  let ranked
+  let ranked, selection
   function preview() {
     const n = Number(size.value)
     const groups = Object.entries(ranked).map(([name, assets]) => [name, assets.slice(0, n)])
     const common = groups[0][1].filter(asset => groups.every(([, names]) => names.includes(asset)))
+    selection = {
+      entry: date.options[date.selectedIndex].textContent,
+      positions_per_rule: n,
+      weight_per_asset: 1 / n,
+      holdings: Object.fromEntries(groups),
+      shared: common
+    }
     output.textContent = [
       n + " positions at " + (100 / n).toFixed(3) + "% each",
       ...groups.map(([name, assets]) => name + " · " + assets.join(", ")),
@@ -1523,6 +1542,13 @@ for (const box of document.querySelectorAll(".picks-preview")) {
     size.value = size.defaultValue
     preview()
   }
+  box.querySelector(".save-picks").addEventListener("click", () => {
+    saveJson("selection-preview.json", {
+      schema_version: 1,
+      report_source: box.closest("section").querySelector("small").textContent,
+      preview: selection
+    })
+  })
   date.addEventListener("change", loadDate)
   size.addEventListener("input", preview)
   box.querySelector("button").addEventListener("click", loadDate)
@@ -1827,14 +1853,7 @@ for (const box of document.querySelectorAll("details")) {
       display_rows: records
     }
     if (range()) snapshot.filter.range = range()
-    const file = new Blob([JSON.stringify(snapshot, null, 2)], {type: "application/json"})
-    const link = document.createElement("a")
-    link.download = section.id + "-visible-rows.json"
-    link.href = URL.createObjectURL(file)
-    document.body.append(link)
-    link.click()
-    link.remove()
-    setTimeout(() => URL.revokeObjectURL(link.href), 1000)
+    saveJson(section.id + "-visible-rows.json", snapshot)
   })
   function update() {
     const query = input.value.trim().toLowerCase()
