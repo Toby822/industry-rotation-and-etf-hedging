@@ -235,3 +235,17 @@ cash.input()
 assert.match(funding.output.textContent, /non-negative/)
 funding.button.click()
 assert.match(funding.output.textContent, /net \$19.30/)
+
+const trailSelect = new Control(), trailBody = new Control()
+trailSelect.options = [{0:[1,2,3]}, {1:[2,1,3]}].map(ranks => ({dataset:{ranks:JSON.stringify(ranks)}}))
+const trail = {dataset:{dates:'["Jan","Feb"]', slots:"1"},
+  querySelector:key => key === "select" ? trailSelect : trailBody}
+new Function("document",script)({querySelectorAll:key => key === ".trail" ? [trail] : [],
+  createElement:()=>new Control()})
+const trailCells = i => trailBody.children[i].children.map(c => c.textContent)
+assert.deepEqual(trailCells(0), ["Jan","1 · In","2","3"])
+assert.deepEqual(trailCells(1), ["Feb","—","—","—"])
+trailSelect.selectedIndex = 1
+trailSelect.change()
+assert.deepEqual(trailCells(1), ["Feb","2","1 · In","3"])
+assert.deepEqual(trailCells(0), ["Jan","—","—","—"])

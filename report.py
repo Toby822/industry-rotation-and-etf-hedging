@@ -45,7 +45,9 @@ figure{margin:1.4rem 0}
 .scenario output{display:block;margin-bottom:12px;font-variant-numeric:tabular-nums}
 .scenario p{margin:0;font-size:.9rem}
 .funding output,.picks-preview output{white-space:pre-line;overflow-wrap:anywhere}
-.picks-preview select{font:inherit;color:inherit;padding:4px;max-width:100%}
+.trail td{background:white}
+.trail td.picked{background:#00675c;color:white;font-weight:700}
+.trail select,.picks-preview select{font:inherit;color:inherit;padding:4px;max-width:100%}
 .picks-preview label{display:block;margin-bottom:8px}
 .warning{background:#fff4dc;border-left:4px solid #a45405;padding:14px}
 figcaption,summary{font-weight:650}
@@ -698,6 +700,22 @@ def picks_explorer(rows, slots):
             '<p>Preview only. Changing the size leaves the report tables unchanged.</p></div>')
 
 
+def rank_trail(rows, slots):
+    dates, tracks = {}, {}
+    for entry, asset, ranks, _ in industry_ranks(rows, slots):
+        index = dates.setdefault(entry, len(dates))
+        tracks.setdefault(asset, {})[index] = ranks
+    options = "".join(f'<option data-ranks="{escape(json.dumps(tracks[a]))}">{escape(a)}</option>'
+                      for a in sorted(tracks))
+    headings = "".join(f'<th scope="col">{escape(name)}</th>' for name in RULE_NAMES.values())
+    return (f'<div class="scenario trail" data-dates="{escape(json.dumps(list(dates)))}" '
+            f'data-slots="{slots}" hidden><label>Follow an industry <select>{options}</select></label>'
+            f'<p>Ranks 1 to {slots} qualify at the original report size. A dash means unavailable.</p>'
+            '<div class="scroll" role="region" tabindex="0" aria-label="Industry rank history">'
+            '<table aria-label="Ranks by entry"><thead><tr><th scope="col">Entry</th>'
+            f'{headings}</tr></thead><tbody></tbody></table></div></div>')
+
+
 def selection_history(rows, slots):
     """Count eligible entries separately from streaks of calendar months."""
     eligible, held = {}, {}
@@ -737,6 +755,7 @@ def picks_panel(rows, slots):
     return (f"<p>{timing} These are equal-weight targets in score order. "
             "No holding returns or trading costs are used.</p>"
             + picks_explorer(rows, slots)
+            + rank_trail(rows, slots)
             + "<details open><summary>Target portfolios</summary>"
             + table("Saved score selections", ["Entry", "Rule", "Weight each", "Holdings"], data)
             + "</details>" + boundary_panel(rows, slots, RULE_NAMES)
@@ -1508,6 +1527,34 @@ for (const box of document.querySelectorAll(".picks-preview")) {
   size.addEventListener("input", preview)
   box.querySelector("button").addEventListener("click", loadDate)
   loadDate()
+  box.hidden = false
+}
+
+for (const box of document.querySelectorAll(".trail")) {
+  const select = box.querySelector("select")
+  const body = box.querySelector("tbody")
+  const dates = JSON.parse(box.dataset.dates)
+  function draw() {
+    const history = JSON.parse(select.options[select.selectedIndex].dataset.ranks)
+    body.replaceChildren()
+    dates.forEach((date, index) => {
+      const row = document.createElement("tr")
+      const label = document.createElement("th")
+      label.scope = "row"
+      label.textContent = date
+      row.append(label)
+      for (const rank of history[index] ?? [null, null, null]) {
+        const cell = document.createElement("td")
+        const picked = rank !== null && rank <= Number(box.dataset.slots)
+        if (picked) cell.className = "picked"
+        cell.textContent = picked ? rank + " · In" : String(rank ?? "—")
+        row.append(cell)
+      }
+      body.append(row)
+    })
+  }
+  select.addEventListener("change", draw)
+  draw()
   box.hidden = false
 }
 

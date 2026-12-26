@@ -284,3 +284,7 @@ In **How much cash does the hedge tie up?**, enter an annual rate and compare ze
 ### Explain changes in the selected names
 
 Run `python report.py --study picks --industries examples/dated-picks.csv --slots 1 --output moves.html`. Open **Which industries crossed the selection boundary?** and filter by Rank in the Rule column. Solar dropped from first to third and Rail entered from third. A missing candidate has no rank. The comparison uses adjacent observations even when calendar months are missing and never uses holding returns.
+
+### Follow one industry through the rankings
+
+Choose **Follow an industry** in the picks report. Each row shows three ranks for the same observation. **In** marks a selection at the saved portfolio size. A dash means the name was absent from that entry. Only supplied entry dates are shown. Moving the separate size preview leaves this history unchanged.

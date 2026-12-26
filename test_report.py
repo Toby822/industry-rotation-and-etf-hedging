@@ -1074,3 +1074,14 @@ class ReportTests(unittest.TestCase):
         self.assertIn("Rank changes", report.picks_panel(rows, 2))
         self.assertEqual(list(report.rank_changes(rows, 2)),
                          list(report.rank_changes([dict(r, next_return="unused") for r in rows], 2)))
+
+    def test_rank_trail_marks_unavailable_entries_and_escapes_identifiers(self):
+        from html import unescape
+        import json
+        rows = [dict(next(rotation.example()), entry=f"2025-0{i}-02", asset=a)
+                for i, a in enumerate(["<A>", "B", "<A>"], 1)]
+        page = report.rank_trail(rows, 1)
+        self.assertIn("&lt;A&gt;", page)
+        self.assertNotIn("<A>", page)
+        self.assertEqual(json.loads(unescape(page.split('data-ranks="')[1].split('"')[0])),
+                         {"0": [1, 1, 1], "2": [1, 1, 1]})
