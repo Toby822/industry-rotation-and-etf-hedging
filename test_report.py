@@ -1099,3 +1099,20 @@ class ReportTests(unittest.TestCase):
         self.assertAlmostEqual(cases[-2][2], lag[-1]["cash"] - paths["gamma"][-1]["cash"])
         self.assertEqual(cases[-2][1], "gamma")
         self.assertEqual(report.joint_panel(report.without_quotes(rows, [0,1,2]), paths, 7, 4, .5), "")
+
+    def test_unquoted_early_exit_has_a_threshold_but_no_fabricated_net(self):
+        rows = list(hedge.example())
+        def cases():
+            paths = {"lag": list(hedge.replay(rows, "lag", 5, 10, .75))}
+            return list(report.interim_bids(rows, paths, 10, .75))
+        day, _, required, bid, net = cases()[1]
+        self.assertEqual(day, rows[2]["date"])
+        self.assertEqual((bid, net), (None, None))
+        expected = -320 - 5000 + 101 + 49 * 98.3 - (5000 + 101 + 49 * 98) * .001 - 1.5
+        self.assertAlmostEqual(required, -expected / 100)
+        rows[2]["put_bid"] = required
+        rows[-1]["put_bid"] = 100
+        rows[2]["prior_delta"] = -.9
+        self.assertAlmostEqual(cases()[1][-1], 0)
+        rows[2]["put_bid"] = 0
+        self.assertAlmostEqual(cases()[1][-1], expected)

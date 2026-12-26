@@ -296,3 +296,7 @@ Choose a date in **Explore entry**, change the number of positions and click **S
 ### Stress multiple missing quotes
 
 Run `python report.py --study hedging --put examples/put-timed.csv --threshold 7 --stock-bps 4 --output outages.html`. Open **What if several late quotes were missing?** and sort by **Difference**. Each scenario falls back to lagged delta on the specified dates, then continues through liquidation. A non-zero difference shows why adding single-day effects would misstate the combined change. The exercise assigns no probabilities to outages.
+
+### Check interim exit thresholds without inventing quotes
+
+Open **What bid would cover an early exit?** in the comparison report. Each minimum uses that close and the shares carried into it. A dash means no bid was supplied. For a quoted example run `python report.py --study hedging --put examples/put-bids.csv --output bids.html`. Compare the signed net result with **What if the position closed earlier?**. Displayed thresholds are rounded and assume zero financing.

@@ -1362,6 +1362,37 @@ def funding_panel(ledgers):
             + "</details>")
 
 
+def unwind_floor(path, index, bps, fee):
+    """Cash after closing incoming shares and paying exit charges, before put proceeds."""
+    before, current = path[index - 1], path[index]
+    proceeds = before["position"] * current["close"]
+    return fsum([before["cash"], current["dividend_income"], proceeds,
+                 -proceeds * bps / 10000, -fee])
+
+
+def interim_bids(rows, ledgers, bps, fee):
+    for index, row in enumerate(rows[1:-1], 1):
+        bid = hedge.price(row["put_bid"]) if row["put_bid"] != "" else None
+        for mode, path in ledgers.items():
+            floor = unwind_floor(path, index, bps, fee)
+            required = max(0.0, -floor / 100)
+            net = None if bid is None else floor + 100 * bid
+            yield row["date"], mode, required, bid, net
+
+
+def interim_panel(rows, ledgers, bps, fee):
+    data = list(interim_bids(rows, ledgers, bps, fee))
+    return ("<details><summary>What bid would cover an early exit?</summary>"
+            "<p>Minimum put bid in USD per share to avoid a loss if the incoming shares were "
+            "sold instead of rebalanced. Includes dividends and exit fees. Zero means the hedge "
+            "already covers costs. Missing bids leave both the observed bid and net result blank (—). "
+            "No later prices enter the calculation.</p>"
+            + table("Interim bid thresholds", ["Date", "Policy", "Minimum bid", "Observed bid", "Net (USD)"],
+                    ([day, name, f"{required:.5f}", "—" if bid is None else f"{bid:.5f}",
+                      "—" if net is None else f"{net:+.4f}"] for day, name, required, bid, net in data),
+                    sortable=(2, 3, 4)) + "</details>")
+
+
 def early_exits(rows, ledgers, bps, fee):
     """Sell the put and the incoming shares instead of rebalancing at this close."""
     for i in range(1, len(rows) - 1):
@@ -1369,12 +1400,7 @@ def early_exits(rows, ledgers, bps, fee):
         if raw == "":
             continue
         bid = hedge.price(raw)
-        results = []
-        for path in ledgers.values():
-            before, current = path[i - 1], path[i]
-            proceeds = before["position"] * current["close"]
-            results.append(fsum([before["cash"], current["dividend_income"], proceeds,
-                                 -proceeds * bps / 10000, 100 * bid, -fee]))
+        results = [unwind_floor(path, i, bps, fee) + 100 * bid for path in ledgers.values()]
         yield rows[i]["date"], bid, results
 
 
@@ -1518,6 +1544,7 @@ def hedge_panel(rows, threshold, bps, fee):
             + bid_panel(ledgers)
             + rebalance_panel(ledgers, rows, bps, fee)
             + funding_panel(ledgers)
+            + interim_panel(rows, ledgers, bps, fee)
             + exit_panel(rows, ledgers, bps, fee)
             + stock_cost_panel(ledgers, bps, fee)
             + crossing_panel(ledgers, bps)
