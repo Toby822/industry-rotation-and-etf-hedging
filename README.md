@@ -292,3 +292,7 @@ Choose **Follow an industry** in the picks report. Each row shows three ranks fo
 ### Save a selection at a different portfolio size
 
 Choose a date in **Explore entry**, change the number of positions and click **Save preview (JSON)**. Read `preview.holdings` for ordered arrays by rule. The decimal weight applies to each selected name within one rule. The source label describes the original report, while `preview` records your actual selection. The file contains the selected identifiers and no holding returns.
+
+### Stress multiple missing quotes
+
+Run `python report.py --study hedging --put examples/put-timed.csv --threshold 7 --stock-bps 4 --output outages.html`. Open **What if several late quotes were missing?** and sort by **Difference**. Each scenario falls back to lagged delta on the specified dates, then continues through liquidation. A non-zero difference shows why adding single-day effects would misstate the combined change. The exercise assigns no probabilities to outages.

@@ -1245,15 +1245,50 @@ def put_panel(ledgers, fee):
             + "</details>")
 
 
+def without_quotes(rows, indices):
+    scenario = rows.copy()
+    for i in indices:
+        scenario[i] = dict(rows[i], late="")
+        if "late_at" in rows[i]:
+            scenario[i]["late_at"] = ""
+    return scenario
+
+
+def joint_outages(rows, ledgers, threshold, bps, fee):
+    """Replay every joint outage of observed intraday quotes, at most 26 subsets."""
+    available = [i for i, r in enumerate(rows[:-1]) if r["late"] != ""]
+    singles = {(day, mode): change for day, mode, *_, change
+               in quote_outages(rows, ledgers, threshold, bps, fee)}
+    for size in range(2, len(available) + 1):
+        for indices in combinations(available, size):
+            days = [rows[i]["date"] for i in indices]
+            scenario = without_quotes(rows, indices)
+            for mode in ("gamma", "band"):
+                path = list(hedge.replay(scenario, mode, threshold, bps, fee))
+                change = path[-1]["net_pnl"] - ledgers[mode][-1]["net_pnl"]
+                separate = fsum(singles[day, mode] for day in days)
+                yield days, mode, change, separate, change - separate
+
+
+def joint_panel(rows, ledgers, threshold, bps, fee):
+    cases = list(joint_outages(rows, ledgers, threshold, bps, fee))
+    if not cases:
+        return ""
+    return ("<details><summary>What if several late quotes were missing?</summary>"
+            "<p>Each scenario removes two or more available quotes together. Existing gaps remain. "
+            "Joint is the net P&amp;L change in USD through exit. Separate adds the individual "
+            "outage effects. The difference captures interactions in trades and fees.</p>"
+            + table("Joint quote outages", ["Removed dates", "Policy", "Joint", "Separate", "Difference"],
+                    ([days, mode, *[f"{x:+.4f}" for x in amounts]] for days, mode, *amounts in cases),
+                    sortable=(2, 3, 4)) + "</details>")
+
+
 def quote_outages(rows, ledgers, threshold, bps, fee):
     """Drop one observed late price at a time and replay through the unwind."""
     for i, row in enumerate(rows[:-1]):
         if row["late"] == "":
             continue
-        scenario = rows.copy()
-        scenario[i] = dict(row, late="")
-        if "late_at" in row:
-            scenario[i]["late_at"] = ""
+        scenario = without_quotes(rows, [i])
         for mode in ("gamma", "band"):
             base = ledgers[mode]
             alt = list(hedge.replay(scenario, mode, threshold, bps, fee))
@@ -1478,6 +1513,7 @@ def hedge_panel(rows, threshold, bps, fee):
             + cash_panel(ledgers)
             + "".join(details)
             + outage_panel(rows, ledgers, threshold, bps, fee)
+            + joint_panel(rows, ledgers, threshold, bps, fee)
             + decision_panel(rows, ledgers['band'])
             + bid_panel(ledgers)
             + rebalance_panel(ledgers, rows, bps, fee)

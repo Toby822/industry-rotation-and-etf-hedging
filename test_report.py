@@ -1085,3 +1085,17 @@ class ReportTests(unittest.TestCase):
         self.assertNotIn("<A>", page)
         self.assertEqual(json.loads(unescape(page.split('data-ranks="')[1].split('"')[0])),
                          {"0": [1, 1, 1], "2": [1, 1, 1]})
+
+    def test_joint_outages_preserve_timing_and_replay_all_subsets(self):
+        rows = report.read_rows(Path(__file__).parent / "examples/put-timed.csv", next(hedge.example()))
+        original = [r.copy() for r in rows]
+        paths = {m: list(hedge.replay(rows, m, 7, 4, .5)) for m in ("gamma", "band")}
+        cases = list(report.joint_outages(rows, paths, 7, 4, .5))
+        self.assertEqual(len(cases), 2 * (16 - 4 - 1))
+        self.assertTrue(all(rows[3]["date"] not in days for days, *_ in cases))
+        self.assertTrue(any(abs(r[-1]) > .001 for r in cases))
+        self.assertEqual(rows, original)
+        lag = list(hedge.replay(rows, "lag", 7, 4, .5))
+        self.assertAlmostEqual(cases[-2][2], lag[-1]["cash"] - paths["gamma"][-1]["cash"])
+        self.assertEqual(cases[-2][1], "gamma")
+        self.assertEqual(report.joint_panel(report.without_quotes(rows, [0,1,2]), paths, 7, 4, .5), "")
