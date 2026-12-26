@@ -197,7 +197,7 @@ Choose a column to limit a search to that field. In **Where did each industry ra
 
 ### Try every hedge band offline
 
-Run `python report.py --study hedging --threshold 7` and move **Try a different band**. Each of the 101 whole-share thresholds uses the same validated six closes, stock costs and option fees. The preview compares net P&L with gamma hedging at zero threshold. **Restore report band** returns to seven shares in this example. Other tables and exports always use the original report assumptions.
+Run `python report.py --study hedging --threshold 7` and move **Try a different band**. Each of the 101 whole-share thresholds uses the same validated six closes, stock costs and option fees. The preview compares net P&L with gamma hedging at zero threshold. **Restore band and fees** returns to seven shares in this example. The preview trade table follows the slider. The saved ledgers and CSV exports keep the original assumptions.
 
 **Try a trading cost per side** accepts fractional basis points. Change the rate to 12.5 and compare the preview with `python report.py --study rotation --rotation-bps 12.5 --output check.html`. The preview uses each period’s unrounded gross return and traded weight, including benchmark turnover. It holds the portfolio selections fixed.
 
@@ -300,3 +300,7 @@ Run `python report.py --study hedging --put examples/put-timed.csv --threshold 7
 ### Check interim exit thresholds without inventing quotes
 
 Open **What bid would cover an early exit?** in the comparison report. Each minimum uses that close and the shares carried into it. A dash means no bid was supplied. For a quoted example run `python report.py --study hedging --put examples/put-bids.csv --output bids.html`. Compare the signed net result with **What if the position closed earlier?**. Displayed thresholds are rounded and assume zero financing.
+
+### Inspect the preview trades
+
+Move the hedge band and compare **Held** with **Zero band**. Both show positions after each close. **Trade** is the change from the previous preview holding. The first and last fees include the option charge. Intermediate rows charge only for shares traded. Clear a cost field and the preview hides stale trades until both costs are valid.

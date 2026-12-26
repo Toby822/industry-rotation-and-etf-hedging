@@ -258,11 +258,14 @@ for (const box of document.querySelectorAll(".funding")) {
 
 for (const box of document.querySelectorAll(".band-preview")) {
   const cases = JSON.parse(box.dataset.cases)
+  const closes = JSON.parse(box.dataset.closes)
+  const trades = box.querySelector("tbody")
   const slider = box.querySelector("input")
   const stock = box.querySelector(".stock")
   const option = box.querySelector(".option")
   const output = box.querySelector("output")
   function preview() {
+    trades.replaceChildren()
     const r = cases[Number(slider.value)]
     const charge = item => item.stock_notional * Number(stock.value) / 10000 + 2 * Number(option.value)
     const fees = charge(r)
@@ -273,6 +276,24 @@ for (const box of document.querySelectorAll(".band-preview")) {
       output.textContent = "Enter finite non-negative costs for both trades."
       return
     }
+    let previous = 0
+    closes.forEach(([day, price], index) => {
+      const exit = index === closes.length - 1
+      const position = exit ? 0 : r.positions[index]
+      const reference = exit ? 0 : cases[0].positions[index]
+      const trade = position - previous
+      const cost = Math.abs(trade) * price * Number(stock.value) / 10000 +
+        (index === 0 || exit ? Number(option.value) : 0)
+      const row = document.createElement("tr")
+      const action = trade === 0 ? "Hold" : (trade > 0 ? "Buy " : "Sell ") + Math.abs(trade)
+      for (const value of [day, reference, position, action, cost.toFixed(4)]) {
+        const cell = document.createElement("td")
+        cell.textContent = String(value)
+        row.append(cell)
+      }
+      trades.append(row)
+      previous = position
+    })
     output.textContent = [
       r.band + " share band", r.rebalances + " rebalances", r.volume + " shares traded",
       "Max gap " + r.max_gap + " shares", "Fees $" + fees.toFixed(2),

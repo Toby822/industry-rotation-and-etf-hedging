@@ -1116,3 +1116,19 @@ class ReportTests(unittest.TestCase):
         self.assertAlmostEqual(cases()[1][-1], 0)
         rows[2]["put_bid"] = 0
         self.assertAlmostEqual(cases()[1][-1], expected)
+
+    def test_preview_close_data_can_reconstruct_each_fill(self):
+        from html import unescape
+        import json
+        rows = list(hedge.example())
+        page = report.band_explorer(rows, 5, 1, .65)
+        closes = json.loads(unescape(page.split('data-closes="')[1].split('"')[0]))
+        cases = json.loads(unescape(page.split('data-cases="')[1].split('"')[0]))
+        for case in cases:
+            previous = 0
+            path = hedge.replay(rows, "band", case["band"], 3.5, .8)
+            for i, ((day, price), position, trade) in enumerate(zip(closes, case["positions"] + [0], path, strict=True)):
+                self.assertEqual((day, position - previous), (trade["date"], trade["trade"]))
+                cost = abs(position - previous) * price * .00035 + (.8 if i in (0, 5) else 0)
+                self.assertAlmostEqual(cost, trade["costs"])
+                previous = position

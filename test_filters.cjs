@@ -4,6 +4,7 @@ const {execFileSync} = require("node:child_process")
 const script = execFileSync("python", ["-c", "import report;print(report.FILTER_SCRIPT)"],
                             {cwd: __dirname, encoding: "utf8"})
 class Control {
+  replaceChildren(...items) { this.children = items }
   selectedIndex = 0
   validity = {badInput:false}
   checked = false
@@ -74,16 +75,16 @@ assert.equal(snapshot.table, "Industry ranks")
 function previewBox(selector, dataset, start) {
   const input = new Control()
   input.defaultValue = input.value = start
-  const fields = {input, ".capital": new Control(), ".first": new Control(), ".last": new Control(), ".stock": new Control(), ".option": new Control(), button: new Control(), output: new Control()}
+  const fields = {input, tbody:new Control(), ".capital": new Control(), ".first": new Control(), ".last": new Control(), ".stock": new Control(), ".option": new Control(), button: new Control(), output: new Control()}
   for (const field of [fields[".capital"], fields[".stock"], fields[".option"]]) field.defaultValue = field.value = "0"
   const box = {dataset, hidden:true, querySelector: key => fields[key]}
-  new Function("document", script)({querySelectorAll: key => key === selector ? [box] : []})
+  new Function("document", script)({createElement:()=>new Control(), querySelectorAll: key => key === selector ? [box] : []})
   assert.equal(box.hidden, false)
   return fields
 }
-const cases = [0, 1].map(band => ({band, rebalances:2, volume:90, max_gap:0,
+const cases = [0, 1].map(band => ({band, positions:[40,50 - band*10,50 - band*10,50 - band*10,50 - band*10], rebalances:1-band, volume:100-band*20, max_gap:10*band,
   stock_notional:10000 - band * 2000, gross_pnl:10 - band}))
-const bandBox = previewBox(".band-preview", {cases:JSON.stringify(cases)}, "1")
+const bandBox = previewBox(".band-preview", {cases:JSON.stringify(cases), closes:JSON.stringify(Array.from("ABCDEF", day=>[day,100]))}, "1")
 assert.match(bandBox.output.textContent, /Net P&L \$9.00/)
 bandBox.input.value = "0"
 bandBox.input.input()
@@ -264,3 +265,17 @@ const pickFile = JSON.parse(blob.data)
 assert.deepEqual(pickFile.preview, {entry:"2025-01-02", positions_per_rule:2, weight_per_asset:.5,
   holdings:{Rank:["A, B","C"],Top:["C","A, B"]}, shared:["A, B","C"]})
 assert.equal(pickFile.report_source, "Synthetic example")
+
+const fill = i => bandBox.tbody.children[i].children.map(cell=>cell.textContent)
+bandBox[".stock"].value = "2.5"
+bandBox[".option"].value = ".8"
+bandBox[".stock"].input()
+assert.deepEqual(fill(0), ["A","40","40","Buy 40","1.8000"])
+assert.deepEqual(fill(1), ["B","50","40","Hold","0.0000"])
+assert.deepEqual(fill(5), ["F","0","0","Sell 40","1.8000"])
+bandBox.input.value = "0"
+bandBox.input.input()
+assert.equal(fill(1)[3],"Buy 10")
+bandBox[".stock"].value = ""
+bandBox[".stock"].input()
+assert.equal(bandBox.tbody.children.length, 0)
