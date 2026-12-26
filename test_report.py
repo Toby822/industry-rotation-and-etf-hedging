@@ -1061,3 +1061,16 @@ class ReportTests(unittest.TestCase):
         self.assertEqual([row[-1] for row in data["loans"]], [1, 1, 1, 1, 3])
         exposure = sum(amount * span for _, amount, span in data["loans"])
         self.assertAlmostEqual(exposure / 36500, report.funding_exposure(path)[-1])
+
+    def test_score_only_crossings_separate_absence_from_rank_changes(self):
+        rows = [dict(entry=day, asset=asset, p_top=.5, p_bottom=.2, rank_score=-i)
+                for day, names in [("2025-01-01", "ABCD"), ("2025-03-01", "CEAD")]
+                for i, asset in enumerate(names)]
+        moves = {a: (change, old, new) for _, _, rule, a, change, old, new
+                 in report.rank_changes(rows, 2) if rule == "Rank"}
+        self.assertEqual(moves, {"A": ("Dropped", 1, 3), "B": ("Missing from universe", 2, None),
+                                 "C": ("Entered", 3, 1), "E": ("New to universe", None, 2)})
+        self.assertNotIn("Rank changes", report.picks_panel(rows[:4], 2))
+        self.assertIn("Rank changes", report.picks_panel(rows, 2))
+        self.assertEqual(list(report.rank_changes(rows, 2)),
+                         list(report.rank_changes([dict(r, next_return="unused") for r in rows], 2)))

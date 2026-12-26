@@ -634,6 +634,44 @@ def industry_ranks(rows, slots):
             yield entry, asset, ranks, sum(rank <= slots for rank in ranks)
 
 
+def rank_changes(rows, slots):
+    """Report crossings and universe changes between successive observed entries."""
+    previous, prior_date = {}, None
+    for entry, group in groupby(industry_ranks(rows, slots), key=lambda r: r[0]):
+        current = {asset: ranks for _, asset, ranks, _ in group}
+        if prior_date is not None:
+            for asset in sorted(previous.keys() | current.keys()):
+                for i, name in enumerate(RULE_NAMES.values()):
+                    old = previous[asset][i] if asset in previous else None
+                    new = current[asset][i] if asset in current else None
+                    was_in = old is not None and old <= slots
+                    now_in = new is not None and new <= slots
+                    if was_in == now_in:
+                        continue
+                    if old is None:
+                        action = "New to universe"
+                    elif new is None:
+                        action = "Missing from universe"
+                    else:
+                        action = "Entered" if now_in else "Dropped"
+                    yield prior_date, entry, name, asset, action, old, new
+        previous, prior_date = current, entry
+
+
+def changes_panel(rows, slots):
+    changes = list(rank_changes(rows, slots))
+    if not changes:
+        return "<p>No changes in selected names between supplied entries.</p>" if len({r["entry"] for r in rows}) > 1 else ""
+    return ("<details><summary>Which industries crossed the selection boundary?</summary>"
+            "<p>Compare consecutive supplied entries, even across gaps. Rank 1 is best. "
+            "A dash means the industry was absent from that entry. Only changes to selected "
+            "names appear. Ranks reflect identifier tie-breaking.</p>"
+            + table("Rank changes", ["From", "To", "Rule", "Industry", "Change", "Prior rank", "New rank"],
+                    ([start, end, name, [asset], change, old or "—", new or "—"]
+                     for start, end, name, asset, change, old, new in changes), sortable=(5, 6))
+            + "</details>")
+
+
 def ranks_panel(rows, slots):
     return ("<details><summary>Where did each industry rank?</summary>"
             f"<p>Search the full candidate list, including excluded industries. Position 1 is best. "
@@ -702,7 +740,7 @@ def picks_panel(rows, slots):
             + "<details open><summary>Target portfolios</summary>"
             + table("Saved score selections", ["Entry", "Rule", "Weight each", "Holdings"], data)
             + "</details>" + boundary_panel(rows, slots, RULE_NAMES)
-            + history_panel(rows, slots) + ranks_panel(rows, slots))
+            + changes_panel(rows, slots) + history_panel(rows, slots) + ranks_panel(rows, slots))
 
 
 def cost_ledger(path, bps):

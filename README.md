@@ -280,3 +280,7 @@ In **At what stock fee do two hedges break even?**, divide the zero-fee P&L gap 
 ### Estimate overnight borrowing costs
 
 In **How much cash does the hedge tie up?**, enter an annual rate and compare zero available cash with USD 5,000. Each close borrows only the remaining shortfall. A Friday deficit held until Monday accrues three days of simple interest. The preview deducts interest once and leaves the original trade settings, fixed 5% table and zero-financing headline intact.
+
+### Explain changes in the selected names
+
+Run `python report.py --study picks --industries examples/dated-picks.csv --slots 1 --output moves.html`. Open **Which industries crossed the selection boundary?** and filter by Rank in the Rule column. Solar dropped from first to third and Rail entered from third. A missing candidate has no rank. The comparison uses adjacent observations even when calendar months are missing and never uses holding returns.
