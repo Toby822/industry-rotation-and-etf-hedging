@@ -318,12 +318,19 @@ for (const box of document.querySelectorAll(".band-preview")) {
   const cases = JSON.parse(box.dataset.cases)
   const closes = JSON.parse(box.dataset.closes)
   const dividends = JSON.parse(box.dataset.dividends)
+  const saveBand = box.querySelector(".save-band")
+  let snapshot
+  saveBand.addEventListener("click", () => {
+    if (snapshot) saveJson("hedge-preview.json", snapshot)
+  })
   const trades = box.querySelector("tbody")
   const slider = box.querySelector("input")
   const stock = box.querySelector(".stock")
   const option = box.querySelector(".option")
   const output = box.querySelector("output")
   function preview() {
+    snapshot = null
+    saveBand.disabled = true
     trades.replaceChildren()
     const r = cases[Number(slider.value)]
     const charge = item => item.stock_notional * Number(stock.value) / 10000 + 2 * Number(option.value)
@@ -335,6 +342,7 @@ for (const box of document.querySelectorAll(".band-preview")) {
       output.textContent = "Enter finite non-negative costs for both trades."
       return
     }
+    const fills = []
     let previous = 0, priorReference = 0
     closes.forEach(([day, price], index) => {
       const exit = index === closes.length - 1
@@ -354,10 +362,17 @@ for (const box of document.querySelectorAll(".band-preview")) {
         cell.textContent = String(value)
         row.append(cell)
       }
+      fills.push({date:day, close:price, dividend_per_share:dividends[index],
+        zero_band_shares:reference, shares:position, trade, fees:cost,
+        incoming_gap:gap, exposure_pnl:move, fees_saved:saving, daily_edge:move + saving})
       trades.append(row)
       previous = position
       priorReference = reference
     })
+    snapshot = {schema_version:1, report_source:box.closest("section").querySelector("small").textContent,
+      currency:"USD", band:r.band, stock_bps:Number(stock.value), option_fee:Number(option.value),
+      gross_pnl:r.gross_pnl, fees, net_pnl:net, change_vs_zero:change, fills}
+    saveBand.disabled = false
     output.textContent = [
       r.band + " share band", r.rebalances + " rebalances", r.volume + " shares traded",
       "Max gap " + r.max_gap + " shares", "Fees $" + fees.toFixed(2),

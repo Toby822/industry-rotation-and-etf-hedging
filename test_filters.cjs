@@ -75,10 +75,13 @@ assert.equal(snapshot.table, "Industry ranks")
 function previewBox(selector, dataset, start) {
   const input = new Control()
   input.defaultValue = input.value = start
-  const fields = {input, tbody:new Control(), ".capital": new Control(), ".first": new Control(), ".last": new Control(), ".stock": new Control(), ".option": new Control(), button: new Control(), output: new Control()}
+  const fields = {input, ".save-band":new Control(), tbody:new Control(), ".capital": new Control(), ".first": new Control(), ".last": new Control(), ".stock": new Control(), ".option": new Control(), button: new Control(), output: new Control()}
   for (const field of [fields[".capital"], fields[".stock"], fields[".option"]]) field.defaultValue = field.value = "0"
-  const box = {dataset, hidden:true, querySelector: key => fields[key]}
-  new Function("document", script)({createElement:()=>new Control(), querySelectorAll: key => key === selector ? [box] : []})
+  const box = {dataset, closest:()=>section, hidden:true, querySelector: key => fields[key]}
+  new Function("document","URL","setTimeout","Blob",script)(
+    {...document, querySelectorAll: key => key === selector ? [box] : []},
+    {createObjectURL(file){blob=file;return "blob:hedge"},revokeObjectURL(){}},
+    fn=>fn(),class {constructor(parts){this.data=parts.join("")}})
   assert.equal(box.hidden, false)
   return fields
 }
@@ -330,4 +333,36 @@ assert.doesNotMatch(pickFields.output.textContent,/exact tie/)
   assert.deepEqual(edge(1), ["0","0.0000","1.0000","1.0000"])
   assert.deepEqual(edge(2), ["-10","-12.0000","0.0000","-12.0000"])
   assert.deepEqual(edge(5), ["-10","19.0000","0.9900","19.9900"])
+}
+
+{
+  const data = JSON.parse(execFileSync("python", ["-c", `
+import hedge, report, json, html, re
+page = report.band_explorer(list(hedge.example()), 5, 1, .65)
+print(json.dumps({k:html.unescape(v) for k,v in re.findall(r'data-([a-z]+)="([^"]+)"',page)}))
+`], {cwd:__dirname,encoding:"utf8"}))
+  const panel = previewBox(".band-preview", data, "5")
+  panel[".stock"].value = "3.25"
+  panel[".option"].value = ".88"
+  for (let i=0; i<=100; i++) {
+    panel.input.value = String(i)
+    panel.input.input()
+    panel[".save-band"].click()
+    assert.equal(captured,"hedge-preview.json")
+    const s = JSON.parse(blob.data)
+    assert.equal(s.band,i)
+    assert.equal(s.fills.length,6)
+    assert.equal(s.option_fee,.88)
+    assert.equal(s.stock_bps,3.25)
+    const sum = key => s.fills.reduce((a,f)=>a+f[key],0)
+    assert.equal(sum("trade"),0)
+    assert(Math.abs(sum("fees") - s.fees) < 1e-8)
+    assert(Math.abs(sum("daily_edge") - s.change_vs_zero) < 1e-8)
+  }
+  panel[".option"].value = ""
+  panel[".option"].input()
+  assert(panel[".save-band"].disabled)
+  captured = null
+  panel[".save-band"].click()
+  assert.equal(captured,null)
 }

@@ -318,3 +318,5 @@ The position slider flags exact ties that cross the selected boundary. For examp
 ### Trace the hedge difference by session
 
 In the band preview, read **Daily edge** for each of the six closes. The incoming share difference earns the ETF move and dividend, then the closing trade changes costs. Both paths hold the same put. Sum daily edges to recover the change versus zero band up to display rounding.
+
+**Save hedge preview (JSON)** records the live band, cost assumptions, unrounded trades and daily differences in USD. The source label describes the original report. The numeric settings in the file describe the preview. Invalid fee inputs disable saving.
