@@ -312,3 +312,5 @@ In the picks preview, choose an entry and adjust the position count. Each rule c
 ### Identify disagreements
 
 Open **Compare pairs of rules** in the picks preview. The meters show how many positions each pair shares at the selected entry and size. The lists below a meter show the industries unique to either side of that pair, even if a third rule also holds them.
+
+The position slider flags exact ties that cross the selected boundary. For example, run `python report.py --study picks --industries examples/tied-scores.csv --slots 2 --output ties.html` and move the slider to see when alphabetical ordering affects membership.

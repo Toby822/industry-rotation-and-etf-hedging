@@ -112,7 +112,7 @@ assert.match(feeBox.output.textContent, /Rank 8.000%/)
 const pickFields = {".overlaps":new Control(), ".save-picks":new Control(), select:new Control(), input:new Control(), output:new Control(), button:new Control()}
 pickFields.input.defaultValue = "1"
 pickFields.select.options = [{Rank:["A","B"],Top:["B","A"],Spread:["A","B"]},
-  {Rank:["C"],Top:["C"],Spread:["C"]}].map(ranked => ({dataset:{ranked:JSON.stringify(ranked)}}))
+  {Rank:["C"],Top:["C"],Spread:["C"]}].map(ranked => ({dataset:{ties:"{}",ranked:JSON.stringify(ranked)}}))
 const pickBox = {closest:()=>section, querySelector: key => pickFields[key]}
 new Function("document", "URL", "setTimeout", "Blob", script)(
   {...document,querySelectorAll:key => key === ".picks-preview" ? [pickBox] : []},
@@ -284,7 +284,7 @@ assert.equal(bandBox.tbody.children.length, 0)
 {
   const {select, input, output} = pickFields
   assert.match(output.textContent, /First entry/)
-  select.options[1] = {textContent:"Feb",dataset:{ranked:JSON.stringify({Rank:["C","D","B"],Top:["C","D","B"]})}}
+  select.options[1] = {textContent:"Feb",dataset:{ties:"{}",ranked:JSON.stringify({Rank:["C","D","B"],Top:["C","D","B"]})}}
   select.selectedIndex = 1
   select.change()
   input.value = "2"
@@ -312,3 +312,10 @@ assert.equal(bandBox.tbody.children.length, 0)
   assert.equal(pairs.children[0].children.length, 1)
   assert.equal(pairs.children[0].children[0].value, 2)
 }
+
+pickFields.select.options[0].dataset.ties = JSON.stringify({Rank:[[0,2]]})
+pickFields.select.change()
+assert.match(pickFields.output.textContent,/exact tie for 1 of 2 candidates · alphabetical picks: A, B · tied outside: C/)
+pickFields.input.value = "2"
+pickFields.input.input()
+assert.doesNotMatch(pickFields.output.textContent,/exact tie/)

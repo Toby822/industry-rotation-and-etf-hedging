@@ -693,7 +693,20 @@ def picks_explorer(rows, slots):
         if not options:
             first_size = len(signals)
         ranked = {RULE_NAMES[key]: assets for key, assets in rotation.select(signals, len(signals))}
-        options.append(f'<option data-ranked="{escape(json.dumps(ranked))}">{escape(entry)}</option>')
+        ties = {}
+        for key, score in rotation.scoring_rules().items():
+            name = RULE_NAMES[key]
+            values = [score(signals[asset]) for asset in ranked[name]]
+            start = 0
+            spans = []
+            for end in range(1, len(values) + 1):
+                if end == len(values) or values[end] != values[start]:
+                    if end - start > 1:
+                        spans.append((start, end))
+                    start = end
+            ties[name] = spans
+        options.append(f'<option data-ranked="{escape(json.dumps(ranked))}" '
+                       f'data-ties="{escape(json.dumps(ties))}">{escape(entry)}</option>')
     return ('<div class="scenario picks-preview" hidden>'
             f'<label>Explore entry <select>{"".join(options)}</select></label>'
             f'<label> Positions per rule <input type="range" min="1" value="{slots}" '
@@ -1614,7 +1627,20 @@ for (const box of document.querySelectorAll(".picks-preview")) {
       }
     }
   }
-  let ranked, previous, selection
+  let ranked, previous, selection, ties
+  function tieWarnings(n) {
+    const warnings = []
+    for (const [rule, spans] of Object.entries(ties)) {
+      for (const [start, end] of spans) {
+        if (start < n && n < end) {
+          warnings.push(rule + " · exact tie for " + (n - start) + " of " + (end - start) +
+            " candidates · alphabetical picks: " + ranked[rule].slice(start, n).join(", ") +
+            " · tied outside: " + ranked[rule].slice(n, end).join(", "))
+        }
+      }
+    }
+    return warnings
+  }
   function changes(groups, n) {
     if (!previous) return ["First entry in window · no earlier selection"]
     if (Object.values(previous)[0].length < n)
@@ -1644,11 +1670,13 @@ for (const box of document.querySelectorAll(".picks-preview")) {
       n + " positions at " + (100 / n).toFixed(3) + "% each",
       ...groups.map(([name, assets]) => name + " · " + assets.join(", ")),
       "Shared by all · " + (common.join(", ") || "None"),
+      ...tieWarnings(n),
       ...changes(groups, n)
     ].join(String.fromCharCode(10))
   }
   function loadDate() {
     ranked = JSON.parse(date.options[date.selectedIndex].dataset.ranked)
+    ties = JSON.parse(date.options[date.selectedIndex].dataset.ties)
     previous = date.selectedIndex ? JSON.parse(date.options[date.selectedIndex - 1].dataset.ranked) : null
     size.max = Object.values(ranked)[0].length
     size.value = size.defaultValue

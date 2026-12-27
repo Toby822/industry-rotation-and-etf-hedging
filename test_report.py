@@ -1132,3 +1132,15 @@ class ReportTests(unittest.TestCase):
                 cost = abs(position - previous) * price * .00035 + (.8 if i in (0, 5) else 0)
                 self.assertAlmostEqual(cost, trade["costs"])
                 previous = position
+
+    def test_tie_preview_reports_only_exact_groups_without_outcomes(self):
+        from html import unescape
+        import json
+        rows = [dict(next(rotation.example()), asset=str(i), rank_score=value)
+                for i, value in enumerate((1, .5, .5, .5, .49999999999))]
+        for row in rows:
+            del row["next_return"]
+        page = report.picks_explorer(rows, 2)
+        ties = json.loads(unescape(page.split('data-ties="')[1].split('"')[0]))
+        self.assertEqual(ties["Rank"], [[1, 4]])
+        self.assertEqual(ties["Top probability"], [[0, 5]])
