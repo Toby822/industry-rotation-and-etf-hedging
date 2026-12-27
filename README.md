@@ -314,3 +314,7 @@ In the picks preview, choose an entry and adjust the position count. Each rule c
 Open **Compare pairs of rules** in the picks preview. The meters show how many positions each pair shares at the selected entry and size. The lists below a meter show the industries unique to either side of that pair, even if a third rule also holds them.
 
 The position slider flags exact ties that cross the selected boundary. For example, run `python report.py --study picks --industries examples/tied-scores.csv --slots 2 --output ties.html` and move the slider to see when alphabetical ordering affects membership.
+
+### Trace the hedge difference by session
+
+In the band preview, read **Daily edge** for each of the six closes. The incoming share difference earns the ETF move and dividend, then the closing trade changes costs. Both paths hold the same put. Sum daily edges to recover the change versus zero band up to display rounding.

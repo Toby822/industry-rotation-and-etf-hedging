@@ -317,6 +317,7 @@ for (const box of document.querySelectorAll(".funding")) {
 for (const box of document.querySelectorAll(".band-preview")) {
   const cases = JSON.parse(box.dataset.cases)
   const closes = JSON.parse(box.dataset.closes)
+  const dividends = JSON.parse(box.dataset.dividends)
   const trades = box.querySelector("tbody")
   const slider = box.querySelector("input")
   const stock = box.querySelector(".stock")
@@ -334,7 +335,7 @@ for (const box of document.querySelectorAll(".band-preview")) {
       output.textContent = "Enter finite non-negative costs for both trades."
       return
     }
-    let previous = 0
+    let previous = 0, priorReference = 0
     closes.forEach(([day, price], index) => {
       const exit = index === closes.length - 1
       const position = exit ? 0 : r.positions[index]
@@ -344,13 +345,18 @@ for (const box of document.querySelectorAll(".band-preview")) {
         (index === 0 || exit ? Number(option.value) : 0)
       const row = document.createElement("tr")
       const action = trade === 0 ? "Hold" : (trade > 0 ? "Buy " : "Sell ") + Math.abs(trade)
-      for (const value of [day, reference, position, action, cost.toFixed(4)]) {
+      const gap = previous - priorReference
+      const move = index ? gap * (price - closes[index-1][1] + dividends[index]) : 0
+      const saving = (Math.abs(reference - priorReference) - Math.abs(trade)) * price * Number(stock.value) / 10000
+      for (const value of [day, reference, position, action, cost.toFixed(4), gap,
+                           move.toFixed(4), saving.toFixed(4), (move + saving).toFixed(4)]) {
         const cell = document.createElement("td")
         cell.textContent = String(value)
         row.append(cell)
       }
       trades.append(row)
       previous = position
+      priorReference = reference
     })
     output.textContent = [
       r.band + " share band", r.rebalances + " rebalances", r.volume + " shares traded",

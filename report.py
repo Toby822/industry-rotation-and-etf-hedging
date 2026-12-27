@@ -1045,9 +1045,10 @@ def band_explorer(rows, threshold, bps, fee):
     rows = list(rows)
     cases = list(band_sweep(rows, threshold, bps, fee, all_sizes=True))
     closes = escape(json.dumps([[r["date"], float(r["close"])] for r in rows], allow_nan=False))
+    dividends = escape(json.dumps([float(r["dividend"]) for r in rows], allow_nan=False))
     ranges = band_range_panel(cases, threshold)
     payload = escape(json.dumps(cases, allow_nan=False, separators=(",", ":")))
-    return (f'<div class="scenario band-preview" data-cases="{payload}" data-closes="{closes}" hidden>'
+    return (f'<div class="scenario band-preview" data-cases="{payload}" data-closes="{closes}" data-dividends="{dividends}" hidden>'
             '<label>Try a different band (shares) '
             f'<input type="range" min="0" max="100" value="{threshold}"></label>'
             '<div class="execution">'
@@ -1057,7 +1058,9 @@ def band_explorer(rows, threshold, bps, fee):
             '<output aria-live="polite"></output>'
             '<div class="scroll" role="region" aria-label="Preview trades" tabindex="0">'
             '<table aria-label="Preview trades by date"><thead><tr><th>Date</th><th>Zero band</th>'
-            '<th>Held</th><th>Trade</th><th>Fees (USD)</th></tr></thead><tbody></tbody></table></div>'
+            '<th>Held</th><th>Trade</th><th>Fees (USD)</th><th>Incoming gap</th>'
+            '<th>Move + income ($)</th><th>Fees saved ($)</th><th>Daily edge ($)</th></tr></thead><tbody></tbody></table></div>'
+            '<p>Daily edge compares this band with zero. The incoming share gap earns the price move and dividend before the close trade.</p>'
             '<button type="button" class="back">Restore band and fees</button>'
             '<p>Preview only. Compare with a zero band on this same path. '
             'The ledgers and downloads retain the original settings.</p></div>' + ranges)
@@ -1802,6 +1805,7 @@ for (const box of document.querySelectorAll(".funding")) {
 for (const box of document.querySelectorAll(".band-preview")) {
   const cases = JSON.parse(box.dataset.cases)
   const closes = JSON.parse(box.dataset.closes)
+  const dividends = JSON.parse(box.dataset.dividends)
   const trades = box.querySelector("tbody")
   const slider = box.querySelector("input")
   const stock = box.querySelector(".stock")
@@ -1819,7 +1823,7 @@ for (const box of document.querySelectorAll(".band-preview")) {
       output.textContent = "Enter finite non-negative costs for both trades."
       return
     }
-    let previous = 0
+    let previous = 0, priorReference = 0
     closes.forEach(([day, price], index) => {
       const exit = index === closes.length - 1
       const position = exit ? 0 : r.positions[index]
@@ -1829,13 +1833,18 @@ for (const box of document.querySelectorAll(".band-preview")) {
         (index === 0 || exit ? Number(option.value) : 0)
       const row = document.createElement("tr")
       const action = trade === 0 ? "Hold" : (trade > 0 ? "Buy " : "Sell ") + Math.abs(trade)
-      for (const value of [day, reference, position, action, cost.toFixed(4)]) {
+      const gap = previous - priorReference
+      const move = index ? gap * (price - closes[index-1][1] + dividends[index]) : 0
+      const saving = (Math.abs(reference - priorReference) - Math.abs(trade)) * price * Number(stock.value) / 10000
+      for (const value of [day, reference, position, action, cost.toFixed(4), gap,
+                           move.toFixed(4), saving.toFixed(4), (move + saving).toFixed(4)]) {
         const cell = document.createElement("td")
         cell.textContent = String(value)
         row.append(cell)
       }
       trades.append(row)
       previous = position
+      priorReference = reference
     })
     output.textContent = [
       r.band + " share band", r.rebalances + " rebalances", r.volume + " shares traded",

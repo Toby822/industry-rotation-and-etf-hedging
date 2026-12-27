@@ -84,7 +84,7 @@ function previewBox(selector, dataset, start) {
 }
 const cases = [0, 1].map(band => ({band, positions:[40,50 - band*10,50 - band*10,50 - band*10,50 - band*10], rebalances:1-band, volume:100-band*20, max_gap:10*band,
   stock_notional:10000 - band * 2000, gross_pnl:10 - band}))
-const bandBox = previewBox(".band-preview", {cases:JSON.stringify(cases), closes:JSON.stringify(Array.from("ABCDEF", day=>[day,100]))}, "1")
+const bandBox = previewBox(".band-preview", {cases:JSON.stringify(cases), dividends:"[0,0,0,0,0,0]", closes:JSON.stringify(Array.from("ABCDEF", day=>[day,100]))}, "1")
 assert.match(bandBox.output.textContent, /Net P&L \$9.00/)
 bandBox.input.value = "0"
 bandBox.input.input()
@@ -271,9 +271,9 @@ const fill = i => bandBox.tbody.children[i].children.map(cell=>cell.textContent)
 bandBox[".stock"].value = "2.5"
 bandBox[".option"].value = ".8"
 bandBox[".stock"].input()
-assert.deepEqual(fill(0), ["A","40","40","Buy 40","1.8000"])
-assert.deepEqual(fill(1), ["B","50","40","Hold","0.0000"])
-assert.deepEqual(fill(5), ["F","0","0","Sell 40","1.8000"])
+assert.deepEqual(fill(0).slice(0,5), ["A","40","40","Buy 40","1.8000"])
+assert.deepEqual(fill(1).slice(0,5), ["B","50","40","Hold","0.0000"])
+assert.deepEqual(fill(5).slice(0,5), ["F","0","0","Sell 40","1.8000"])
 bandBox.input.value = "0"
 bandBox.input.input()
 assert.equal(fill(1)[3],"Buy 10")
@@ -319,3 +319,15 @@ assert.match(pickFields.output.textContent,/exact tie for 1 of 2 candidates · a
 pickFields.input.value = "2"
 pickFields.input.input()
 assert.doesNotMatch(pickFields.output.textContent,/exact tie/)
+
+{
+  const cmp = previewBox(".band-preview", {cases:JSON.stringify(cases),
+    closes:JSON.stringify([100,100,101,101,101,99].map((p,i)=>[i,p])),
+    dividends:"[0,0,0.2,0,0,0.1]"}, "1")
+  cmp[".stock"].value = "10"
+  cmp[".stock"].input()
+  const edge = i => cmp.tbody.children[i].children.slice(5).map(c=>c.textContent)
+  assert.deepEqual(edge(1), ["0","0.0000","1.0000","1.0000"])
+  assert.deepEqual(edge(2), ["-10","-12.0000","0.0000","-12.0000"])
+  assert.deepEqual(edge(5), ["-10","19.0000","0.9900","19.9900"])
+}
