@@ -115,7 +115,20 @@ for (const box of document.querySelectorAll(".picks-preview")) {
   const date = box.querySelector("select")
   const size = box.querySelector("input")
   const output = box.querySelector("output")
-  let ranked, selection
+  let ranked, previous, selection
+  function changes(groups, n) {
+    if (!previous) return ["First entry in window · no earlier selection"]
+    if (Object.values(previous)[0].length < n)
+      return ["Previous entry had fewer than " + n + " industries"]
+    return ["Vs " + date.options[date.selectedIndex - 1].textContent + " at the same size",
+      ...groups.map(([name, assets]) => {
+        const before = previous[name].slice(0, n)
+        const added = assets.filter(a => !before.includes(a))
+        const dropped = before.filter(a => !assets.includes(a))
+        return name + " · kept " + (n - added.length) + "/" + n +
+          " · in " + (added.join(", ") || "—") + " · out " + (dropped.join(", ") || "—")
+      })]
+  }
   function preview() {
     const n = Number(size.value)
     const groups = Object.entries(ranked).map(([name, assets]) => [name, assets.slice(0, n)])
@@ -130,11 +143,13 @@ for (const box of document.querySelectorAll(".picks-preview")) {
     output.textContent = [
       n + " positions at " + (100 / n).toFixed(3) + "% each",
       ...groups.map(([name, assets]) => name + " · " + assets.join(", ")),
-      "Shared by all · " + (common.join(", ") || "None")
+      "Shared by all · " + (common.join(", ") || "None"),
+      ...changes(groups, n)
     ].join(String.fromCharCode(10))
   }
   function loadDate() {
     ranked = JSON.parse(date.options[date.selectedIndex].dataset.ranked)
+    previous = date.selectedIndex ? JSON.parse(date.options[date.selectedIndex - 1].dataset.ranked) : null
     size.max = Object.values(ranked)[0].length
     size.value = size.defaultValue
     preview()

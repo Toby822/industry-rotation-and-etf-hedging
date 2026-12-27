@@ -304,3 +304,7 @@ Open **What bid would cover an early exit?** in the comparison report. Each mini
 ### Inspect the preview trades
 
 Move the hedge band and compare **Held** with **Zero band**. Both show positions after each close. **Trade** is the change from the previous preview holding. The first and last fees include the option charge. Intermediate rows charge only for shares traded. Clear a cost field and the preview hides stale trades until both costs are valid.
+
+### Compare consecutive selections
+
+In the picks preview, choose an entry and adjust the position count. Each rule compares its holdings with the preceding available entry at that same size, even across calendar gaps. The preview flags an undersized previous universe. These are membership changes only. Measuring actual turnover requires the portfolio weights after returns.

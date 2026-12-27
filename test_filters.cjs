@@ -279,3 +279,19 @@ assert.equal(fill(1)[3],"Buy 10")
 bandBox[".stock"].value = ""
 bandBox[".stock"].input()
 assert.equal(bandBox.tbody.children.length, 0)
+
+{
+  const {select, input, output} = pickFields
+  assert.match(output.textContent, /First entry/)
+  select.options[1] = {textContent:"Feb",dataset:{ranked:JSON.stringify({Rank:["C","D","B"],Top:["C","D","B"]})}}
+  select.selectedIndex = 1
+  select.change()
+  input.value = "2"
+  input.input()
+  assert.match(output.textContent, /Vs 2025-01-02 at the same size/)
+  assert.match(output.textContent, /Rank · kept 1\/2 · in D · out A, B/)
+  input.value = "3"
+  input.input()
+  assert.match(output.textContent, /fewer than 3/)
+  assert.doesNotMatch(output.textContent, /kept/)
+}
