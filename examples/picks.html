@@ -379,6 +379,25 @@ for (const box of document.querySelectorAll(".band-preview")) {
       "Net P&L $" + net.toFixed(2), "Change vs zero band $" + change.toFixed(2)
     ].join(" · ")
   }
+  const limit = box.querySelector(".gap-limit")
+  const result = box.querySelector(".gap-result")
+  let candidate
+  function compareTrading() {
+    const allowed = cases.filter(item => item.max_gap <= Number(limit.value))
+    candidate = allowed.sort((a,b) => a.stock_notional - b.stock_notional ||
+      a.max_gap - b.max_gap || a.band - b.band)[0]
+    result.textContent = "Limit " + limit.value + " shares · " + allowed.length +
+      " eligible band" + (allowed.length === 1 ? "" : "s") + " · band " + candidate.band + " reached a gap of " + candidate.max_gap +
+      " · $" + candidate.stock_notional.toFixed(2) + " traded · $" +
+      (cases[0].stock_notional - candidate.stock_notional).toFixed(2) + " less than zero band"
+  }
+  limit.addEventListener("input", compareTrading)
+  compareTrading()
+  box.querySelector(".apply-gap").addEventListener("click", () => {
+    slider.value = String(candidate.band)
+    preview()
+    slider.focus()
+  })
   const fields = [slider, stock, option]
   for (const field of fields) field.addEventListener("input", preview)
   box.querySelector("button").addEventListener("click", () => {

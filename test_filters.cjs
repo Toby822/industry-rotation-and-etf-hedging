@@ -75,7 +75,7 @@ assert.equal(snapshot.table, "Industry ranks")
 function previewBox(selector, dataset, start) {
   const input = new Control()
   input.defaultValue = input.value = start
-  const fields = {input, ".save-band":new Control(), tbody:new Control(), ".capital": new Control(), ".first": new Control(), ".last": new Control(), ".stock": new Control(), ".option": new Control(), button: new Control(), output: new Control()}
+  const fields = {input, ".gap-limit":Object.assign(new Control(),{value:"0"}), ".gap-result":new Control(), ".apply-gap":new Control(), ".save-band":new Control(), tbody:new Control(), ".capital": new Control(), ".first": new Control(), ".last": new Control(), ".stock": new Control(), ".option": new Control(), button: new Control(), output: new Control()}
   for (const field of [fields[".capital"], fields[".stock"], fields[".option"]]) field.defaultValue = field.value = "0"
   const box = {dataset, closest:()=>section, hidden:true, querySelector: key => fields[key]}
   new Function("document","URL","setTimeout","Blob",script)(
@@ -365,4 +365,22 @@ print(json.dumps({k:html.unescape(v) for k,v in re.findall(r'data-([a-z]+)="([^"
   captured = null
   panel[".save-band"].click()
   assert.equal(captured,null)
+}
+
+{
+  const options = [[0,10000],[5,8000],[4,8000],[4,8000],[6,7000]].map(([max_gap,stock_notional],band)=>
+    ({...cases[0],band,max_gap,stock_notional}))
+  const cmp = previewBox(".band-preview", {cases:JSON.stringify(options),dividends:"[0,0,0,0,0,0]",
+    closes:JSON.stringify(Array.from("ABCDEF", day=>[day,100]))}, "1")
+  assert.match(cmp[".gap-result"].textContent,/1 eligible band · band 0 /)
+  cmp[".gap-limit"].value="5"
+  cmp[".gap-limit"].input()
+  assert.match(cmp[".gap-result"].textContent,/4 eligible bands · band 2 .*2000.00 less/)
+  assert.equal(cmp.input.value,"1")
+  cmp[".apply-gap"].click()
+  assert.equal(cmp.input.value,"2")
+  assert(cmp.input.focused)
+  cmp[".gap-limit"].value="6"
+  cmp[".gap-limit"].input()
+  assert.match(cmp[".gap-result"].textContent,/band 4 reached/)
 }

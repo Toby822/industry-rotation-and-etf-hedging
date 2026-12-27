@@ -1064,7 +1064,13 @@ def band_explorer(rows, threshold, bps, fee):
             '<button type="button" class="back">Restore band and fees</button>'
             '<p>Preview only. Compare with a zero band on this same path. '
             'The original ledgers retain the report settings.</p>'
-            '<button type="button" class="back save-band">Save hedge preview (JSON)</button></div>' + ranges)
+            '<button type="button" class="back save-band">Save hedge preview (JSON)</button>'
+            '<details><summary>Reduce trading under a share gap limit</summary>'
+            '<label>Maximum observed gap (shares)<input class="gap-limit" type="range" '
+            'min="0" max="100" value="0"></label><output class="gap-result" aria-live="polite"></output>'
+            '<button class="back apply-gap" type="button">Preview this band</button>'
+            '<p>Compares stock notional including liquidation on this path only. '
+            'Ties favour a smaller gap, then a narrower band. Future gaps can differ.</p></details></div>' + ranges)
 
 
 def band_panel(rows, threshold, bps, fee):
@@ -1868,6 +1874,25 @@ for (const box of document.querySelectorAll(".band-preview")) {
       "Net P&L $" + net.toFixed(2), "Change vs zero band $" + change.toFixed(2)
     ].join(" · ")
   }
+  const limit = box.querySelector(".gap-limit")
+  const result = box.querySelector(".gap-result")
+  let candidate
+  function compareTrading() {
+    const allowed = cases.filter(item => item.max_gap <= Number(limit.value))
+    candidate = allowed.sort((a,b) => a.stock_notional - b.stock_notional ||
+      a.max_gap - b.max_gap || a.band - b.band)[0]
+    result.textContent = "Limit " + limit.value + " shares · " + allowed.length +
+      " eligible band" + (allowed.length === 1 ? "" : "s") + " · band " + candidate.band + " reached a gap of " + candidate.max_gap +
+      " · $" + candidate.stock_notional.toFixed(2) + " traded · $" +
+      (cases[0].stock_notional - candidate.stock_notional).toFixed(2) + " less than zero band"
+  }
+  limit.addEventListener("input", compareTrading)
+  compareTrading()
+  box.querySelector(".apply-gap").addEventListener("click", () => {
+    slider.value = String(candidate.band)
+    preview()
+    slider.focus()
+  })
   const fields = [slider, stock, option]
   for (const field of fields) field.addEventListener("input", preview)
   box.querySelector("button").addEventListener("click", () => {
