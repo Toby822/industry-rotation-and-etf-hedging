@@ -308,3 +308,7 @@ Move the hedge band and compare **Held** with **Zero band**. Both show positions
 ### Compare consecutive selections
 
 In the picks preview, choose an entry and adjust the position count. Each rule compares its holdings with the preceding available entry at that same size, even across calendar gaps. The preview flags an undersized previous universe. These are membership changes only. Measuring actual turnover requires the portfolio weights after returns.
+
+### Identify disagreements
+
+Open **Compare pairs of rules** in the picks preview. The meters show how many positions each pair shares at the selected entry and size. The lists below a meter show the industries unique to either side of that pair, even if a third rule also holds them.

@@ -40,6 +40,9 @@ figure{margin:1.4rem 0}
 .execution{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:12px}
 .execution select{display:block;width:100%;margin:8px 0;padding:7px;font:inherit}
 .execution input{padding:8px;font:inherit}
+.overlaps meter{width:100%;display:block;accent-color:#007366}
+.overlaps{margin:12px 0;overflow-wrap:anywhere}
+.overlaps div{margin-bottom:10px}
 .scenario label{font-weight:650}
 .scenario input{width:100%;margin:12px 0;accent-color:#007366}
 .scenario output{display:block;margin-bottom:12px;font-variant-numeric:tabular-nums}
@@ -696,6 +699,7 @@ def picks_explorer(rows, slots):
             f'<label> Positions per rule <input type="range" min="1" value="{slots}" '
             f'max="{first_size}"></label>'
             '<output aria-live="polite"></output>'
+            '<details><summary>Compare pairs of rules</summary><div class="overlaps"></div></details>'
             '<button type="button" class="back">Restore report size</button>'
             '<button type="button" class="back save-picks">Save preview (JSON)</button>'
             '<p>Preview only. The JSON uses the chosen entry and size. Report tables stay unchanged.</p></div>')
@@ -1586,6 +1590,30 @@ for (const box of document.querySelectorAll(".picks-preview")) {
   const date = box.querySelector("select")
   const size = box.querySelector("input")
   const output = box.querySelector("output")
+  const overlaps = box.querySelector(".overlaps")
+  function comparePairs(groups, n) {
+    overlaps.replaceChildren()
+    for (const [i, [left, a]] of groups.entries()) {
+      for (const [right, b] of groups.slice(i + 1)) {
+        const onlyA = a.filter(asset => !b.includes(asset))
+        const onlyB = b.filter(asset => !a.includes(asset))
+        const row = document.createElement("div")
+        row.textContent = left + " / " + right + " · " + (n - onlyA.length) + "/" + n + " shared"
+        const bar = document.createElement("meter")
+        bar.max = n
+        bar.value = n - onlyA.length
+        bar.setAttribute("aria-label", row.textContent)
+        row.append(bar)
+        for (const [rule, assets] of [[left, onlyA], [right, onlyB]]) {
+          if (!assets.length) continue
+          const detail = document.createElement("p")
+          detail.textContent = rule + " only · " + assets.join(", ")
+          row.append(detail)
+        }
+        overlaps.append(row)
+      }
+    }
+  }
   let ranked, previous, selection
   function changes(groups, n) {
     if (!previous) return ["First entry in window · no earlier selection"]
@@ -1604,6 +1632,7 @@ for (const box of document.querySelectorAll(".picks-preview")) {
     const n = Number(size.value)
     const groups = Object.entries(ranked).map(([name, assets]) => [name, assets.slice(0, n)])
     const common = groups[0][1].filter(asset => groups.every(([, names]) => names.includes(asset)))
+    comparePairs(groups, n)
     selection = {
       entry: date.options[date.selectedIndex].textContent,
       positions_per_rule: n,

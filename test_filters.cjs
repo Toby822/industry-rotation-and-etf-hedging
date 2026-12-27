@@ -109,7 +109,7 @@ for (const bad of ["", "-1", "5000", "NaN"]) {
 feeBox.button.click()
 assert.match(feeBox.output.textContent, /Rank 8.000%/)
 
-const pickFields = {".save-picks":new Control(), select:new Control(), input:new Control(), output:new Control(), button:new Control()}
+const pickFields = {".overlaps":new Control(), ".save-picks":new Control(), select:new Control(), input:new Control(), output:new Control(), button:new Control()}
 pickFields.input.defaultValue = "1"
 pickFields.select.options = [{Rank:["A","B"],Top:["B","A"],Spread:["A","B"]},
   {Rank:["C"],Top:["C"],Spread:["C"]}].map(ranked => ({dataset:{ranked:JSON.stringify(ranked)}}))
@@ -117,6 +117,7 @@ const pickBox = {closest:()=>section, querySelector: key => pickFields[key]}
 new Function("document", "URL", "setTimeout", "Blob", script)(
   {...document,querySelectorAll:key => key === ".picks-preview" ? [pickBox] : []},
   {createObjectURL(file) {blob=file; return "blob:selection"}, revokeObjectURL(){}}, fn=>fn(), class {constructor(parts){this.data=parts.join("")}})
+assert.equal(pickFields['.overlaps'].children.length,3)
 assert.match(pickFields.output.textContent, /Shared by all · None/)
 pickFields.input.value = "2"
 pickFields.input.input()
@@ -294,4 +295,20 @@ assert.equal(bandBox.tbody.children.length, 0)
   input.input()
   assert.match(output.textContent, /fewer than 3/)
   assert.doesNotMatch(output.textContent, /kept/)
+}
+
+{
+  const pairs = pickFields[".overlaps"]
+  const {select,input} = pickFields
+  select.selectedIndex = 0
+  select.change()
+  assert.equal(pairs.children.length, 1)
+  const row = pairs.children[0]
+  assert.equal(row.children[0].value, 0)
+  assert.equal(row.children[1].textContent, "Rank only · A, B")
+  assert.equal(row.children[2].textContent, "Top only · C")
+  input.value = "2"
+  input.input()
+  assert.equal(pairs.children[0].children.length, 1)
+  assert.equal(pairs.children[0].children[0].value, 2)
 }
