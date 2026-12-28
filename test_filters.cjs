@@ -386,7 +386,7 @@ print(json.dumps({k:html.unescape(v) for k,v in re.findall(r'data-([a-z]+)="([^"
 }
 
 {
-  const costRow = () => feeBox.tbody.children[0].children.map(c => c.textContent)
+  const costRow = () => feeBox.tbody.children[0].children.slice(0,6).map(c => c.textContent)
   feeBox.input.value = "100"
   feeBox.input.input()
   assert.deepEqual(costRow(), ["Rank","108.0000","104.7816","3.3760","-0.1576","3.2184"])
@@ -397,4 +397,15 @@ print(json.dumps({k:html.unescape(v) for k,v in re.findall(r'data-([a-z]+)="([^"
   feeBox.input.input()
   assert.equal(feeBox.tbody.children.length,0)
   feeBox.button.click()
+}
+
+{
+  const rate = new Function(script.slice(script.indexOf("function windowLedger"),script.indexOf('for (const box of document.querySelectorAll(".fee-preview"))')) + "return breakEvenRate")()
+  assert.equal(rate([[0,0]]),"0.000")
+  assert.equal(rate([[.25,2]]),"2000.000")
+  assert.equal(rate([[-1,1]]),"Loss at zero cost")
+  assert.equal(rate([[1,1]]),"≥ 5000")
+  const bps = Number(rate(trades.Rank))
+  assert(Math.abs(1.2 * (1 - bps / 10000) * .9 * (1 - bps / 5000) - 1) < 2e-7)
+  assert.equal(feeBox.tbody.children[0].children.at(-1).textContent, bps.toFixed(3))
 }

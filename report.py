@@ -246,7 +246,9 @@ def fee_explorer(paths, bps):
             '<div class="scroll" role="region" tabindex="0" aria-label="Selected window costs">'
             '<table aria-label="Window costs per 100 invested"><thead><tr><th>Portfolio</th>'
             '<th>Gross ending</th><th>Net ending</th><th>Paid</th><th>Lost growth</th>'
-            '<th>Total drag</th></tr></thead><tbody></tbody></table></div>'
+            '<th>Total drag</th><th>Break-even bps</th></tr></thead><tbody></tbody></table></div>'
+            '<p>Break-even is the per-side rate that leaves 100 at the end. Rates are rounded. '
+            'This uses the selected returns retrospectively and ignores financing.</p>'
             '<p>Per 100 invested. Lost growth can be negative when the money spent on fees would have lost value.</p>'
             '<button type="button" class="back">Restore dates and cost</button>'
             '<p>Preview only. Each window starts in cash, pays for the first purchase and includes the full last period. '
@@ -1750,6 +1752,21 @@ function windowLedger(periods, bps) {
   })
 }
 
+function breakEvenRate(periods) {
+  // The first purchase makes positive terminal wealth strictly decreasing in the rate.
+  const gross = reprice(periods, 0)
+  if (gross < 0) return "Loss at zero cost"
+  if (gross === 0) return "0.000"
+  if (reprice(periods, 5000) >= 0) return "≥ 5000"
+  let low = 0, high = 5000
+  for (let i = 0; i < 48; i++) {
+    const mid = (low + high) / 2
+    if (reprice(periods, mid) >= 0) low = mid
+    else high = mid
+  }
+  return low.toFixed(3)
+}
+
 function reprice(periods, bps) {
   return windowLedger(periods, bps).at(-1).closing / 100 - 1
 }
@@ -1784,7 +1801,7 @@ for (const box of document.querySelectorAll(".fee-preview")) {
       const ending = ledger.at(-1).closing
       const drag = gross - ending
       const tr = document.createElement("tr")
-      for (const value of [name, gross, ending, paid, drag - paid, drag]) {
+      for (const value of [name, gross, ending, paid, drag - paid, drag, breakEvenRate(selected)]) {
         const td = document.createElement("td")
         td.textContent = typeof value === "string" ? value : value.toFixed(4)
         tr.append(td)

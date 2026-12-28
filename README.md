@@ -328,3 +328,5 @@ Choose **Reduce trading under a share gap limit**. Set the largest acceptable ob
 ### Reconcile costs for a custom window
 
 Change the entry dates and cost per side in the rotation report. Each portfolio starts with 100 in cash. **Paid** sums charges against opening net wealth. **Total drag** compares final wealth before and after costs. Their difference is the return forgone on the fees. The preview includes the first purchase and no extra liquidation.
+
+**Break-even bps** solves for the trading cost that reduces final wealth to the starting 100. A loss even before costs has no non-negative solution. If the portfolio still covers initial capital at the excluded upper bound, the table reports ≥ 5000. This is a cost sensitivity check on the selected history.
