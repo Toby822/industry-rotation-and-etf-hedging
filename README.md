@@ -340,3 +340,7 @@ In **How much cash does the hedge tie up?**, enter available cash and the annual
 ### Check late prices against fills
 
 Expand **What changed between the late quote and the fill?** in the hedge report. Signed shares traded times the change from late price to close give the extra cost. A sale above the reference price therefore shows a negative cost. The comparison keeps the executed trades fixed and cannot establish market impact.
+
+### Stress put execution prices
+
+Open **What exit bid covers the hedge costs?** Increase the entry ask by $0.10 per share to reduce each policy’s result by $10 on the synthetic contract. Raising the exit bid by the same amount offsets the change. The preview isolates execution prices and does not recalculate Greeks.

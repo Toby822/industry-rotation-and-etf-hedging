@@ -1532,6 +1532,21 @@ def bid_thresholds(ledgers):
         yield policy, bid, zero_bid_net, required
 
 
+def premium_explorer(ledgers):
+    example = next(iter(ledgers.values()))
+    ask, bid = -example[0]["option_flow"] / 100, example[-1]["option_flow"] / 100
+    values = {name: path[-1]["net_pnl"] for name, path in ledgers.items()}
+    return (f'<div class="scenario premiums" data-results="{escape(json.dumps(values, allow_nan=False))}" hidden>'
+            '<div class="execution"><label>Entry put ask ($ per share)'
+            f'<input class="ask" type="number" min="0" step="any" value="{ask}"></label>'
+            '<label>Exit put bid ($ per share)'
+            f'<input class="bid" type="number" min="0" step="any" value="{bid}"></label></div>'
+            '<output aria-live="polite"></output>'
+            '<button type="button" class="back">Restore put quotes</button>'
+            '<p>One 100-share contract. This preview keeps ETF trades, fees and Greeks fixed, '
+            'assumes zero financing and leaves the tables unchanged.</p></div>')
+
+
 def bid_panel(ledgers):
     cases = list(bid_thresholds(ledgers))
     data = [[name, f"{bid:.4f}", f"{required:.4f}", f"{bid - required:+.4f}",
@@ -1541,6 +1556,7 @@ def bid_panel(ledgers):
             "The gap is the supplied bid less that minimum. A minimum of zero means the "
             "stock and dividend flows already cover the premium and fees. The last column "
             "shows contract P&amp;L in USD with no put sale proceeds.</p>"
+            + premium_explorer(ledgers)
             + table("Exit bid sensitivity", ["Policy", "Supplied bid", "Minimum bid", "Gap", "Net at zero"],
                     data, sortable=range(1, 5))
             + bars("Bid gap in USD per share", {name: bid - required for name, bid, _, required in cases}, "+.4f")
@@ -1874,6 +1890,30 @@ for (const box of document.querySelectorAll(".fee-preview")) {
     preview()
   })
   preview()
+  box.hidden = false
+}
+
+for (const box of document.querySelectorAll(".premiums")) {
+  const results = JSON.parse(box.dataset.results)
+  const ask = box.querySelector(".ask"), bid = box.querySelector(".bid")
+  const output = box.querySelector("output")
+  function show() {
+    const change = 100 * ((bid.value - bid.defaultValue) - (ask.value - ask.defaultValue))
+    const adjusted = Object.entries(results).map(([name, net]) => [name, net + change])
+    if ([ask, bid].some(field => !field.value.trim() || Number(field.value) < 0) ||
+        adjusted.some(([, net]) => !Number.isFinite(net))) {
+      output.textContent = "Enter two finite non-negative quotes within range."
+      return
+    }
+    output.textContent = ["Change per policy $" + change.toFixed(2),
+      ...adjusted.map(([name, net]) => name + " net $" + net.toFixed(2))].join(" · ")
+  }
+  for (const field of [ask, bid]) field.addEventListener("input", show)
+  box.querySelector("button").addEventListener("click", () => {
+    for (const field of [ask, bid]) field.value = field.defaultValue
+    show()
+  })
+  show()
   box.hidden = false
 }
 

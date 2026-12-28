@@ -338,6 +338,30 @@ for (const box of document.querySelectorAll(".fee-preview")) {
   box.hidden = false
 }
 
+for (const box of document.querySelectorAll(".premiums")) {
+  const results = JSON.parse(box.dataset.results)
+  const ask = box.querySelector(".ask"), bid = box.querySelector(".bid")
+  const output = box.querySelector("output")
+  function show() {
+    const change = 100 * ((bid.value - bid.defaultValue) - (ask.value - ask.defaultValue))
+    const adjusted = Object.entries(results).map(([name, net]) => [name, net + change])
+    if ([ask, bid].some(field => !field.value.trim() || Number(field.value) < 0) ||
+        adjusted.some(([, net]) => !Number.isFinite(net))) {
+      output.textContent = "Enter two finite non-negative quotes within range."
+      return
+    }
+    output.textContent = ["Change per policy $" + change.toFixed(2),
+      ...adjusted.map(([name, net]) => name + " net $" + net.toFixed(2))].join(" · ")
+  }
+  for (const field of [ask, bid]) field.addEventListener("input", show)
+  box.querySelector("button").addEventListener("click", () => {
+    for (const field of [ask, bid]) field.value = field.defaultValue
+    show()
+  })
+  show()
+  box.hidden = false
+}
+
 for (const box of document.querySelectorAll(".funding")) {
   const paths = JSON.parse(box.dataset.loans)
   const rate = box.querySelector("input")

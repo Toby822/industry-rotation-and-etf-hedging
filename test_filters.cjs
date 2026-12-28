@@ -75,7 +75,8 @@ assert.equal(snapshot.table, "Industry ranks")
 function previewBox(selector, dataset, start) {
   const input = new Control()
   input.defaultValue = input.value = start
-  const fields = {input, ".gap-limit":Object.assign(new Control(),{value:"0"}), ".gap-result":new Control(), ".apply-gap":new Control(), ".save-band":new Control(), tbody:new Control(), ".capital": new Control(), ".save-window":new Control(), ".first": Object.assign(new Control(),{options:[{textContent:"Jan"},{textContent:"Feb"}]}), ".last": new Control(), ".stock": new Control(), ".option": new Control(), button: new Control(), output: new Control()}
+  const fields = {input, ".ask":Object.assign(new Control(),{value:"3.2",defaultValue:"3.2"}),
+    ".bid":Object.assign(new Control(),{value:"5.1",defaultValue:"5.1"}), ".gap-limit":Object.assign(new Control(),{value:"0"}), ".gap-result":new Control(), ".apply-gap":new Control(), ".save-band":new Control(), tbody:new Control(), ".capital": new Control(), ".save-window":new Control(), ".first": Object.assign(new Control(),{options:[{textContent:"Jan"},{textContent:"Feb"}]}), ".last": new Control(), ".stock": new Control(), ".option": new Control(), button: new Control(), output: new Control()}
   for (const field of [fields[".capital"], fields[".stock"], fields[".option"]]) field.defaultValue = field.value = "0"
   const box = {dataset, closest:()=>section, hidden:true, querySelector: key => fields[key]}
   new Function("document","URL","setTimeout","Blob",script)(
@@ -446,4 +447,23 @@ print(json.dumps({k:html.unescape(v) for k,v in re.findall(r'data-([a-z]+)="([^"
   assert.equal(funding.tbody.children.length,0)
   funding.button.click()
   assert.equal(funding.tbody.children.length,2)
+}
+
+{
+  const quotes = previewBox(".premiums", {results:'{"lag":10,"gamma":-7}'}, "0")
+  const ask = quotes[".ask"], bid = quotes[".bid"]
+  ask.value = "3.30"
+  ask.input()
+  assert.match(quotes.output.textContent,/lag net \$0.00 · gamma net \$-17.00/)
+  bid.value = "5.20"
+  bid.input()
+  assert.match(quotes.output.textContent,/lag net \$10.00/)
+  for (const bad of ["", "-2", "1e308"]) {
+    ask.value = bad
+    ask.input()
+    assert.match(quotes.output.textContent,/non-negative/)
+  }
+  quotes.button.click()
+  assert.equal(ask.value,"3.2")
+  assert.equal(bid.value,"5.1")
 }
