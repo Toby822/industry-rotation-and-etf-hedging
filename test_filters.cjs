@@ -75,7 +75,7 @@ assert.equal(snapshot.table, "Industry ranks")
 function previewBox(selector, dataset, start) {
   const input = new Control()
   input.defaultValue = input.value = start
-  const fields = {input, ".gap-limit":Object.assign(new Control(),{value:"0"}), ".gap-result":new Control(), ".apply-gap":new Control(), ".save-band":new Control(), tbody:new Control(), ".capital": new Control(), ".first": new Control(), ".last": new Control(), ".stock": new Control(), ".option": new Control(), button: new Control(), output: new Control()}
+  const fields = {input, ".gap-limit":Object.assign(new Control(),{value:"0"}), ".gap-result":new Control(), ".apply-gap":new Control(), ".save-band":new Control(), tbody:new Control(), ".capital": new Control(), ".save-window":new Control(), ".first": Object.assign(new Control(),{options:[{textContent:"Jan"},{textContent:"Feb"}]}), ".last": new Control(), ".stock": new Control(), ".option": new Control(), button: new Control(), output: new Control()}
   for (const field of [fields[".capital"], fields[".stock"], fields[".option"]]) field.defaultValue = field.value = "0"
   const box = {dataset, closest:()=>section, hidden:true, querySelector: key => fields[key]}
   new Function("document","URL","setTimeout","Blob",script)(
@@ -408,4 +408,28 @@ print(json.dumps({k:html.unescape(v) for k,v in re.findall(r'data-([a-z]+)="([^"
   const bps = Number(rate(trades.Rank))
   assert(Math.abs(1.2 * (1 - bps / 10000) * .9 * (1 - bps / 5000) - 1) < 2e-7)
   assert.equal(feeBox.tbody.children[0].children.at(-1).textContent, bps.toFixed(3))
+}
+
+{
+  feeBox[".first"].selectedIndex = 1
+  feeBox.input.value = "25"
+  feeBox.input.input()
+  feeBox[".save-window"].click()
+  assert.equal(captured, "rotation-window.json")
+  const file = JSON.parse(blob.data)
+  assert.equal(file.report_source, "Synthetic example")
+  assert.equal(file.cost_bps_per_side,25)
+  assert.equal(file.portfolios.Rank.length,1)
+  const [period] = file.portfolios.Rank
+  assert.equal(period.entry,"Feb")
+  assert.equal(period.turnover,1)
+  assert.equal(period.fee,.25)
+  assert.equal(period.closing,99.75*.9)
+  feeBox[".last"].selectedIndex = 0
+  feeBox[".last"].change()
+  assert(feeBox[".save-window"].disabled)
+  captured = null
+  feeBox[".save-window"].click()
+  assert.equal(captured,null)
+  feeBox.button.click()
 }

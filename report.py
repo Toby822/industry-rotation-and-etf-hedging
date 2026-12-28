@@ -251,6 +251,7 @@ def fee_explorer(paths, bps):
             'This uses the selected returns retrospectively and ignores financing.</p>'
             '<p>Per 100 invested. Lost growth can be negative when the money spent on fees would have lost value.</p>'
             '<button type="button" class="back">Restore dates and cost</button>'
+            '<button type="button" class="back save-window">Save window ledger (JSON)</button>'
             '<p>Preview only. Each window starts in cash, pays for the first purchase and includes the full last period. '
             'Gaps are percentage points against all industries at the same rate. '
             'Other tables and charts keep the original dates and cost.</p></div>')
@@ -1774,6 +1775,11 @@ function reprice(periods, bps) {
 for (const box of document.querySelectorAll(".fee-preview")) {
   const periods = JSON.parse(box.dataset.periods)
   const costs = box.querySelector("tbody")
+  const saveWindow = box.querySelector(".save-window")
+  let snapshot
+  saveWindow.addEventListener("click", () => {
+    if (snapshot) saveJson("rotation-window.json", snapshot)
+  })
   const first = box.querySelector(".first")
   const last = box.querySelector(".last")
   const end = periods["All industries"].length - 1
@@ -1782,6 +1788,8 @@ for (const box of document.querySelectorAll(".fee-preview")) {
   const output = box.querySelector("output")
   function preview() {
     costs.replaceChildren()
+    saveWindow.disabled = true
+    snapshot = null
     const bps = Number(input.value)
     if (!input.value.trim() || !Number.isFinite(bps) || bps < 0 || bps >= 5000) {
       output.textContent = "Enter a rate from 0 up to, but excluding, 5000 bps."
@@ -1793,9 +1801,13 @@ for (const box of document.querySelectorAll(".fee-preview")) {
     }
     const windowOf = path => path.slice(first.selectedIndex, last.selectedIndex + 1)
     const base = reprice(windowOf(periods["All industries"]), bps)
+    const portfolios = {}
     output.textContent = Object.entries(periods).map(([name, path]) => {
       const selected = windowOf(path)
       const ledger = windowLedger(selected, bps)
+      portfolios[name] = ledger.map((row, i) => ({
+        entry:first.options[first.selectedIndex + i].textContent, ...row
+      }))
       const paid = ledger.reduce((sum, row) => sum + row.fee, 0)
       const gross = windowLedger(selected, 0).at(-1).closing
       const ending = ledger.at(-1).closing
@@ -1812,6 +1824,9 @@ for (const box of document.querySelectorAll(".fee-preview")) {
       return name + " " + (100 * net).toFixed(3) + "%" +
         (name === "All industries" ? "" : " (" + (gap > 0 ? "+" : "") + gap.toFixed(3) + " pp)")
     }).join(" · ")
+    snapshot = {schema_version:1, report_source:box.closest("section").querySelector("small").textContent,
+      cost_bps_per_side:bps, initial_capital:100, portfolios}
+    saveWindow.disabled = false
   }
   first.addEventListener("change", preview)
   last.addEventListener("change", preview)
