@@ -336,3 +336,7 @@ Choose **Save window ledger (JSON)** to audit the dated calculations outside the
 ### Trace overnight borrowing
 
 In **How much cash does the hedge tie up?**, enter available cash and the annual borrowing rate. Each line runs from the displayed close to the next supplied close. A Friday to Monday interval accrues three days of simple interest on the uncovered amount. The exit close starts no new loan.
+
+### Check late prices against fills
+
+Expand **What changed between the late quote and the fill?** in the hedge report. Signed shares traded times the change from late price to close give the extra cost. A sale above the reference price therefore shows a negative cost. The comparison keeps the executed trades fixed and cannot establish market impact.

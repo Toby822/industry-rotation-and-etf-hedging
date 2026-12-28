@@ -1144,3 +1144,14 @@ class ReportTests(unittest.TestCase):
         ties = json.loads(unescape(page.split('data-ties="')[1].split('"')[0]))
         self.assertEqual(ties["Rank"], [[1, 4]])
         self.assertEqual(ties["Top probability"], [[0, 5]])
+
+    def test_late_reference_respects_trade_direction_and_missing_quotes(self):
+        rows = list(hedge.example())
+        path = list(hedge.replay(rows, "lag"))
+        pairs = list(report.close_differences(rows, {"lag":path}))
+        self.assertEqual(len(pairs), 5)
+        self.assertAlmostEqual(pairs[0][-1], -10)
+        self.assertAlmostEqual(pairs[1][-1], .1)
+        self.assertIsNone(pairs[3][-1])
+        self.assertIn("Quoted decisions: 4 of 5", report.close_panel(rows, {"lag":path}))
+        self.assertNotIn("<table", report.close_panel([dict(r, late="") for r in rows], {"lag":path}))

@@ -1474,6 +1474,37 @@ def exit_panel(rows, ledgers, bps, fee):
             + "</details>")
 
 
+def close_differences(rows, ledgers):
+    """Signed extra cash spent at the close, fixing the actual trade size."""
+    for policy, path in ledgers.items():
+        for quote, fill in zip(rows[:-1], path[:-1], strict=True):
+            late = None if quote["late"] == "" else float(quote["late"])
+            trade = fill["trade"]
+            cost = None if late is None else trade * (fill["close"] - late)
+            yield policy, fill["date"], trade, late, fill["close"], cost
+
+
+def close_panel(rows, ledgers):
+    pairs = list(close_differences(rows, ledgers))
+    observed = sum(row["late"] != "" for row in rows[:-1])
+    if not observed:
+        return "<p>No late prices available for comparison with closing fills.</p>"
+    totals = {policy: fsum(cost for name, _, _, _, _, cost in pairs
+                           if name == policy and cost is not None) for policy in ledgers}
+    return ("<details><summary>What changed between the late quote and the fill?</summary>"
+            f"<p>Quoted decisions: {observed} of {len(rows) - 1}. Positive means a worse price "
+            "for that trade direction. Totals omit missing quotes and the exit. The late price "
+            "is a reference, with no assumption that a trade could execute there. "
+            "Closing fills already enter P&amp;L. Do not subtract this difference again.</p>"
+            + bars("Extra cost at the close on quoted decisions (USD)", totals, "+.3f")
+            + table("Late quote versus closing fill", ["Policy", "Date", "Signed trade",
+                     "Late", "Close", "Extra cost ($)"],
+                    ([name, day, trade, "—" if late is None else f"{late:g}", f"{close:g}",
+                      "—" if cost is None else f"{cost:+.4f}"]
+                     for name, day, trade, late, close, cost in pairs), sortable=range(2, 6))
+            + "</details>")
+
+
 def decision_panel(rows, band):
     data = []
     for quote, trade in zip(rows[:-1], band[:-1], strict=True):
@@ -1585,6 +1616,7 @@ def hedge_panel(rows, threshold, bps, fee):
             + outage_panel(rows, ledgers, threshold, bps, fee)
             + joint_panel(rows, ledgers, threshold, bps, fee)
             + decision_panel(rows, ledgers['band'])
+            + close_panel(rows, ledgers)
             + bid_panel(ledgers)
             + rebalance_panel(ledgers, rows, bps, fee)
             + funding_panel(ledgers)
