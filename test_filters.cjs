@@ -384,3 +384,17 @@ print(json.dumps({k:html.unescape(v) for k,v in re.findall(r'data-([a-z]+)="([^"
   cmp[".gap-limit"].input()
   assert.match(cmp[".gap-result"].textContent,/band 4 reached/)
 }
+
+{
+  const costRow = () => feeBox.tbody.children[0].children.map(c => c.textContent)
+  feeBox.input.value = "100"
+  feeBox.input.input()
+  assert.deepEqual(costRow(), ["Rank","108.0000","104.7816","3.3760","-0.1576","3.2184"])
+  feeBox[".first"].selectedIndex = 1
+  feeBox[".first"].change()
+  assert.deepEqual(costRow(), ["Rank","90.0000","89.1000","1.0000","-0.1000","0.9000"])
+  feeBox.input.value = ""
+  feeBox.input.input()
+  assert.equal(feeBox.tbody.children.length,0)
+  feeBox.button.click()
+}

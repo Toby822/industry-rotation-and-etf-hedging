@@ -324,3 +324,7 @@ In the band preview, read **Daily edge** for each of the six closes. The incomin
 ### Compare trading under a gap limit
 
 Choose **Reduce trading under a share gap limit**. Set the largest acceptable observed deviation from zero-band holdings. The tool compares all 101 integer bands by traded dollar value. **Preview this band** loads the result with your current fees. This is a retrospective path comparison and gives no guarantee on another path.
+
+### Reconcile costs for a custom window
+
+Change the entry dates and cost per side in the rotation report. Each portfolio starts with 100 in cash. **Paid** sums charges against opening net wealth. **Total drag** compares final wealth before and after costs. Their difference is the return forgone on the fees. The preview includes the first purchase and no extra liquidation.

@@ -243,6 +243,11 @@ def fee_explorer(paths, bps):
             '<label>Try a trading cost per side (bps) '
             f'<input type="number" min="0" step="any" value="{bps}"></label>'
             '<output aria-live="polite"></output>'
+            '<div class="scroll" role="region" tabindex="0" aria-label="Selected window costs">'
+            '<table aria-label="Window costs per 100 invested"><thead><tr><th>Portfolio</th>'
+            '<th>Gross ending</th><th>Net ending</th><th>Paid</th><th>Lost growth</th>'
+            '<th>Total drag</th></tr></thead><tbody></tbody></table></div>'
+            '<p>Per 100 invested. Lost growth can be negative when the money spent on fees would have lost value.</p>'
             '<button type="button" class="back">Restore dates and cost</button>'
             '<p>Preview only. Each window starts in cash, pays for the first purchase and includes the full last period. '
             'Gaps are percentage points against all industries at the same rate. '
@@ -1734,14 +1739,24 @@ for (const box of document.querySelectorAll(".trail")) {
   box.hidden = false
 }
 
+function windowLedger(periods, bps) {
+  let capital = 100
+  return periods.map(([gross, turnover], index) => {
+    const opening = capital
+    const traded = index === 0 ? 1 : turnover
+    const fee = opening * traded * bps / 10000
+    capital = (opening - fee) * (1 + gross)
+    return {opening, gross, turnover:traded, fee, closing:capital}
+  })
+}
+
 function reprice(periods, bps) {
-  // A fresh start buys the whole portfolio. Later trades retain their drifted weights.
-  return periods.reduce((wealth, [gross, turnover], index) =>
-    wealth * ((1 - (index === 0 ? 1 : turnover) * bps / 10000) * (1 + gross)), 1) - 1
+  return windowLedger(periods, bps).at(-1).closing / 100 - 1
 }
 
 for (const box of document.querySelectorAll(".fee-preview")) {
   const periods = JSON.parse(box.dataset.periods)
+  const costs = box.querySelector("tbody")
   const first = box.querySelector(".first")
   const last = box.querySelector(".last")
   const end = periods["All industries"].length - 1
@@ -1749,6 +1764,7 @@ for (const box of document.querySelectorAll(".fee-preview")) {
   const input = box.querySelector("input")
   const output = box.querySelector("output")
   function preview() {
+    costs.replaceChildren()
     const bps = Number(input.value)
     if (!input.value.trim() || !Number.isFinite(bps) || bps < 0 || bps >= 5000) {
       output.textContent = "Enter a rate from 0 up to, but excluding, 5000 bps."
@@ -1758,10 +1774,23 @@ for (const box of document.querySelectorAll(".fee-preview")) {
       output.textContent = "Choose a last entry on or after the first."
       return
     }
-    const replay = path => reprice(path.slice(first.selectedIndex, last.selectedIndex + 1), bps)
-    const base = replay(periods["All industries"])
+    const windowOf = path => path.slice(first.selectedIndex, last.selectedIndex + 1)
+    const base = reprice(windowOf(periods["All industries"]), bps)
     output.textContent = Object.entries(periods).map(([name, path]) => {
-      const net = replay(path)
+      const selected = windowOf(path)
+      const ledger = windowLedger(selected, bps)
+      const paid = ledger.reduce((sum, row) => sum + row.fee, 0)
+      const gross = windowLedger(selected, 0).at(-1).closing
+      const ending = ledger.at(-1).closing
+      const drag = gross - ending
+      const tr = document.createElement("tr")
+      for (const value of [name, gross, ending, paid, drag - paid, drag]) {
+        const td = document.createElement("td")
+        td.textContent = typeof value === "string" ? value : value.toFixed(4)
+        tr.append(td)
+      }
+      costs.append(tr)
+      const net = ending / 100 - 1
       const gap = 100 * (net - base)
       return name + " " + (100 * net).toFixed(3) + "%" +
         (name === "All industries" ? "" : " (" + (gap > 0 ? "+" : "") + gap.toFixed(3) + " pp)")
