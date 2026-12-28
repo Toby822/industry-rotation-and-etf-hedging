@@ -332,3 +332,7 @@ Change the entry dates and cost per side in the rotation report. Each portfolio 
 **Break-even bps** solves for the trading cost that reduces final wealth to the starting 100. A loss even before costs has no non-negative solution. If the portfolio still covers initial capital at the excluded upper bound, the table reports ≥ 5000. This is a cost sensitivity check on the selected history.
 
 Choose **Save window ledger (JSON)** to audit the dated calculations outside the browser. For each entry, multiply opening wealth by turnover and cost in bps divided by 10,000. Subtract this fee before applying the gross decimal return. The report source identifies the original run and `cost_bps_per_side` identifies the preview.
+
+### Trace overnight borrowing
+
+In **How much cash does the hedge tie up?**, enter available cash and the annual borrowing rate. Each line runs from the displayed close to the next supplied close. A Friday to Monday interval accrues three days of simple interest on the uncovered amount. The exit close starts no new loan.

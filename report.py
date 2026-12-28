@@ -1380,6 +1380,10 @@ def funding_explorer(ledgers):
             '<input type="number" value="5" step="any" min="0"></label>'
             '<label>Cash available (USD)<input class="capital" type="number" value="0" '
             'step="any" min="0"></label></div><output aria-live="polite"></output>'
+            '<div class="scroll" role="region" tabindex="0" aria-label="Borrowing by close">'
+            '<table aria-label="Funding intervals"><thead><tr><th>Policy</th><th>From close</th>'
+            '<th>Days</th><th>Deficit ($)</th><th>Borrowed ($)</th><th>Interest ($)</th></tr></thead>'
+            '<tbody></tbody></table></div>'
             '<button type="button" class="back">Restore funding assumptions</button>'
             '<p>Preview using the original trades. Only the deficit above available cash accrues '
             'interest. Cash itself earns nothing and is excluded from profit.</p></div>')
@@ -1847,15 +1851,28 @@ for (const box of document.querySelectorAll(".funding")) {
   const capital = box.querySelector(".capital")
   const output = box.querySelector("output")
   const fields = [rate, capital]
+  const intervals = box.querySelector("tbody")
   function preview() {
+    intervals.replaceChildren()
     if (fields.some(f => !f.value.trim() || !Number.isFinite(Number(f.value)) || Number(f.value) < 0)) {
       output.textContent = "Enter non-negative cash and annual rate."
       return
     }
     output.textContent = Object.entries(paths).map(([name, path]) => {
-      const borrowed = path.loans.reduce((sum, [, deficit, days]) =>
-        sum + Math.max(0, deficit - Number(capital.value)) * days, 0)
-      const interest = borrowed * (Number(rate.value) / 36500)
+      let interest = 0
+      for (const [day, deficit, days] of path.loans) {
+        const borrowed = Math.max(0, deficit - Number(capital.value))
+        const amount = borrowed * (Number(rate.value) / 36500) * days
+        interest += amount
+        const tr = document.createElement("tr")
+        for (const value of [name, day, days, deficit.toFixed(4), borrowed.toFixed(4),
+                             Number.isFinite(amount) ? amount.toFixed(4) : "Out of range"]) {
+          const td = document.createElement("td")
+          td.textContent = String(value)
+          tr.append(td)
+        }
+        intervals.append(tr)
+      }
       const net = path.net - interest
       return Number.isFinite(net) ? name + " · interest $" + interest.toFixed(2) +
         " · net $" + net.toFixed(2) : name + " · amount out of range"

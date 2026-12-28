@@ -433,3 +433,17 @@ print(json.dumps({k:html.unescape(v) for k,v in re.findall(r'data-([a-z]+)="([^"
   assert.equal(captured,null)
   feeBox.button.click()
 }
+
+{
+  const interval = i => funding.tbody.children[i].children.map(cell => cell.textContent)
+  assert.deepEqual(interval(1), ["band","Fri","3","730.0000","730.0000","0.6000"])
+  cash.value = "365"
+  cash.input()
+  assert.deepEqual(interval(0).slice(-2),["0.0000","0.0000"])
+  assert.deepEqual(interval(1).slice(-2),["365.0000","0.3000"])
+  funding.input.value = ""
+  funding.input.input()
+  assert.equal(funding.tbody.children.length,0)
+  funding.button.click()
+  assert.equal(funding.tbody.children.length,2)
+}
