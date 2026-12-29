@@ -348,3 +348,5 @@ Open **What exit bid covers the hedge costs?** Increase the entry ask by $0.10 p
 ### Compare net wealth paths
 
 Change the first entry, last entry or trading cost in the rotation preview. Each chart starts at 100 and adds one point per completed holding period. Compare the lows and highs on a common scale. The charts use equal horizontal spacing even if calendar intervals differ.
+
+Each path also dates its largest percentage fall from a running peak. The calculation includes starting cash, takes the latest equal peak before the first worst trough and checks for recovery only within the selected window. Dates label the entry of each completed period. Intraperiod losses are outside the data.

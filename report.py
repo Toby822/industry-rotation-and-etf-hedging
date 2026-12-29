@@ -251,7 +251,9 @@ def fee_explorer(paths, bps):
             '<th>Gross ending</th><th>Net ending</th><th>Paid</th><th>Lost growth</th>'
             '<th>Total drag</th><th>Break-even bps</th></tr></thead><tbody></tbody></table></div>'
             '<div class="window-paths"></div>'
-            '<p>Net wealth by holding period. All paths share a scale. The dashed line marks the initial 100.</p>'
+            '<p>Net wealth by holding period. All paths share a scale. The dashed line marks the initial 100. '
+            'Drawdown dates identify periods by entry. Recovery means the first subsequent period end '
+            'back at or above the peak.</p>'
             '<p>Break-even is the per-side rate that leaves 100 at the end. Rates are rounded. '
             'This uses the selected returns retrospectively and ignores financing.</p>'
             '<p>Per 100 invested. Lost growth can be negative when the money spent on fees would have lost value.</p>'
@@ -1810,6 +1812,25 @@ function windowLedger(periods, bps) {
   })
 }
 
+function windowDecline(values, rows) {
+  let high = 0, peak = 0, trough = 0, worst = 0
+  for (let i = 1; i < values.length; i++) {
+    if (values[i] >= values[high]) high = i
+    const drawdown = values[i] / values[high] - 1
+    if (drawdown < worst) {
+      worst = drawdown
+      peak = high
+      trough = i
+    }
+  }
+  if (!trough) return "No decline"
+  const label = i => i === 0 ? "Start" : rows[i - 1].entry
+  const recovery = values.findIndex((v,i) => i > trough && v >= values[peak])
+  return "Max drawdown " + (worst * 100).toFixed(2) + "% · " +
+    label(peak) + " → " + label(trough) + " · " +
+    (recovery < 0 ? "Unrecovered" : "Recovered " + label(recovery))
+}
+
 function drawWindowPaths(target, portfolios) {
   const paths = Object.entries(portfolios).map(([name, rows]) =>
     [name, [100, ...rows.map(r => r.closing)]])
@@ -1835,7 +1856,9 @@ function drawWindowPaths(target, portfolios) {
     const range = document.createElement("div")
     range.textContent = "Low " + values.reduce((a,b) => Math.min(a,b)).toFixed(2) +
       " · High " + values.reduce((a,b) => Math.max(a,b)).toFixed(2)
-    figure.append(title, chart, range)
+    const timing = document.createElement("div")
+    timing.textContent = windowDecline(values, portfolios[name])
+    figure.append(title, chart, range, timing)
     target.append(figure)
   }
 }

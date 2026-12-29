@@ -486,3 +486,20 @@ chartBox.input.input()
 assert.equal(charts.children.length, 0)
 const flat = previewBox(".fee-preview", {periods:'{"All industries":[[0,1]]}'}, "0")
 assert.equal(flat[".window-paths"].children[0].children[1].children[1].points, "0,40 240,40")
+
+// The peak can be starting capital. A new subwindow must forget earlier peaks.
+{
+  const drops = previewBox(".fee-preview", {periods:JSON.stringify({
+    Rank:[[-.5,1],[1,0]], "All industries":[[0,1],[-.25,0]]
+  })}, "0")
+  const timing = i => drops[".window-paths"].children[i].children[3].textContent
+  assert.equal(timing(0), "Max drawdown -50.00% · Start → Jan · Recovered Feb")
+  assert.equal(timing(1), "Max drawdown -25.00% · Jan → Feb · Unrecovered")
+  drops.input.value = "1"
+  drops.input.input()
+  assert.match(timing(0), /Unrecovered/)
+  drops[".first"].selectedIndex = 1
+  drops[".first"].change()
+  assert.equal(timing(0), "No decline")
+  assert.match(timing(1), /Start → Feb/)
+}
