@@ -243,6 +243,8 @@ def fee_explorer(paths, bps):
             '<div class="execution">'
             f'<label>First entry<select class="first">{options}</select></label>'
             f'<label>Last entry<select class="last">{options}</select></label></div>'
+            '<button class="back earlier" type="button">← Shift one period earlier</button> '
+            '<button class="back later" type="button">Shift one period later →</button>'
             '<label>Try a trading cost per side (bps) '
             f'<input type="number" min="0" step="any" value="{bps}"></label>'
             '<output aria-live="polite"></output>'
@@ -257,7 +259,7 @@ def fee_explorer(paths, bps):
             '<p>Break-even is the per-side rate that leaves 100 at the end. Rates are rounded. '
             'This uses the selected returns retrospectively and ignores financing.</p>'
             '<p>Per 100 invested. Lost growth can be negative when the money spent on fees would have lost value.</p>'
-            '<button type="button" class="back">Restore dates and cost</button>'
+            '<button type="button" class="back restore-window">Restore dates and cost</button>'
             '<button type="button" class="back save-window">Save window ledger (JSON)</button>'
             '<p>Preview only. Each window starts in cash, pays for the first purchase and includes the full last period. '
             'Gaps are percentage points against all industries at the same rate. '
@@ -1894,9 +1896,20 @@ for (const box of document.querySelectorAll(".fee-preview")) {
   const last = box.querySelector(".last")
   const end = periods["All industries"].length - 1
   last.selectedIndex = end
+  const earlier = box.querySelector(".earlier"), later = box.querySelector(".later")
+  function shift(step) {
+    first.selectedIndex += step
+    last.selectedIndex += step
+    preview()
+  }
+  earlier.addEventListener("click", () => shift(-1))
+  later.addEventListener("click", () => shift(1))
   const input = box.querySelector("input")
   const output = box.querySelector("output")
   function preview() {
+    const reversed = first.selectedIndex > last.selectedIndex
+    earlier.disabled = reversed || first.selectedIndex === 0
+    later.disabled = reversed || last.selectedIndex === end
     const charts = box.querySelector(".window-paths")
     charts.replaceChildren()
     costs.replaceChildren()
@@ -1907,7 +1920,7 @@ for (const box of document.querySelectorAll(".fee-preview")) {
       output.textContent = "Enter a rate from 0 up to, but excluding, 5000 bps."
       return
     }
-    if (first.selectedIndex > last.selectedIndex) {
+    if (reversed) {
       output.textContent = "Choose a last entry on or after the first."
       return
     }
@@ -1944,7 +1957,7 @@ for (const box of document.querySelectorAll(".fee-preview")) {
   first.addEventListener("change", preview)
   last.addEventListener("change", preview)
   input.addEventListener("input", preview)
-  box.querySelector("button").addEventListener("click", () => {
+  box.querySelector(".restore-window").addEventListener("click", () => {
     first.selectedIndex = 0
     last.selectedIndex = end
     input.value = input.defaultValue

@@ -78,6 +78,9 @@ function previewBox(selector, dataset, start) {
   const fields = {input, ".window-paths":new Control(), ".ask":Object.assign(new Control(),{value:"3.2",defaultValue:"3.2"}),
     ".bid":Object.assign(new Control(),{value:"5.1",defaultValue:"5.1"}), ".gap-limit":Object.assign(new Control(),{value:"0"}), ".gap-result":new Control(), ".apply-gap":new Control(), ".save-band":new Control(), tbody:new Control(), ".capital": new Control(), ".save-window":new Control(), ".first": Object.assign(new Control(),{options:[{textContent:"Jan"},{textContent:"Feb"}]}), ".last": new Control(), ".stock": new Control(), ".option": new Control(), button: new Control(), output: new Control()}
   for (const field of [fields[".capital"], fields[".stock"], fields[".option"]]) field.defaultValue = field.value = "0"
+  fields[".earlier"] = new Control()
+  fields[".later"] = new Control()
+  fields[".restore-window"] = fields.button
   const box = {dataset, closest:()=>section, hidden:true, querySelector: key => fields[key]}
   new Function("document","URL","setTimeout","Blob",script)(
     {...document, createElementNS:()=>new Control(), querySelectorAll: key => key === selector ? [box] : []},
@@ -502,4 +505,28 @@ assert.equal(flat[".window-paths"].children[0].children[1].children[1].points, "
   drops[".first"].change()
   assert.equal(timing(0), "No decline")
   assert.match(timing(1), /Start → Feb/)
+}
+
+{
+  const view = previewBox(".fee-preview", {periods:JSON.stringify(trades)}, "10")
+  const prev = view[".earlier"], next = view[".later"]
+  assert.ok(prev.disabled && next.disabled)
+  view[".last"].selectedIndex = 0
+  view[".last"].change()
+  assert.ok(prev.disabled && !next.disabled)
+  next.click()
+  assert.ok(!prev.disabled && next.disabled)
+  view[".save-window"].click()
+  const shifted = JSON.parse(blob.data)
+  assert.equal(shifted.portfolios.Rank.length, 1)
+  assert.equal(shifted.portfolios.Rank[0].entry, "Feb")
+  assert.equal(shifted.portfolios.Rank[0].fee, .1)
+  prev.click()
+  assert.equal(view[".first"].selectedIndex, 0)
+  assert.equal(view[".last"].selectedIndex, 0)
+  view[".first"].selectedIndex = 1
+  view[".first"].change()
+  assert.ok(prev.disabled && next.disabled)
+  view.button.click()
+  assert.equal(view[".last"].selectedIndex, 1)
 }
