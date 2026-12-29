@@ -1155,3 +1155,19 @@ class ReportTests(unittest.TestCase):
         self.assertIsNone(pairs[3][-1])
         self.assertIn("Quoted decisions: 4 of 5", report.close_panel(rows, {"lag":path}))
         self.assertNotIn("<table", report.close_panel([dict(r, late="") for r in rows], {"lag":path}))
+
+    def test_signal_timing_reports_age_and_missing_quote_without_inventing_times(self):
+        _, rows = report.source(Path(__file__).parent / "examples/put-timed.csv", hedge.example)
+        band = list(hedge.replay(rows, "band"))
+        times = list(report.decision_timing(rows, band))
+        self.assertEqual(len(times), 5)
+        self.assertEqual(times[0][:5], ["2025-03-03", "2025-02-28", 3, "15:30", "16:00"])
+        self.assertEqual(times[3][2:5], [1, "Missing quote", "16:00"])
+        self.assertTrue(times[3][-1].startswith("fallback"))
+        self.assertIn("Band signal timing", report.hedge_panel(rows, 5, 1, .65))
+        plain = list(hedge.example())
+        first = next(report.decision_timing(plain, list(hedge.replay(plain, "band"))))
+        self.assertEqual(first[1:5], ["Unverified", "Unknown", "Unverified", "Unverified"])
+        rows[0]["late_at"] = "2025-03-03T15:31"
+        with self.assertRaisesRegex(ValueError, "30 minutes"):
+            report.hedge_panel(rows, 5, 1, .65)

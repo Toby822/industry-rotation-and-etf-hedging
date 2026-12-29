@@ -356,3 +356,7 @@ For a rolling comparison, shorten the window and use **Shift one period later**.
 ### Find the funding rate that consumes the profit
 
 In **How much cash does the hedge tie up?**, vary the cash reserve. The break-even annual percentage equals net P&L before interest divided by the cost of one annual percentage point on the remaining loans, weighted by calendar days. No borrowing means the rate has no effect. A loss before interest cannot be recovered at a non-negative borrowing rate.
+
+### Audit the five hedge decisions
+
+Run `python report.py --study hedging --put examples/put-timed.csv --output timed.html` and open **How was the hedge target calculated?** The synthetic Monday entry uses Friday’s Greeks, three calendar days old. On 6 March the quote is absent and the signal falls back to lagged delta. The table leaves unsupplied dates and times unverified. It does not infer an exchange calendar.

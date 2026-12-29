@@ -1516,6 +1516,19 @@ def close_panel(rows, ledgers):
             + "</details>")
 
 
+def decision_timing(rows, band):
+    """Use only validated decision sessions. Liquidation needs no new signal."""
+    for quote, trade in zip(rows[:-1], band[:-1], strict=True):
+        observed = quote.get("greeks_date")
+        age = ((date.fromisoformat(trade["date"]) - date.fromisoformat(observed)).days
+               if observed else "Unknown")
+        late = quote["late_at"][-5:] if quote.get("late_at") else "Unverified"
+        if quote["late"] == "":
+            late = "Missing quote"
+        yield [trade["date"], observed or "Unverified", age,
+               late, quote["close_at"][-5:] if quote.get("close_at") else "Unverified", trade["source"]]
+
+
 def decision_panel(rows, band):
     data = []
     for quote, trade in zip(rows[:-1], band[:-1], strict=True):
@@ -1529,6 +1542,11 @@ def decision_panel(rows, band):
             "to get the delta change. Raw shares equal −100 times the updated delta. Round to the nearest "
             "integer (ties to even), limit to 0–100, then apply the band. Dashes mark a missing quote. "
             "The closing fill does not enter this signal.</p>"
+            + "<p>Greek age counts calendar days, including weekends. Times are exchange local. "
+            "A missing quote triggers a lagged signal. Unverified means no timestamp was supplied. "
+            "The final close only liquidates the position.</p>"
+            + table("Band signal timing", ["Decision", "Greeks dated", "Age (days)", "Late quote",
+                                           "Close", "Signal"], decision_timing(rows, band), sortable=(2,))
             + table("Band decision inputs", ["Date", "Prior delta", "Move", "Delta change",
                     "Raw shares", "Target", "Held", "Source"], data, sortable=range(1, 7)) + "</details>")
 
