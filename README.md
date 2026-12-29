@@ -360,3 +360,7 @@ In **How much cash does the hedge tie up?**, vary the cash reserve. The break-ev
 ### Audit the five hedge decisions
 
 Run `python report.py --study hedging --put examples/put-timed.csv --output timed.html` and open **How was the hedge target calculated?** The synthetic Monday entry uses Friday’s Greeks, three calendar days old. On 6 March the quote is absent and the signal falls back to lagged delta. The table leaves unsupplied dates and times unverified. It does not infer an exchange calendar.
+
+### Stress ETF execution in cents
+
+In **Stock execution costs**, try 0.5 cents per traded share. A purchase of 40 shares followed by a sale of 40 adds $0.40 to the reported costs. This is a hypothetical surcharge on absolute volume, independent of the stock fee in basis points. Set it to zero to recover the report P&L.

@@ -430,6 +430,32 @@ for (const box of document.querySelectorAll(".premiums")) {
   box.hidden = false
 }
 
+for (const box of document.querySelectorAll(".slippage")) {
+  const fills = JSON.parse(box.dataset.fills)
+  const input = box.querySelector("input")
+  const output = box.querySelector("output")
+  function preview() {
+    const cents = Number(input.value)
+    if (!input.value.trim() || !Number.isFinite(cents) || cents < 0) {
+      output.textContent = "Enter a non-negative number of cents."
+      return
+    }
+    output.textContent = Object.entries(fills).map(([name, {shares, net}]) => {
+      const cost = cents / 100 * shares
+      if (!Number.isFinite(net - cost)) return name + " · amount out of range"
+      return name + " · " + shares + " shares traded · extra $" + cost.toFixed(2) +
+        " · net $" + (net - cost).toFixed(2)
+    }).join(String.fromCharCode(10))
+  }
+  input.addEventListener("input", preview)
+  box.querySelector("button").addEventListener("click", () => {
+    input.value = input.defaultValue
+    preview()
+  })
+  preview()
+  box.hidden = false
+}
+
 for (const box of document.querySelectorAll(".funding")) {
   const paths = JSON.parse(box.dataset.loans)
   const rate = box.querySelector("input")

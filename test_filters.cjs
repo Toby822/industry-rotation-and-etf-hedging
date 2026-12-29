@@ -549,3 +549,17 @@ assert.equal(flat[".window-paths"].children[0].children[1].children[1].points, "
   rates[".capital"].input()
   assert.match(summary(), /lag .*No borrowing/)
 }
+
+{
+  const slip = previewBox(".slippage", {fills:'{"lag":{"shares":120,"net":1},"band":{"shares":0,"net":2}}'}, "1")
+  assert.match(slip.output.textContent,/120 shares traded · extra \$1.20 · net \$-0.20/)
+  assert.match(slip.output.textContent,/0 shares traded · extra \$0.00 · net \$2.00/)
+  slip.input.value = "0.5"
+  slip.input.input()
+  assert.match(slip.output.textContent,/extra \$0.60 · net \$0.40/)
+  slip.input.value = "-1"
+  slip.input.input()
+  assert.match(slip.output.textContent,/non-negative/)
+  slip.button.click()
+  assert.equal(slip.input.value, "1")
+}

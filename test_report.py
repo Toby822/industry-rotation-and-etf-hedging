@@ -1171,3 +1171,14 @@ class ReportTests(unittest.TestCase):
         rows[0]["late_at"] = "2025-03-03T15:31"
         with self.assertRaisesRegex(ValueError, "30 minutes"):
             report.hedge_panel(rows, 5, 1, .65)
+
+    def test_slippage_charges_both_sides_including_final_liquidation(self):
+        import json
+        from html import unescape
+
+        path = list(hedge.replay(hedge.example(), "band", 100))
+        page = report.slippage_explorer({"band": path})
+        fills = json.loads(unescape(page.split('data-fills="')[1].split('"')[0]))
+        self.assertGreater(path[0]["trade"], 0)
+        self.assertEqual(fills["band"]["shares"], 2 * path[0]["trade"])
+        self.assertEqual(fills["band"]["net"], path[-1]["net_pnl"])

@@ -1178,6 +1178,18 @@ def crossing_panel(ledgers, bps):
             + "</details>")
 
 
+def slippage_explorer(ledgers):
+    fills = {mode: dict(shares=sum(abs(r["trade"]) for r in path), net=path[-1]["net_pnl"])
+             for mode, path in ledgers.items()}
+    return (f'<div class="scenario slippage" data-fills="{escape(json.dumps(fills, allow_nan=False))}" hidden>'
+            '<label>Extra adverse slippage (US cents per ETF share)'
+            '<input type="number" value="1" min="0" step="any"></label>'
+            '<output aria-live="polite"></output>'
+            '<button type="button" class="back">Restore one cent</button>'
+            '<p>This adds a flat charge to both purchases and sales, including entry and exit. '
+            'It keeps reported fees and signals fixed. The bps table excludes this charge.</p></div>')
+
+
 def stock_cost_panel(ledgers, selected, fee):
     rows = []
     for rate, pnl in stock_fee_grid(ledgers, selected, fee):
@@ -1187,6 +1199,7 @@ def stock_cost_panel(ledgers, selected, fee):
     return ("<details><summary>Stock execution costs</summary>"
             "<p>Net P&amp;L in USD per put. Only the fee per dollar of stock traded changes. "
             "Option fees and holdings stay fixed. Zero bps removes stock fees only.</p>"
+            + slippage_explorer(ledgers)
             + table("Stock cost scenarios", ["Stock bps", "Lagged delta", "Gamma", "Band", "Band − gamma"], rows)
             + "</details>")
 
@@ -2008,6 +2021,32 @@ for (const box of document.querySelectorAll(".premiums")) {
     show()
   })
   show()
+  box.hidden = false
+}
+
+for (const box of document.querySelectorAll(".slippage")) {
+  const fills = JSON.parse(box.dataset.fills)
+  const input = box.querySelector("input")
+  const output = box.querySelector("output")
+  function preview() {
+    const cents = Number(input.value)
+    if (!input.value.trim() || !Number.isFinite(cents) || cents < 0) {
+      output.textContent = "Enter a non-negative number of cents."
+      return
+    }
+    output.textContent = Object.entries(fills).map(([name, {shares, net}]) => {
+      const cost = cents / 100 * shares
+      if (!Number.isFinite(net - cost)) return name + " · amount out of range"
+      return name + " · " + shares + " shares traded · extra $" + cost.toFixed(2) +
+        " · net $" + (net - cost).toFixed(2)
+    }).join(String.fromCharCode(10))
+  }
+  input.addEventListener("input", preview)
+  box.querySelector("button").addEventListener("click", () => {
+    input.value = input.defaultValue
+    preview()
+  })
+  preview()
   box.hidden = false
 }
 
