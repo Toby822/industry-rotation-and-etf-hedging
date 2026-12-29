@@ -530,3 +530,22 @@ assert.equal(flat[".window-paths"].children[0].children[1].children[1].points, "
   view.button.click()
   assert.equal(view[".last"].selectedIndex, 1)
 }
+
+{
+  const loans = [["Fri", 3650, 3], ["Mon", 7300, 1]]
+  const rates = previewBox(".funding", {loans:JSON.stringify({
+    lag:{net:5,loans}, gamma:{net:-1,loans}, band:{net:0,loans}
+  })}, "0")
+  const summary = () => rates.output.textContent
+  assert.match(summary(), /lag .*break-even 10.000% annual/)
+  assert.match(summary(), /gamma .*Loss before interest/)
+  assert.match(summary(), /band .*break-even 0.000% annual/)
+  rates[".capital"].value = "3650"
+  rates[".capital"].input()
+  rates.input.value = "50"
+  rates.input.input()
+  assert.match(summary(), /net \$0.00 · break-even 50.000% annual/)
+  rates[".capital"].value = "7300"
+  rates[".capital"].input()
+  assert.match(summary(), /lag .*No borrowing/)
+}

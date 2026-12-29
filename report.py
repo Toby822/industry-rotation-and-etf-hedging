@@ -1395,7 +1395,9 @@ def funding_explorer(ledgers):
             '<tbody></tbody></table></div>'
             '<button type="button" class="back">Restore funding assumptions</button>'
             '<p>Preview using the original trades. Only the deficit above available cash accrues '
-            'interest. Cash itself earns nothing and is excluded from profit.</p></div>')
+            'interest. Cash itself earns nothing and is excluded from profit. '
+            'Break-even is the annual rate at which simple interest consumes the entire net profit '
+            'after trading fees. It is independent of the trial rate.</p></div>')
 
 
 def funding_panel(ledgers):
@@ -2005,11 +2007,12 @@ for (const box of document.querySelectorAll(".funding")) {
       return
     }
     output.textContent = Object.entries(paths).map(([name, path]) => {
-      let interest = 0
+      let interest = 0, perPoint = 0
       for (const [day, deficit, days] of path.loans) {
         const borrowed = Math.max(0, deficit - Number(capital.value))
         const amount = borrowed * (Number(rate.value) / 36500) * days
         interest += amount
+        perPoint += borrowed / 36500 * days
         const tr = document.createElement("tr")
         for (const value of [name, day, days, deficit.toFixed(4), borrowed.toFixed(4),
                              Number.isFinite(amount) ? amount.toFixed(4) : "Out of range"]) {
@@ -2020,8 +2023,12 @@ for (const box of document.querySelectorAll(".funding")) {
         intervals.append(tr)
       }
       const net = path.net - interest
+      const limit = path.net < 0 ? "Loss before interest" :
+        perPoint === 0 ? "No borrowing" :
+        Number.isFinite(path.net / perPoint) && Number.isFinite(perPoint) ?
+          (path.net / perPoint).toFixed(3) + "% annual" : "Out of range"
       return Number.isFinite(net) ? name + " · interest $" + interest.toFixed(2) +
-        " · net $" + net.toFixed(2) : name + " · amount out of range"
+        " · net $" + net.toFixed(2) + " · break-even " + limit : name + " · amount out of range"
     }).join(String.fromCharCode(10))
   }
   for (const field of fields) field.addEventListener("input", preview)

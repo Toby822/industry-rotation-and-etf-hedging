@@ -352,3 +352,7 @@ Change the first entry, last entry or trading cost in the rotation preview. Each
 Each path also dates its largest percentage fall from a running peak. The calculation includes starting cash, takes the latest equal peak before the first worst trough and checks for recovery only within the selected window. Dates label the entry of each completed period. Intraperiod losses are outside the data.
 
 For a rolling comparison, shorten the window and use **Shift one period later**. Both dates move together and the fee stays fixed. Save the ledger after each move to compare windows of equal length, each with a fresh purchase from cash.
+
+### Find the funding rate that consumes the profit
+
+In **How much cash does the hedge tie up?**, vary the cash reserve. The break-even annual percentage equals net P&L before interest divided by the cost of one annual percentage point on the remaining loans, weighted by calendar days. No borrowing means the rate has no effect. A loss before interest cannot be recovered at a non-negative borrowing rate.
