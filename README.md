@@ -344,3 +344,7 @@ Expand **What changed between the late quote and the fill?** in the hedge report
 ### Stress put execution prices
 
 Open **What exit bid covers the hedge costs?** Increase the entry ask by $0.10 per share to reduce each policy’s result by $10 on the synthetic contract. Raising the exit bid by the same amount offsets the change. The preview isolates execution prices and does not recalculate Greeks.
+
+### Compare net wealth paths
+
+Change the first entry, last entry or trading cost in the rotation preview. Each chart starts at 100 and adds one point per completed holding period. Compare the lows and highs on a common scale. The charts use equal horizontal spacing even if calendar intervals differ.

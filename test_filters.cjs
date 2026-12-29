@@ -75,12 +75,12 @@ assert.equal(snapshot.table, "Industry ranks")
 function previewBox(selector, dataset, start) {
   const input = new Control()
   input.defaultValue = input.value = start
-  const fields = {input, ".ask":Object.assign(new Control(),{value:"3.2",defaultValue:"3.2"}),
+  const fields = {input, ".window-paths":new Control(), ".ask":Object.assign(new Control(),{value:"3.2",defaultValue:"3.2"}),
     ".bid":Object.assign(new Control(),{value:"5.1",defaultValue:"5.1"}), ".gap-limit":Object.assign(new Control(),{value:"0"}), ".gap-result":new Control(), ".apply-gap":new Control(), ".save-band":new Control(), tbody:new Control(), ".capital": new Control(), ".save-window":new Control(), ".first": Object.assign(new Control(),{options:[{textContent:"Jan"},{textContent:"Feb"}]}), ".last": new Control(), ".stock": new Control(), ".option": new Control(), button: new Control(), output: new Control()}
   for (const field of [fields[".capital"], fields[".stock"], fields[".option"]]) field.defaultValue = field.value = "0"
   const box = {dataset, closest:()=>section, hidden:true, querySelector: key => fields[key]}
   new Function("document","URL","setTimeout","Blob",script)(
-    {...document, querySelectorAll: key => key === selector ? [box] : []},
+    {...document, createElementNS:()=>new Control(), querySelectorAll: key => key === selector ? [box] : []},
     {createObjectURL(file){blob=file;return "blob:hedge"},revokeObjectURL(){}},
     fn=>fn(),class {constructor(parts){this.data=parts.join("")}})
   assert.equal(box.hidden, false)
@@ -467,3 +467,22 @@ print(json.dumps({k:html.unescape(v) for k,v in re.findall(r'data-([a-z]+)="([^"
   assert.equal(ask.value,"3.2")
   assert.equal(bid.value,"5.1")
 }
+
+// Net paths must use the same scale and redraw when changing dates and fees.
+const chartBox = previewBox(".fee-preview", {periods:JSON.stringify(trades)}, "0")
+const charts = chartBox[".window-paths"]
+const line = i => charts.children[i].children[1].children[1].points
+assert.equal(line(0), "0,75 120,5 240,47")
+assert.equal(charts.children[0].children[2].textContent, "Low 100.00 · High 120.00")
+assert.ok(Math.abs(Number(line(1).split(" ")[1].split(",")[1]) - 40) < 1e-10)
+chartBox[".first"].selectedIndex = 1
+chartBox[".first"].change()
+assert.equal(line(1), "0,5 240,5")
+chartBox.input.value = "100"
+chartBox.input.input()
+assert.equal(charts.children[0].children[0].textContent, "Rank · 89.10")
+chartBox.input.value = ""
+chartBox.input.input()
+assert.equal(charts.children.length, 0)
+const flat = previewBox(".fee-preview", {periods:'{"All industries":[[0,1]]}'}, "0")
+assert.equal(flat[".window-paths"].children[0].children[1].children[1].points, "0,40 240,40")

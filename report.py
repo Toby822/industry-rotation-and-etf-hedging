@@ -43,6 +43,9 @@ figure{margin:1.4rem 0}
 .overlaps meter{width:100%;display:block;accent-color:#007366}
 .overlaps{margin:12px 0;overflow-wrap:anywhere}
 .overlaps div{margin-bottom:10px}
+.window-paths{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(205px,100%),1fr));gap:12px;margin:12px 0}
+.window-paths figure{margin:0;background:white;border-radius:8px;padding:12px;font-size:.9rem}
+.window-paths svg{display:block;width:100%;height:76px;margin:8px 0}
 .scenario label{font-weight:650}
 .scenario input{width:100%;margin:12px 0;accent-color:#007366}
 .scenario output{display:block;margin-bottom:12px;font-variant-numeric:tabular-nums}
@@ -247,6 +250,8 @@ def fee_explorer(paths, bps):
             '<table aria-label="Window costs per 100 invested"><thead><tr><th>Portfolio</th>'
             '<th>Gross ending</th><th>Net ending</th><th>Paid</th><th>Lost growth</th>'
             '<th>Total drag</th><th>Break-even bps</th></tr></thead><tbody></tbody></table></div>'
+            '<div class="window-paths"></div>'
+            '<p>Net wealth by holding period. All paths share a scale. The dashed line marks the initial 100.</p>'
             '<p>Break-even is the per-side rate that leaves 100 at the end. Rates are rounded. '
             'This uses the selected returns retrospectively and ignores financing.</p>'
             '<p>Per 100 invested. Lost growth can be negative when the money spent on fees would have lost value.</p>'
@@ -1805,6 +1810,36 @@ function windowLedger(periods, bps) {
   })
 }
 
+function drawWindowPaths(target, portfolios) {
+  const paths = Object.entries(portfolios).map(([name, rows]) =>
+    [name, [100, ...rows.map(r => r.closing)]])
+  let low = 100, high = 100
+  for (const [, values] of paths) for (const value of values) {
+    low = Math.min(low, value)
+    high = Math.max(high, value)
+  }
+  const y = v => high === low ? 40 : 75 - 70 * (v - low) / (high - low)
+  const svgNode = (tag, attrs) => {
+    const node = document.createElementNS("http://www.w3.org/2000/svg", tag)
+    for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value)
+    return node
+  }
+  for (const [name, values] of paths) {
+    const figure = document.createElement("figure")
+    const title = document.createElement("figcaption")
+    title.textContent = name + " · " + values.at(-1).toFixed(2)
+    const chart = svgNode("svg", {viewBox:"0 0 240 80", preserveAspectRatio:"none", "aria-hidden":"true"})
+    const points = values.map((v,i) => (240 * i / (values.length - 1)) + "," + y(v)).join(" ")
+    chart.append(svgNode("line", {x1:0, x2:240, y1:y(100), y2:y(100), stroke:"#677688", "stroke-dasharray":"4 3"}),
+      svgNode("polyline", {points, stroke:"#00685a", fill:"none", "stroke-width":2.5, "vector-effect":"non-scaling-stroke"}))
+    const range = document.createElement("div")
+    range.textContent = "Low " + values.reduce((a,b) => Math.min(a,b)).toFixed(2) +
+      " · High " + values.reduce((a,b) => Math.max(a,b)).toFixed(2)
+    figure.append(title, chart, range)
+    target.append(figure)
+  }
+}
+
 function breakEvenRate(periods) {
   // The first purchase makes positive terminal wealth strictly decreasing in the rate.
   const gross = reprice(periods, 0)
@@ -1839,6 +1874,8 @@ for (const box of document.querySelectorAll(".fee-preview")) {
   const input = box.querySelector("input")
   const output = box.querySelector("output")
   function preview() {
+    const charts = box.querySelector(".window-paths")
+    charts.replaceChildren()
     costs.replaceChildren()
     saveWindow.disabled = true
     snapshot = null
@@ -1876,6 +1913,7 @@ for (const box of document.querySelectorAll(".fee-preview")) {
       return name + " " + (100 * net).toFixed(3) + "%" +
         (name === "All industries" ? "" : " (" + (gap > 0 ? "+" : "") + gap.toFixed(3) + " pp)")
     }).join(" · ")
+    drawWindowPaths(charts, portfolios)
     snapshot = {schema_version:1, report_source:box.closest("section").querySelector("small").textContent,
       cost_bps_per_side:bps, initial_capital:100, portfolios}
     saveWindow.disabled = false
