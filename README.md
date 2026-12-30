@@ -364,3 +364,7 @@ Run `python report.py --study hedging --put examples/put-timed.csv --output time
 ### Stress ETF execution in cents
 
 In **Stock execution costs**, try 0.5 cents per traded share. A purchase of 40 shares followed by a sale of 40 adds $0.40 to the reported costs. This is a hypothetical surcharge on absolute volume, independent of the stock fee in basis points. Set it to zero to recover the report P&L.
+
+### Combine share slippage and borrowing
+
+In **How much cash does the hedge tie up?**, enter 1 cent of ETF slippage and compare the overnight balances with zero slippage. Every fill reduces cash by the absolute shares traded times the surcharge. Positive balances absorb costs before borrowing starts. The closing trade affects final P&L only. The preview keeps signals and original fees fixed and charges simple interest without financing past interest.

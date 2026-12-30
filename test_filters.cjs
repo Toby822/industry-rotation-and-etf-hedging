@@ -78,6 +78,7 @@ function previewBox(selector, dataset, start) {
   const fields = {input, ".window-paths":new Control(), ".ask":Object.assign(new Control(),{value:"3.2",defaultValue:"3.2"}),
     ".bid":Object.assign(new Control(),{value:"5.1",defaultValue:"5.1"}), ".gap-limit":Object.assign(new Control(),{value:"0"}), ".gap-result":new Control(), ".apply-gap":new Control(), ".save-band":new Control(), tbody:new Control(), ".capital": new Control(), ".save-window":new Control(), ".first": Object.assign(new Control(),{options:[{textContent:"Jan"},{textContent:"Feb"}]}), ".last": new Control(), ".stock": new Control(), ".option": new Control(), button: new Control(), output: new Control()}
   for (const field of [fields[".capital"], fields[".stock"], fields[".option"]]) field.defaultValue = field.value = "0"
+  fields[".fund-slip"] = Object.assign(new Control(), {value:"0",defaultValue:"0"})
   fields[".earlier"] = new Control()
   fields[".later"] = new Control()
   fields[".restore-window"] = fields.button
@@ -231,7 +232,7 @@ assert.equal(feeBox[".first"].selectedIndex, 0)
 assert.match(feeBox.output.textContent, /Rank 8.000%/)
 
 const funding = previewBox(".funding", {loans: JSON.stringify({
-  band:{net:20, loans:[["Thu",365,1],["Fri",730,3]]}
+  band:{net:20, volume:[1,1,2], cash:[-365,-730], loans:[["Thu",365,1],["Fri",730,3]]}
 })}, "10")
 assert.match(funding.output.textContent, /interest \$0.70 · net \$19.30/)
 const cash = funding[".capital"]
@@ -532,9 +533,9 @@ assert.equal(flat[".window-paths"].children[0].children[1].children[1].points, "
 }
 
 {
-  const loans = [["Fri", 3650, 3], ["Mon", 7300, 1]]
+  const data = {loans:[["Fri", 3650, 3], ["Mon", 7300, 1]],volume:[1,1,2],cash:[-3650,-7300]}
   const rates = previewBox(".funding", {loans:JSON.stringify({
-    lag:{net:5,loans}, gamma:{net:-1,loans}, band:{net:0,loans}
+    lag:{net:5,...data}, gamma:{net:-1,...data}, band:{net:0,...data}
   })}, "0")
   const summary = () => rates.output.textContent
   assert.match(summary(), /lag .*break-even 10.000% annual/)
@@ -562,4 +563,26 @@ assert.equal(flat[".window-paths"].children[0].children[1].children[1].points, "
   assert.match(slip.output.textContent,/non-negative/)
   slip.button.click()
   assert.equal(slip.input.value, "1")
+}
+
+{
+  // A positive balance absorbs part of the first purchase cost. Friday carries three nights.
+  const trial = previewBox(".funding",{loans:JSON.stringify({
+    band:{net:10,loans:[["Thu",0,1],["Fri",10,3]],cash:[.75,-10],volume:[100,20,80]}
+  })},"365")
+  const slip = trial[".fund-slip"]
+  slip.value = "1"
+  slip.input()
+  assert.equal(trial.tbody.children[0].children[3].textContent, "0.2500")
+  assert.equal(trial.tbody.children[1].children[3].textContent, "11.2000")
+  assert.match(trial.output.textContent,/slippage \$2.00 · interest \$0.34 · net \$7.66/)
+  trial[".capital"].value="12"
+  trial[".capital"].input()
+  assert.match(trial.output.textContent,/net \$8.00 · break-even No borrowing/)
+  slip.value="-1"
+  slip.input()
+  assert.equal(trial.tbody.children.length,0)
+  trial.button.click()
+  assert.equal(slip.value,"0")
+  assert.match(trial.output.textContent,/net \$9.70/)
 }

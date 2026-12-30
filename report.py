@@ -1395,19 +1395,26 @@ def funding_exposure(path):
 
 
 def funding_explorer(ledgers):
-    data = {name: dict(net=path[-1]["net_pnl"], loans=list(funding_intervals(path)))
+    data = {name: dict(net=path[-1]["net_pnl"], loans=list(funding_intervals(path)),
+                       cash=[r["cash"] for r in path[:-1]],
+                       volume=[abs(r["trade"]) for r in path])
             for name, path in ledgers.items()}
     return (f'<div class="scenario funding" data-loans="{escape(json.dumps(data, allow_nan=False))}" hidden>'
             '<div class="execution"><label>Annual borrowing rate (%)'
             '<input type="number" value="5" step="any" min="0"></label>'
             '<label>Cash available (USD)<input class="capital" type="number" value="0" '
-            'step="any" min="0"></label></div><output aria-live="polite"></output>'
+            'step="any" min="0"></label>'
+            '<label>Extra ETF slippage (US cents per share)'
+            '<input class="fund-slip" type="number" min="0" step="any" value="0"></label></div>'
+            '<output aria-live="polite"></output>'
             '<div class="scroll" role="region" tabindex="0" aria-label="Borrowing by close">'
             '<table aria-label="Funding intervals"><thead><tr><th>Policy</th><th>From close</th>'
             '<th>Days</th><th>Deficit ($)</th><th>Borrowed ($)</th><th>Interest ($)</th></tr></thead>'
             '<tbody></tbody></table></div>'
             '<button type="button" class="back">Restore funding assumptions</button>'
-            '<p>Preview using the original trades. Only the deficit above available cash accrues '
+            '<p>Slippage reduces cash from each fill onwards. Exit slippage reduces profit without '
+            'another night of borrowing. This control is independent of Stock execution costs. '
+            'Only the deficit above available cash accrues '
             'interest. Cash itself earns nothing and is excluded from profit. '
             'Break-even is the annual rate at which simple interest consumes the entire net profit '
             'after trading fees. It is independent of the trial rate.</p></div>')
@@ -2055,17 +2062,22 @@ for (const box of document.querySelectorAll(".funding")) {
   const rate = box.querySelector("input")
   const capital = box.querySelector(".capital")
   const output = box.querySelector("output")
-  const fields = [rate, capital]
+  const slip = box.querySelector(".fund-slip")
+  const fields = [rate, capital, slip]
   const intervals = box.querySelector("tbody")
   function preview() {
     intervals.replaceChildren()
     if (fields.some(f => !f.value.trim() || !Number.isFinite(Number(f.value)) || Number(f.value) < 0)) {
-      output.textContent = "Enter non-negative cash and annual rate."
+      output.textContent = "Enter non-negative cash, annual rate and slippage."
       return
     }
     output.textContent = Object.entries(paths).map(([name, path]) => {
       let interest = 0, perPoint = 0
-      for (const [day, deficit, days] of path.loans) {
+      const charge = Number(slip.value) / 100
+      let traded = 0
+      for (const [i, [day, original, days]] of path.loans.entries()) {
+        traded += path.volume[i]
+        const deficit = charge ? Math.max(0, traded * charge - path.cash[i]) : original
         const borrowed = Math.max(0, deficit - Number(capital.value))
         const amount = borrowed * (Number(rate.value) / 36500) * days
         interest += amount
@@ -2079,12 +2091,14 @@ for (const box of document.querySelectorAll(".funding")) {
         }
         intervals.append(tr)
       }
-      const net = path.net - interest
-      const limit = path.net < 0 ? "Loss before interest" :
+      const cost = (traded + path.volume.at(-1)) * charge
+      const beforeInterest = path.net - cost
+      const net = beforeInterest - interest
+      const limit = beforeInterest < 0 ? "Loss before interest" :
         perPoint === 0 ? "No borrowing" :
-        Number.isFinite(path.net / perPoint) && Number.isFinite(perPoint) ?
-          (path.net / perPoint).toFixed(3) + "% annual" : "Out of range"
-      return Number.isFinite(net) ? name + " · interest $" + interest.toFixed(2) +
+        Number.isFinite(beforeInterest / perPoint) && Number.isFinite(perPoint) ?
+          (beforeInterest / perPoint).toFixed(3) + "% annual" : "Out of range"
+      return Number.isFinite(net) ? name + " · slippage $" + cost.toFixed(2) + " · interest $" + interest.toFixed(2) +
         " · net $" + net.toFixed(2) + " · break-even " + limit : name + " · amount out of range"
     }).join(String.fromCharCode(10))
   }

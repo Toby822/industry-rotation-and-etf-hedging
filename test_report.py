@@ -1058,6 +1058,8 @@ class ReportTests(unittest.TestCase):
         page = report.funding_explorer({"gamma": path})
         data = json.loads(unescape(page.split('data-loans="')[1].split('"')[0]))["gamma"]
         self.assertEqual(data["net"], path[-1]["cash"])
+        self.assertEqual(data["volume"], [abs(r["trade"]) for r in path])
+        self.assertEqual(data["cash"], [r["cash"] for r in path[:-1]])
         self.assertEqual([row[-1] for row in data["loans"]], [1, 1, 1, 1, 3])
         exposure = sum(amount * span for _, amount, span in data["loans"])
         self.assertAlmostEqual(exposure / 36500, report.funding_exposure(path)[-1])
