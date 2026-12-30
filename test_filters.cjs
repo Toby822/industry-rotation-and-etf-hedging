@@ -78,6 +78,7 @@ function previewBox(selector, dataset, start) {
   const fields = {input, ".window-paths":new Control(), ".ask":Object.assign(new Control(),{value:"3.2",defaultValue:"3.2"}),
     ".bid":Object.assign(new Control(),{value:"5.1",defaultValue:"5.1"}), ".gap-limit":Object.assign(new Control(),{value:"0"}), ".gap-result":new Control(), ".apply-gap":new Control(), ".save-band":new Control(), tbody:new Control(), ".capital": new Control(), ".save-window":new Control(), ".first": Object.assign(new Control(),{options:[{textContent:"Jan"},{textContent:"Feb"}]}), ".last": new Control(), ".stock": new Control(), ".option": new Control(), button: new Control(), output: new Control()}
   for (const field of [fields[".capital"], fields[".stock"], fields[".option"]]) field.defaultValue = field.value = "0"
+  fields[".save-funding"] = new Control()
   fields[".fund-slip"] = Object.assign(new Control(), {value:"0",defaultValue:"0"})
   fields[".earlier"] = new Control()
   fields[".later"] = new Control()
@@ -585,4 +586,34 @@ assert.equal(flat[".window-paths"].children[0].children[1].children[1].points, "
   trial.button.click()
   assert.equal(slip.value,"0")
   assert.match(trial.output.textContent,/net \$9.70/)
+}
+
+{
+  const save = funding[".save-funding"]
+  funding[".fund-slip"].value = "0.5"
+  funding[".fund-slip"].input()
+  save.click()
+  assert.equal(captured,"hedge-funding.json")
+  const audit = JSON.parse(blob.data)
+  assert.equal(audit.report_source,"Synthetic example")
+  assert.equal(audit.annual_percent,10)
+  assert.equal(audit.cents_per_share,0.5)
+  const policy = audit.policies.band
+  assert.equal(policy.total_slippage,.02)
+  assert.equal(policy.exit_shares_traded,2)
+  assert.equal(policy.intervals.length,2)
+  assert.equal(policy.intervals[1].borrowed,730.01)
+  assert.equal(policy.total_interest,policy.intervals.reduce((s,r)=>s+r.interest,0))
+  assert.equal(policy.adjusted_net,20-.02-policy.total_interest)
+  for (const bad of ["", "1e308"]) {
+    funding.input.value = "1e308"
+    funding[".fund-slip"].value=bad
+    funding[".fund-slip"].input()
+    assert(save.disabled)
+    const before = blob
+    save.click()
+    assert.equal(blob,before)
+  }
+  funding.button.click()
+  assert(!save.disabled)
 }

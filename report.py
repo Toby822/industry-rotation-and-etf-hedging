@@ -1412,6 +1412,7 @@ def funding_explorer(ledgers):
             '<th>Days</th><th>Deficit ($)</th><th>Borrowed ($)</th><th>Interest ($)</th></tr></thead>'
             '<tbody></tbody></table></div>'
             '<button type="button" class="back">Restore funding assumptions</button>'
+            '<button type="button" class="back save-funding">Save funding ledger (JSON)</button>'
             '<p>Slippage reduces cash from each fill onwards. Exit slippage reduces profit without '
             'another night of borrowing. This control is independent of Stock execution costs. '
             'Only the deficit above available cash accrues '
@@ -2064,14 +2065,24 @@ for (const box of document.querySelectorAll(".funding")) {
   const output = box.querySelector("output")
   const slip = box.querySelector(".fund-slip")
   const fields = [rate, capital, slip]
+  const save = box.querySelector(".save-funding")
+  let snapshot
+  save.addEventListener("click", () => {
+    if (snapshot) saveJson("hedge-funding.json", snapshot)
+  })
   const intervals = box.querySelector("tbody")
   function preview() {
     intervals.replaceChildren()
+    save.disabled = true
+    snapshot = null
     if (fields.some(f => !f.value.trim() || !Number.isFinite(Number(f.value)) || Number(f.value) < 0)) {
       output.textContent = "Enter non-negative cash, annual rate and slippage."
       return
     }
+    const policies = {}
+    let valid = true
     output.textContent = Object.entries(paths).map(([name, path]) => {
+      const ledger = []
       let interest = 0, perPoint = 0
       const charge = Number(slip.value) / 100
       let traded = 0
@@ -2082,6 +2093,8 @@ for (const box of document.querySelectorAll(".funding")) {
         const amount = borrowed * (Number(rate.value) / 36500) * days
         interest += amount
         perPoint += borrowed / 36500 * days
+        ledger.push({from_close:day, days, original_cash:path.cash[i], shares_traded:path.volume[i],
+          cumulative_slippage:traded * charge, deficit, borrowed, interest:amount})
         const tr = document.createElement("tr")
         for (const value of [name, day, days, deficit.toFixed(4), borrowed.toFixed(4),
                              Number.isFinite(amount) ? amount.toFixed(4) : "Out of range"]) {
@@ -2094,6 +2107,9 @@ for (const box of document.querySelectorAll(".funding")) {
       const cost = (traded + path.volume.at(-1)) * charge
       const beforeInterest = path.net - cost
       const net = beforeInterest - interest
+      if (!Number.isFinite(net)) valid = false
+      policies[name] = {intervals:ledger, exit_shares_traded:path.volume.at(-1),
+        original_net:path.net, total_slippage:cost, total_interest:interest, adjusted_net:net}
       const limit = beforeInterest < 0 ? "Loss before interest" :
         perPoint === 0 ? "No borrowing" :
         Number.isFinite(beforeInterest / perPoint) && Number.isFinite(perPoint) ?
@@ -2101,6 +2117,12 @@ for (const box of document.querySelectorAll(".funding")) {
       return Number.isFinite(net) ? name + " · slippage $" + cost.toFixed(2) + " · interest $" + interest.toFixed(2) +
         " · net $" + net.toFixed(2) + " · break-even " + limit : name + " · amount out of range"
     }).join(String.fromCharCode(10))
+    if (valid) {
+      snapshot = {schema_version:1, report_source:box.closest("section").querySelector("small").textContent,
+        currency:"USD", day_count:"ACT/365 simple", cash_available:Number(capital.value),
+        annual_percent:Number(rate.value), cents_per_share:Number(slip.value), policies}
+      save.disabled = false
+    }
   }
   for (const field of fields) field.addEventListener("input", preview)
   box.querySelector("button").addEventListener("click", () => {

@@ -368,3 +368,5 @@ In **Stock execution costs**, try 0.5 cents per traded share. A purchase of 40 s
 ### Combine share slippage and borrowing
 
 In **How much cash does the hedge tie up?**, enter 1 cent of ETF slippage and compare the overnight balances with zero slippage. Every fill reduces cash by the absolute shares traded times the surcharge. Positive balances absorb costs before borrowing starts. The closing trade affects final P&L only. The preview keeps signals and original fees fixed and charges simple interest without financing past interest.
+
+Use **Save funding ledger (JSON)** to check the result outside the browser. For each policy, sum interval interest and subtract it and total slippage from the original net. The ledger includes exit volume separately because liquidation starts no new interval. All monetary amounts are USD except the explicitly labelled cents per share.
