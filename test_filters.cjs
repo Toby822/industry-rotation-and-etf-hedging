@@ -78,6 +78,7 @@ function previewBox(selector, dataset, start) {
   const fields = {input, ".window-paths":new Control(), ".ask":Object.assign(new Control(),{value:"3.2",defaultValue:"3.2"}),
     ".bid":Object.assign(new Control(),{value:"5.1",defaultValue:"5.1"}), ".gap-limit":Object.assign(new Control(),{value:"0"}), ".gap-result":new Control(), ".apply-gap":new Control(), ".save-band":new Control(), tbody:new Control(), ".capital": new Control(), ".save-window":new Control(), ".first": Object.assign(new Control(),{options:[{textContent:"Jan"},{textContent:"Feb"}]}), ".last": new Control(), ".stock": new Control(), ".option": new Control(), button: new Control(), output: new Control()}
   for (const field of [fields[".capital"], fields[".stock"], fields[".option"]]) field.defaultValue = field.value = "0"
+  for (const key of [".lost-edge",".edge-rows",".edge-count"]) fields[key] = new Control()
   fields[".save-funding"] = new Control()
   fields[".fund-slip"] = Object.assign(new Control(), {value:"0",defaultValue:"0"})
   fields[".earlier"] = new Control()
@@ -616,4 +617,28 @@ assert.equal(flat[".window-paths"].children[0].children[1].children[1].points, "
   }
   funding.button.click()
   assert(!save.disabled)
+}
+
+{
+  const view = previewBox(".fee-preview", {periods:JSON.stringify({
+    Rank:[[.005,2],[.005,2]], Tie:[[0,1],[0,2]], "All industries":[[0,0],[0,.5]]
+  })}, "100")
+  const edges = view[".edge-rows"]
+  assert.equal(edges.children.length,1)
+  const cells = edges.children[0].children.map(c=>c.textContent)
+  assert.deepEqual(cells,["Feb","Rank","0.5000","-1.0100","2.0000","0.5000"])
+  view[".save-window"].click()
+  const [loss] = JSON.parse(blob.data).lost_edges
+  assert.equal(loss.entry,"Feb")
+  assert(Math.abs(loss.netGap + .0101)<1e-12)
+  view[".first"].selectedIndex = 1
+  view[".first"].change()
+  assert.equal(edges.children.length,0)
+  view.input.value = ""
+  view.input.input()
+  assert(view[".lost-edge"].hidden)
+  view.button.click()
+  view.input.value = "0"
+  view.input.input()
+  assert.equal(edges.children.length,0)
 }

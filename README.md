@@ -370,3 +370,7 @@ In **Stock execution costs**, try 0.5 cents per traded share. A purchase of 40 s
 In **How much cash does the hedge tie up?**, enter 1 cent of ETF slippage and compare the overnight balances with zero slippage. Every fill reduces cash by the absolute shares traded times the surcharge. Positive balances absorb costs before borrowing starts. The closing trade affects final P&L only. The preview keeps signals and original fees fixed and charges simple interest without financing past interest.
 
 Use **Save funding ledger (JSON)** to check the result outside the browser. For each policy, sum interval interest and subtract it and total slippage from the original net. The ledger includes exit volume separately because liquidation starts no new interval. All monetary amounts are USD except the explicitly labelled cents per share.
+
+### Locate an advantage erased by fees
+
+Raise the per-side rate in the rotation window. **When did costs erase an advantage?** lists only periods where a strategy beat all industries gross but tied or fell behind net. Both portfolios pay on their own turnover before earning the holding return. The first entry always has identical purchase turnover. The window JSON includes `lost_edges` with gaps as decimal returns, while the table displays percentage points.

@@ -256,6 +256,16 @@ def fee_explorer(paths, bps):
             '<p>Net wealth by holding period. All paths share a scale. The dashed line marks the initial 100. '
             'Drawdown dates identify periods by entry. Recovery means the first subsequent period end '
             'back at or above the peak.</p>'
+            '<div class="lost-edge" hidden>'
+            '<h4>When did costs erase an advantage?</h4>'
+            '<p class="edge-count" role="status"></p>'
+            '<div class="scroll" role="region" tabindex="0" aria-label="Lost advantages">'
+            '<table aria-label="Period leads erased by trading costs"><thead><tr>'
+            '<th>Entry</th><th>Portfolio</th><th>Gross lead (pp)</th><th>Net gap (pp)</th>'
+            '<th>Turnover</th><th>All industries turnover</th></tr></thead>'
+            '<tbody class="edge-rows"></tbody></table></div>'
+            '<p>Each row compares a single holding period against all industries at the same fee. '
+            'Turnover is traded value divided by opening wealth. Both sides start the window in cash.</p></div>'
             '<p>Break-even is the per-side rate that leaves 100 at the end. Rates are rounded. '
             'This uses the selected returns retrospectively and ignores financing.</p>'
             '<p>Per 100 invested. Lost growth can be negative when the money spent on fees would have lost value.</p>'
@@ -1855,6 +1865,25 @@ function windowLedger(periods, bps) {
   })
 }
 
+function lostEdges(portfolios, bps) {
+  const benchmark = portfolios["All industries"]
+  const net = row => (1 - row.turnover * bps / 10000) * (1 + row.gross) - 1
+  const losses = []
+  for (const [i, base] of benchmark.entries()) {
+    for (const [name, path] of Object.entries(portfolios)) {
+      if (name === "All industries") continue
+      const row = path[i]
+      const grossGap = row.gross - base.gross
+      const netGap = net(row) - net(base)
+      if (grossGap > 0 && row.turnover > base.turnover && netGap <= 0 && bps > 0) {
+        losses.push({entry:row.entry, name, grossGap, netGap,
+          turnover:row.turnover, benchmarkTurnover:base.turnover})
+      }
+    }
+  }
+  return losses
+}
+
 function windowDecline(values, rows) {
   let high = 0, peak = 0, trough = 0, worst = 0
   for (let i = 1; i < values.length; i++) {
@@ -1954,6 +1983,11 @@ for (const box of document.querySelectorAll(".fee-preview")) {
     const charts = box.querySelector(".window-paths")
     charts.replaceChildren()
     costs.replaceChildren()
+    const edgePanel = box.querySelector(".lost-edge")
+    const edges = box.querySelector(".edge-rows")
+    edgePanel.hidden = true
+    edges.replaceChildren()
+    box.querySelector(".edge-count").textContent = ""
     saveWindow.disabled = true
     snapshot = null
     const bps = Number(input.value)
@@ -1991,8 +2025,23 @@ for (const box of document.querySelectorAll(".fee-preview")) {
         (name === "All industries" ? "" : " (" + (gap > 0 ? "+" : "") + gap.toFixed(3) + " pp)")
     }).join(" · ")
     drawWindowPaths(charts, portfolios)
+    const lost = lostEdges(portfolios, bps)
+    for (const row of lost) {
+      const tr = document.createElement("tr")
+      for (const value of [row.entry, row.name, (100 * row.grossGap).toFixed(4),
+          (100 * row.netGap).toFixed(4), row.turnover.toFixed(4), row.benchmarkTurnover.toFixed(4)]) {
+        const td = document.createElement("td")
+        td.textContent = value
+        tr.append(td)
+      }
+      edges.append(tr)
+    }
+    edgePanel.hidden = false
+    box.querySelector(".edge-count").textContent = lost.length ?
+      lost.length + " positive gross leads became ties or losses after costs." :
+      "No positive gross lead disappeared at this rate."
     snapshot = {schema_version:1, report_source:box.closest("section").querySelector("small").textContent,
-      cost_bps_per_side:bps, initial_capital:100, portfolios}
+      cost_bps_per_side:bps, initial_capital:100, portfolios, lost_edges:lost}
     saveWindow.disabled = false
   }
   first.addEventListener("change", preview)

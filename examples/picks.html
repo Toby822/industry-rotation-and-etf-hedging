@@ -253,6 +253,25 @@ function windowLedger(periods, bps) {
   })
 }
 
+function lostEdges(portfolios, bps) {
+  const benchmark = portfolios["All industries"]
+  const net = row => (1 - row.turnover * bps / 10000) * (1 + row.gross) - 1
+  const losses = []
+  for (const [i, base] of benchmark.entries()) {
+    for (const [name, path] of Object.entries(portfolios)) {
+      if (name === "All industries") continue
+      const row = path[i]
+      const grossGap = row.gross - base.gross
+      const netGap = net(row) - net(base)
+      if (grossGap > 0 && row.turnover > base.turnover && netGap <= 0 && bps > 0) {
+        losses.push({entry:row.entry, name, grossGap, netGap,
+          turnover:row.turnover, benchmarkTurnover:base.turnover})
+      }
+    }
+  }
+  return losses
+}
+
 function windowDecline(values, rows) {
   let high = 0, peak = 0, trough = 0, worst = 0
   for (let i = 1; i < values.length; i++) {
@@ -352,6 +371,11 @@ for (const box of document.querySelectorAll(".fee-preview")) {
     const charts = box.querySelector(".window-paths")
     charts.replaceChildren()
     costs.replaceChildren()
+    const edgePanel = box.querySelector(".lost-edge")
+    const edges = box.querySelector(".edge-rows")
+    edgePanel.hidden = true
+    edges.replaceChildren()
+    box.querySelector(".edge-count").textContent = ""
     saveWindow.disabled = true
     snapshot = null
     const bps = Number(input.value)
@@ -389,8 +413,23 @@ for (const box of document.querySelectorAll(".fee-preview")) {
         (name === "All industries" ? "" : " (" + (gap > 0 ? "+" : "") + gap.toFixed(3) + " pp)")
     }).join(" · ")
     drawWindowPaths(charts, portfolios)
+    const lost = lostEdges(portfolios, bps)
+    for (const row of lost) {
+      const tr = document.createElement("tr")
+      for (const value of [row.entry, row.name, (100 * row.grossGap).toFixed(4),
+          (100 * row.netGap).toFixed(4), row.turnover.toFixed(4), row.benchmarkTurnover.toFixed(4)]) {
+        const td = document.createElement("td")
+        td.textContent = value
+        tr.append(td)
+      }
+      edges.append(tr)
+    }
+    edgePanel.hidden = false
+    box.querySelector(".edge-count").textContent = lost.length ?
+      lost.length + " positive gross leads became ties or losses after costs." :
+      "No positive gross lead disappeared at this rate."
     snapshot = {schema_version:1, report_source:box.closest("section").querySelector("small").textContent,
-      cost_bps_per_side:bps, initial_capital:100, portfolios}
+      cost_bps_per_side:bps, initial_capital:100, portfolios, lost_edges:lost}
     saveWindow.disabled = false
   }
   first.addEventListener("change", preview)
