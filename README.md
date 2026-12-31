@@ -378,3 +378,7 @@ Raise the per-side rate in the rotation window. **When did costs erase an advant
 ### Check dependence on a single period
 
 Open **Dependence on a single holding period** in `examples/compare.html`. Sort by remaining gap to find entries whose removal changes the sign of the strategy’s lead over all industries. Each omission excludes both net observations and keeps the rest as recorded. This sensitivity check does not rebuild trades or estimate statistical significance.
+
+### Compare cumulative performance with the benchmark
+
+Move the slider in **Time spent behind all industries**. A reading of −3 means a portfolio that started at 100 is three units behind the benchmark, even if both made money. The table measures runs of observed period ends below the benchmark. A positive monthly gap alone need not close a cumulative deficit.

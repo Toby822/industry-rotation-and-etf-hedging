@@ -1197,3 +1197,14 @@ class ReportTests(unittest.TestCase):
         self.assertEqual(report.omission_panel({"Rank":rule[:1], "All industries":base[:1]}), "")
         with self.assertRaisesRegex(ValueError, "aligned"):
             report.omission_panel({"Rank":rule[::-1], "All industries":base})
+
+    def test_deficits_compare_wealth_even_when_positive_and_end_on_ties(self):
+        self.assertEqual(report.longest_deficit([-1, -2, -1e-12, -3, -4]), (0, 2))
+        self.assertEqual(report.longest_deficit([1, 0]), (None, 0))
+        curves = {"Rank":[(102, 0), (104, 0), (108, 0)],
+                  "All industries":[(103, 0), (107, 0), (108, 0)]}
+        page = report.deficit_panel(curves, ["Jan", "Feb", "Mar"])
+        self.assertIn("Entry Feb · Rank -3.000", page)
+        self.assertIn("<td>2</td><td>Jan</td><td>Feb</td><td>Mar</td><td>-3.000</td>", page)
+        curves["Rank"][-1] = (107, 0)
+        self.assertIn("Still behind", report.deficit_panel(curves, ["Jan", "Feb", "Mar"]))

@@ -176,8 +176,11 @@ def wealth_path(path):
         yield wealth, wealth / peak - 1
 
 
-def wealth_chart(paths, entries=None, *, drawdown=False):
-    if drawdown:
+def wealth_chart(paths, entries=None, *, drawdown=False, gaps=False):
+    if gaps:
+        start, fmt, title = 0.0, "+.3f", "Cumulative net gap vs all industries (pp)"
+        series = {name: [start, *points] for name, points in paths.items()}
+    elif drawdown:
         start, fmt, title = 0.0, ".2%", "Drawdown from each portfolio’s own peak"
         series = {name: [start] + [d for _, d in points] for name, points in paths.items()}
     else:
@@ -357,6 +360,43 @@ def monthly_panel(paths):
             "Monthly gaps do not add up to the compounded difference.</p>"
             + table("Monthly net gaps", ["Entry", *names], rows)
             + download("monthly-gaps", "monthly gaps", data)
+            + "</details>")
+
+
+def longest_deficit(gaps):
+    """Return the first longest sequence of negative cumulative gaps."""
+    first, length, current = None, 0, 0
+    for i, gap in enumerate(gaps):
+        current = current + 1 if gap < -1e-10 else 0
+        if current > length:
+            first, length = i + 1 - current, current
+    return first, length
+
+
+def deficit_panel(curves, entries):
+    reference = curves["All industries"]
+    gaps, rows = {}, []
+    for name, curve in curves.items():
+        if name == "All industries":
+            continue
+        values = [w - b for (w, _), (b, _) in zip(curve, reference, strict=True)]
+        gaps[name] = values
+        first, length = longest_deficit(values)
+        if length:
+            end = first + length
+            rows.append([name, length, entries[first], entries[end - 1],
+                         entries[end] if end < len(entries) else "Still behind",
+                         f"{min(values[first:end]):+.3f}"])
+        else:
+            rows.append([name, 0, "—", "—", "—", "—"])
+    return ("<details><summary>Time spent behind all industries</summary>"
+            "<p>Each point subtracts benchmark wealth from strategy wealth, both starting at 100. "
+            "The table shows the first longest run below the benchmark across observed period ends. "
+            "A tie within 1e-10 percentage points ends a run. Dates identify entries, including "
+            "the first period back at or above the benchmark. Missing months are not filled.</p>"
+            + wealth_chart(gaps, entries, gaps=True)
+            + table("Longest cumulative deficits", ["Rule", "Periods behind", "First", "Last",
+                    "Caught up", "Worst in run (pp)"], rows, sortable=(1, 5))
             + "</details>")
 
 
@@ -1038,6 +1078,7 @@ def rotation_panel(rows, slots, bps, *, trades=False):
             + fee_explorer(paths, bps)
             + wealth_chart(curves, [r["entry"] for r in paths["Rank"]])
             + recovery_panel(paths, curves)
+            + deficit_panel(curves, [r["entry"] for r in paths["All industries"]])
             + monthly_panel(paths)
             + omission_panel(paths)
             + market_panel(paths)
