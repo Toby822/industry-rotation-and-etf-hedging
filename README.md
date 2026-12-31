@@ -1,10 +1,25 @@
 # Industry rotation and ETF put hedging
 
-Two independent Python studies explore how a forecast changes a trade. One compares monthly industry portfolios. The other tracks every cash flow from buying one ETF put to unwinding its stock hedge.
+Two historical backtests examine what happens when a forecast changes a trade. All fills are simulated.
 
-**All example inputs are synthetic.** The examples exercise the decision rules and accounting. They make no historical performance claim. Both replays use only the Python 3.10+ standard library and work offline.
+| Study | Historical sample | Finding |
+| --- | --- | --- |
+| [Multi Asset Momentum and Portfolio Construction](historical/README.md#industry-rotation) | 492 months across 49 industries, 384 earlier months across 30 industries and 192 months across 23 ETFs | The forest picked more winners and more losers. Penalising downside risk reduced annual volatility from 22.6% to 18.8% and increased turnover by 82%. On ETFs the revised strategy earned 7.55% a year after costs versus 9.27% for equal weights. |
+| [Machine Learning for Option Hedging and Risk Management](historical/README.md#put-hedging) | 4,414 SPY, QQQ and IWM put hedges, including 987 QQQ cases with afternoon coverage | On those 987 cases, updating delta with gamma reduced hedge RMSE from 51.19 to 39.90 bps. A forest trained on SPY recorded 41.30 bps. |
 
-## Try the reports without installing Python
+## Verify the historical results
+
+Run this from the checkout with Python 3.10 or later. It works offline with the standard library.
+
+```sh
+python historical/verify_cv.py
+```
+
+This recalculates the comparisons from [monthly and per-hedge records](historical/ledgers/README.md). For a full refit from the original historical inputs see the [reproduction guide](historical/README.md) and [data sources](historical/SOURCES.md). The public checkout includes the research code and derived records. The full refit also needs the source data.
+
+## Interactive examples
+
+The HTML reports and CSV files in `examples/` use synthetic inputs to illustrate how individual trades work. They run separately from the historical calculations above.
 
 Download either HTML file using **Download raw file** on GitHub. Open the saved file in a browser with JavaScript enabled. Everything runs locally on synthetic inputs.
 
