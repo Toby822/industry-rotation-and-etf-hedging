@@ -1251,3 +1251,13 @@ class ReportTests(unittest.TestCase):
         charges = json.loads(unescape(html.split('data-orders="')[1].split('"')[0]))["band"]["charges"]
         self.assertEqual(len(charges), 2)
         self.assertAlmostEqual(sum(charges), sum(r["costs"] for r in path) - 8)
+
+    def test_band_exposure_counts_weekend_without_cancelling_opposite_gaps(self):
+        path = list(hedge.replay(hedge.example(), "band", 5))
+        spans = list(report.band_exposure(path))
+        self.assertEqual(len(spans), 5)
+        self.assertEqual(spans[-2][2:], (1, -2, 2))
+        self.assertEqual(spans[-1][2:], (3, 3, 9))
+        self.assertIn("11 absolute share-days over 7 calendar days", report.exposure_panel(path))
+        exact = list(hedge.replay(hedge.example(), "band", 0))
+        self.assertIn("0 absolute share-days", report.exposure_panel(exact))

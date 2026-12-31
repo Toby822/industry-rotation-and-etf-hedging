@@ -1347,6 +1347,32 @@ def stock_cost_panel(ledgers, selected, fee):
             + "</details>")
 
 
+def band_exposure(path):
+    """Carry the signed deviation from the rounded signal until the next close."""
+    for held, following in zip(path, path[1:]):
+        days = (date.fromisoformat(following["date"]) - date.fromisoformat(held["date"])).days
+        gap = held["position"] - held["signal_shares"]
+        yield held["date"], following["date"], days, gap, abs(gap) * days
+
+
+def exposure_panel(path):
+    rows = list(band_exposure(path))
+    total = sum(r[-1] for r in rows)
+    duration = sum(r[2] for r in rows)
+    return ("<details><summary>Time away from the rounded hedge target</summary>"
+            f"<p>{total} absolute share-days over {duration} calendar days. "
+            f"Time-weighted mean absolute gap {total / duration:.3f} shares. "
+            "Each close fixes the reference until the next supplied close, including weekends. "
+            "A positive gap means extra shares. The last column isolates the extra stock P&amp;L "
+            "for a hypothetical $1 ETF rise over that interval, with no option repricing. "
+            "The target is a rounded signal, not a continuously observed delta.</p>"
+            + bars("Absolute share-days by starting close", {r[0]:r[-1] for r in rows}, "d")
+            + table("Band exposure intervals", ["From", "Until", "Days", "Gap (shares)",
+                    "Absolute share-days", "Effect of +$1 (USD)"],
+                    ([day, end, days, gap, weight, f"{gap:+d}"] for day, end, days, gap, weight in rows),
+                    sortable=range(2, 6)) + "</details>")
+
+
 def position_panel(ledgers):
     """Show the holdings after each decision on the same 0–100 share scale."""
     rows = []
@@ -1853,6 +1879,7 @@ def hedge_panel(rows, threshold, bps, fee):
             + put_panel(ledgers, fee)
             + daily_stock_panel(ledgers, bps)
             + position_panel(ledgers)
+            + exposure_panel(ledgers["band"])
             + cash_panel(ledgers)
             + "".join(details)
             + outage_panel(rows, ledgers, threshold, bps, fee)

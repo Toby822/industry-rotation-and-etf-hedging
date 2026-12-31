@@ -394,3 +394,7 @@ In **One-close execution delay**, compare the missed shares with the combined or
 ### Model a minimum commission per order
 
 In **Stock execution costs**, compare the order minimum with the original proportional stock fee. A $1 minimum adds $0.75 to a $0.25 charge and nothing to a $2 charge. A held position without a fill incurs no ticket cost. Select **Remove minimum** to return to the original result.
+
+### Measure how long the band holds a gap
+
+Open **Time away from the rounded hedge target**. In the synthetic example with a five-share band, three extra shares from Friday to Monday contribute nine absolute share-days. Opposite deviations do not cancel. The $1 move column is a per-interval sensitivity of the stock difference only.
