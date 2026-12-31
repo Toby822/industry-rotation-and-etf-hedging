@@ -1740,6 +1740,39 @@ def bid_panel(ledgers):
             + "</details>")
 
 
+def delayed_trades(path, rows, bps):
+    """Miss one rebalance and rejoin the recorded position at the following close."""
+    for i in range(1, len(path) - 1):
+        now, after = path[i:i + 2]
+        trade = now["trade"]
+        if not trade:
+            continue
+        combined = trade + after["trade"]
+        price = -trade * (after["close"] - now["close"])
+        income = -trade * float(rows[i + 1]["dividend"])
+        saved = (abs(trade) * now["close"] +
+                 (abs(after["trade"]) - abs(combined)) * after["close"]) * bps / 10000
+        change = fsum([price, income, saved])
+        yield (now["date"], after["date"], trade, combined, price, income, saved,
+               change, path[-1]["net_pnl"] + change)
+
+
+def delay_panel(ledgers, rows, bps):
+    data = [[name, day, following, trade, combined, *[f"{v:+.4f}" for v in parts]]
+            for name, path in ledgers.items()
+            for day, following, trade, combined, *parts in delayed_trades(path, rows, bps)]
+    if not data:
+        return "<p>No intermediate stock trades to delay.</p>"
+    return ("<details><summary>One-close execution delay</summary>"
+            "<p>Each row skips one intermediate ETF trade and restores the recorded position "
+            "at the next close with a single order, including liquidation when due. "
+            "Positive changes favour the delay. All amounts are USD. Signals and option trades "
+            "stay fixed. These separate scenarios cannot be added together.</p>"
+            + table("Delayed ETF trades", ["Policy", "Missed", "Rejoin", "Missed shares",
+                    "Combined order", "Price effect", "Dividend effect", "Fees saved", "Net change",
+                    "Revised P&L"], data, sortable=range(3, 10)) + "</details>")
+
+
 def frozen_hedge(path, rows, bps, fee):
     """Keep the entry shares through exit, including all subsequent dividends."""
     shares = path[0]["position"]
@@ -1812,6 +1845,7 @@ def hedge_panel(rows, threshold, bps, fee):
             + close_panel(rows, ledgers)
             + bid_panel(ledgers)
             + rebalance_panel(ledgers, rows, bps, fee)
+            + delay_panel(ledgers, rows, bps)
             + funding_panel(ledgers)
             + interim_panel(rows, ledgers, bps, fee)
             + exit_panel(rows, ledgers, bps, fee)

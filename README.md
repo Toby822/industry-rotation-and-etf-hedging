@@ -386,3 +386,7 @@ Move the slider in **Time spent behind all industries**. A reading of −3 means
 ### Separate holdings from execution
 
 Open **Rule comparisons by selection agreement**. Each pair has separate results for matching and differing holdings where observed. Read left minus right. A negative fee effect means trading costs reduced the left rule’s relative performance. Wins, ties and losses all include fees.
+
+### Stress a missed ETF rebalance
+
+In **One-close execution delay**, compare the missed shares with the combined order. Delaying a sale leaves extra shares exposed to the next price move and dividend. The order at the next close restores the original post-trade position even if that close is the final unwind. Financing is excluded.

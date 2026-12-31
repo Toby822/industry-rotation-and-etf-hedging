@@ -1221,3 +1221,24 @@ class ReportTests(unittest.TestCase):
         self.assertAlmostEqual(diff[9], .05)
         with self.assertRaisesRegex(ValueError, "aligned"):
             list(report.paired_results({"L":left, "R":right[::-1]}))
+
+    def test_delayed_fills_match_independent_cash_replay_through_exit(self):
+        rows = list(hedge.example())
+        for mode in ("lag", "gamma", "band"):
+            path = list(hedge.replay(rows, mode, 5, 10, .65))
+            cases = list(report.delayed_trades(path, rows, 10))
+            for day, following, trade, combined, price, income, saved, change, pnl in cases:
+                shares, cash = 0, 0
+                for row, fill in zip(rows, path):
+                    target = shares if fill["date"] == day else fill["position"]
+                    order = target - shares
+                    cash += shares * float(row["dividend"]) + fill["option_flow"]
+                    cash -= (order + abs(order) * .001) * fill["close"]
+                    shares = target
+                self.assertEqual(shares, 0)
+                self.assertAlmostEqual(pnl, cash - 1.30)
+            if mode == "lag":
+                self.assertAlmostEqual(cases[0][5], .30)
+                self.assertEqual(cases[-1][3], -57)
+            if mode == "band":
+                self.assertEqual(len(cases), 1)
