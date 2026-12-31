@@ -382,3 +382,7 @@ Open **Dependence on a single holding period** in `examples/compare.html`. Sort 
 ### Compare cumulative performance with the benchmark
 
 Move the slider in **Time spent behind all industries**. A reading of −3 means a portfolio that started at 100 is three units behind the benchmark, even if both made money. The table measures runs of observed period ends below the benchmark. A positive monthly gap alone need not close a cumulative deficit.
+
+### Separate holdings from execution
+
+Open **Rule comparisons by selection agreement**. Each pair has separate results for matching and differing holdings where observed. Read left minus right. A negative fee effect means trading costs reduced the left rule’s relative performance. Wins, ties and losses all include fees.

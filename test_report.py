@@ -1208,3 +1208,16 @@ class ReportTests(unittest.TestCase):
         self.assertIn("<td>2</td><td>Jan</td><td>Feb</td><td>Mar</td><td>-3.000</td>", page)
         curves["Rank"][-1] = (107, 0)
         self.assertIn("Still behind", report.deficit_panel(curves, ["Jan", "Feb", "Mar"]))
+
+    def test_paired_results_group_by_membership_and_keep_costs(self):
+        def row(entry, names, gross, net):
+            return dict(entry=entry, holdings=list(names), gross=gross, net=net)
+        left = [row(1,"AB",.1,.09), row(2,"AC",.1,.1), row(3,"AD",0,0)]
+        right = [row(1,"BA",.1,.1), row(2,"AB",0,0), row(3,"AB",0,0)]
+        same, diff = report.paired_results({"L":left, "R":right, "All industries":[]})
+        self.assertEqual(same[2:7], ("Same", 1, 0, 0, 1))
+        self.assertAlmostEqual(same[8], -.01)
+        self.assertEqual(diff[2:7], ("Different", 2, 1, 1, 0))
+        self.assertAlmostEqual(diff[9], .05)
+        with self.assertRaisesRegex(ValueError, "aligned"):
+            list(report.paired_results({"L":left, "R":right[::-1]}))

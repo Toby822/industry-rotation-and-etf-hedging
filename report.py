@@ -320,6 +320,39 @@ def overlap_panel(paths):
             + "</details>")
 
 
+def paired_results(paths):
+    rules = [name for name in paths if name != "All industries"]
+    for left, right in combinations(rules, 2):
+        groups = {"Same": [], "Different": []}
+        for a, b in zip(paths[left], paths[right], strict=True):
+            if a["entry"] != b["entry"]:
+                raise ValueError("Paired rules need aligned entries")
+            key = "Same" if set(a["holdings"]) == set(b["holdings"]) else "Different"
+            groups[key].append((a["gross"] - b["gross"], a["net"] - b["net"]))
+        for label, pairs in groups.items():
+            if not pairs:
+                continue
+            count = len(pairs)
+            gross = fsum(g for g, _ in pairs) / count
+            net = fsum(n for _, n in pairs) / count
+            wins = sum(n > 1e-12 for _, n in pairs)
+            losses = sum(n < -1e-12 for _, n in pairs)
+            yield left, right, label, count, wins, count - wins - losses, losses, gross, net - gross, net
+
+
+def paired_panel(paths):
+    return ("<details><summary>Rule comparisons by selection agreement</summary>"
+            "<p>Compare the left rule with the right on matching entries. The same holdings "
+            "can incur different costs when previous positions differ. Wins and losses use net "
+            "returns with ties within 1e-12. Mean gaps in percentage points are arithmetic. "
+            "The fee effect includes the return forgone on costs paid before the period.</p>"
+            + table("Paired rule outcomes", ["Left", "Right", "Holdings", "Periods", "Wins",
+                    "Ties", "Losses", "Mean gross gap", "Fee effect", "Mean net gap"],
+                    ([*row[:7], *[f"{v * 100:+.5f}" for v in row[7:]]]
+                     for row in paired_results(paths)), sortable=range(3, 10))
+            + "</details>")
+
+
 def turnover_panel(paths):
     rows = []
     for name, path in paths.items():
@@ -1091,6 +1124,7 @@ def rotation_panel(rows, slots, bps, *, trades=False):
             + turnover_panel(paths)
             + (weight_panel(paths, bps) if trades else "")
             + overlap_panel(paths)
+            + paired_panel(paths)
             + cost_panel(paths, bps)
             + rolling_panel(paths)
             + linked_panel(paths)
