@@ -642,3 +642,16 @@ assert.equal(flat[".window-paths"].children[0].children[1].children[1].points, "
   view.input.input()
   assert.equal(edges.children.length,0)
 }
+
+{
+  const floor = previewBox(".minimum", {orders:JSON.stringify({
+    gamma:{net:5, charges:[2, .25, 1, 0]}, lag:{net:1,charges:[]}
+  })}, "1")
+  assert.match(floor.output.textContent, /2 of 4 orders affected · extra \$1.75 · net \$3.25/)
+  assert.match(floor.output.textContent, /0 of 0 orders affected · extra \$0.00/)
+  floor.input.value = "-1"
+  floor.input.input()
+  assert.match(floor.output.textContent, /non-negative/)
+  floor.button.click()
+  assert.match(floor.output.textContent, /0 of 4 orders affected · extra \$0.00 · net \$5.00/)
+}

@@ -33,7 +33,7 @@ figure{margin:1.4rem 0}
 .scenario input{width:100%;margin:12px 0;accent-color:#007366}
 .scenario output{display:block;margin-bottom:12px;font-variant-numeric:tabular-nums}
 .scenario p{margin:0;font-size:.9rem}
-.funding output,.picks-preview output{white-space:pre-line;overflow-wrap:anywhere}
+.minimum output,.slippage output,.funding output,.picks-preview output{white-space:pre-line;overflow-wrap:anywhere}
 .trail td{background:white}
 .trail td.picked{background:#00675c;color:white;font-weight:700}
 .trail select,.picks-preview select{font:inherit;color:inherit;padding:4px;max-width:100%}
@@ -466,6 +466,33 @@ for (const box of document.querySelectorAll(".premiums")) {
     show()
   })
   show()
+  box.hidden = false
+}
+
+for (const box of document.querySelectorAll(".minimum")) {
+  const orders = JSON.parse(box.dataset.orders)
+  const input = box.querySelector("input")
+  const output = box.querySelector("output")
+  function preview() {
+    const floor = Number(input.value)
+    if (!input.value.trim() || !Number.isFinite(floor) || floor < 0) {
+      output.textContent = "Enter a non-negative commission."
+      return
+    }
+    output.textContent = Object.entries(orders).map(([name, {charges, net}]) => {
+      const affected = charges.filter(fee => fee < floor)
+      const extra = affected.reduce((sum, fee) => sum + (floor - fee), 0)
+      if (!Number.isFinite(net - extra)) return name + " · amount out of range"
+      return name + " · " + affected.length + " of " + charges.length +
+        " orders affected · extra $" + extra.toFixed(2) + " · net $" + (net - extra).toFixed(2)
+    }).join(String.fromCharCode(10))
+  }
+  input.addEventListener("input", preview)
+  box.querySelector("button").addEventListener("click", () => {
+    input.value = "0"
+    preview()
+  })
+  preview()
   box.hidden = false
 }
 

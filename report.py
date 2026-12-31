@@ -50,7 +50,7 @@ figure{margin:1.4rem 0}
 .scenario input{width:100%;margin:12px 0;accent-color:#007366}
 .scenario output{display:block;margin-bottom:12px;font-variant-numeric:tabular-nums}
 .scenario p{margin:0;font-size:.9rem}
-.funding output,.picks-preview output{white-space:pre-line;overflow-wrap:anywhere}
+.minimum output,.slippage output,.funding output,.picks-preview output{white-space:pre-line;overflow-wrap:anywhere}
 .trail td{background:white}
 .trail td.picked{background:#00675c;color:white;font-weight:700}
 .trail select,.picks-preview select{font:inherit;color:inherit;padding:4px;max-width:100%}
@@ -1317,6 +1317,21 @@ def slippage_explorer(ledgers):
             'It keeps reported fees and signals fixed. The bps table excludes this charge.</p></div>')
 
 
+def minimum_commission(ledgers, bps):
+    paths = {name: dict(net=path[-1]["net_pnl"],
+                        charges=[abs(r["trade"]) * r["close"] * bps / 10000
+                                 for r in path if r["trade"]])
+             for name, path in ledgers.items()}
+    return (f'<div class="scenario minimum" data-orders="{escape(json.dumps(paths, allow_nan=False))}" hidden>'
+            '<label>Minimum ETF commission per filled order (USD)'
+            '<input type="number" min="0" step="any" value="1"></label>'
+            '<output aria-live="polite"></output>'
+            '<button type="button" class="back">Remove minimum</button>'
+            '<p>Each non-zero stock order pays the greater of the minimum and its reported fee. '
+            'Includes entry and exit. Option charges stay fixed. This scenario runs independently '
+            'of the extra slippage preview.</p></div>')
+
+
 def stock_cost_panel(ledgers, selected, fee):
     rows = []
     for rate, pnl in stock_fee_grid(ledgers, selected, fee):
@@ -1326,6 +1341,7 @@ def stock_cost_panel(ledgers, selected, fee):
     return ("<details><summary>Stock execution costs</summary>"
             "<p>Net P&amp;L in USD per put. Only the fee per dollar of stock traded changes. "
             "Option fees and holdings stay fixed. Zero bps removes stock fees only.</p>"
+            + minimum_commission(ledgers, selected)
             + slippage_explorer(ledgers)
             + table("Stock cost scenarios", ["Stock bps", "Lagged delta", "Gamma", "Band", "Band − gamma"], rows)
             + "</details>")
@@ -2229,6 +2245,33 @@ for (const box of document.querySelectorAll(".premiums")) {
     show()
   })
   show()
+  box.hidden = false
+}
+
+for (const box of document.querySelectorAll(".minimum")) {
+  const orders = JSON.parse(box.dataset.orders)
+  const input = box.querySelector("input")
+  const output = box.querySelector("output")
+  function preview() {
+    const floor = Number(input.value)
+    if (!input.value.trim() || !Number.isFinite(floor) || floor < 0) {
+      output.textContent = "Enter a non-negative commission."
+      return
+    }
+    output.textContent = Object.entries(orders).map(([name, {charges, net}]) => {
+      const affected = charges.filter(fee => fee < floor)
+      const extra = affected.reduce((sum, fee) => sum + (floor - fee), 0)
+      if (!Number.isFinite(net - extra)) return name + " · amount out of range"
+      return name + " · " + affected.length + " of " + charges.length +
+        " orders affected · extra $" + extra.toFixed(2) + " · net $" + (net - extra).toFixed(2)
+    }).join(String.fromCharCode(10))
+  }
+  input.addEventListener("input", preview)
+  box.querySelector("button").addEventListener("click", () => {
+    input.value = "0"
+    preview()
+  })
+  preview()
   box.hidden = false
 }
 

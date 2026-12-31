@@ -390,3 +390,7 @@ Open **Rule comparisons by selection agreement**. Each pair has separate results
 ### Stress a missed ETF rebalance
 
 In **One-close execution delay**, compare the missed shares with the combined order. Delaying a sale leaves extra shares exposed to the next price move and dividend. The order at the next close restores the original post-trade position even if that close is the final unwind. Financing is excluded.
+
+### Model a minimum commission per order
+
+In **Stock execution costs**, compare the order minimum with the original proportional stock fee. A $1 minimum adds $0.75 to a $0.25 charge and nothing to a $2 charge. A held position without a fill incurs no ticket cost. Select **Remove minimum** to return to the original result.

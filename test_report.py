@@ -1242,3 +1242,12 @@ class ReportTests(unittest.TestCase):
                 self.assertEqual(cases[-1][3], -57)
             if mode == "band":
                 self.assertEqual(len(cases), 1)
+
+    def test_minimum_order_fee_excludes_holds_and_option_charges(self):
+        import json
+        from html import unescape
+        path = list(hedge.replay(hedge.example(), "band", 100, 10, 4))
+        html = report.minimum_commission({"band": path}, 10)
+        charges = json.loads(unescape(html.split('data-orders="')[1].split('"')[0]))["band"]["charges"]
+        self.assertEqual(len(charges), 2)
+        self.assertAlmostEqual(sum(charges), sum(r["costs"] for r in path) - 8)
