@@ -360,6 +360,47 @@ def monthly_panel(paths):
             + "</details>")
 
 
+def omitted_growth(path):
+    """Compound all but one observation in linear time, without dividing by wealth."""
+    suffix = [1.0] * (len(path) + 1)
+    for i in reversed(range(len(path))):
+        suffix[i] = (1 + path[i]["net"]) * suffix[i + 1]
+    prefix = 1.0
+    for i, row in enumerate(path):
+        yield prefix * suffix[i + 1]
+        prefix *= 1 + row["net"]
+
+
+def omission_panel(paths):
+    base = paths["All industries"]
+    if len(base) < 2:
+        return ""
+    reference = list(omitted_growth(base))
+    full = prod(1 + row["net"] for row in base)
+    rows, worst = [], {}
+    for name, path in paths.items():
+        if name == "All industries":
+            continue
+        if [r["entry"] for r in path] != [r["entry"] for r in base]:
+            raise ValueError("Omission comparisons require aligned entries")
+        gap = prod(1 + row["net"] for row in path) - full
+        gaps = [a - b for a, b in zip(omitted_growth(path), reference, strict=True)]
+        weakest = min(range(len(gaps)), key=gaps.__getitem__)
+        worst[f'{name} · omit {path[weakest]["entry"]}'] = gaps[weakest]
+        for row, remaining in zip(path, gaps, strict=True):
+            rows.append([name, row["entry"], f"{gap * 100:+.4f}", f"{remaining * 100:+.4f}",
+                         f"{(remaining - gap) * 100:+.4f}"])
+    return ("<details><summary>Dependence on a single holding period</summary>"
+            "<p>Drop the same net period from the strategy and all industries, then compound "
+            "the remaining returns. Other trades and fees stay fixed. This tests sensitivity "
+            "without simulating a new trading path. The chart shows each rule’s lowest remaining "
+            "gap and the first omitted entry producing it.</p>"
+            + bars("Weakest remaining gap vs all industries", worst, "+.3%")
+            + table("Single period omissions", ["Rule", "Omitted entry", "Full gap (pp)",
+                    "Remaining gap (pp)", "Change (pp)"], rows, sortable=(2, 3, 4))
+            + "</details>")
+
+
 def market_groups(paths):
     """Classify realised periods independently of the trading fee."""
     benchmark = paths["All industries"]
@@ -998,6 +1039,7 @@ def rotation_panel(rows, slots, bps, *, trades=False):
             + wealth_chart(curves, [r["entry"] for r in paths["Rank"]])
             + recovery_panel(paths, curves)
             + monthly_panel(paths)
+            + omission_panel(paths)
             + market_panel(paths)
             + ranking_panel(rows, names)
             + attribution_by_industry(paths, rows)

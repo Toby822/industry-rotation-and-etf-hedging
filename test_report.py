@@ -1184,3 +1184,16 @@ class ReportTests(unittest.TestCase):
         self.assertGreater(path[0]["trade"], 0)
         self.assertEqual(fills["band"]["shares"], 2 * path[0]["trade"])
         self.assertEqual(fills["band"]["net"], path[-1]["net_pnl"])
+
+    def test_omission_compounds_remaining_pairs_without_rebalancing(self):
+        def path(*values):
+            return [dict(entry=f"2025-0{i}-01", net=v) for i, v in enumerate(values, 1)]
+        rule = path(.5, -.1, .2)
+        base = path(0, .1, .1)
+        page = report.omission_panel({"Rank":rule, "All industries":base})
+        self.assertIn("Rank · omit 2025-01-01", page)
+        self.assertIn("<td>+41.0000</td><td>-13.0000</td><td>-54.0000</td>", page)
+        self.assertEqual(list(report.omitted_growth(path(-1, .25))), [1.25, 0])
+        self.assertEqual(report.omission_panel({"Rank":rule[:1], "All industries":base[:1]}), "")
+        with self.assertRaisesRegex(ValueError, "aligned"):
+            report.omission_panel({"Rank":rule[::-1], "All industries":base})

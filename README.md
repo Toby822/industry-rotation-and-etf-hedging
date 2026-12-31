@@ -374,3 +374,7 @@ Use **Save funding ledger (JSON)** to check the result outside the browser. For 
 ### Locate an advantage erased by fees
 
 Raise the per-side rate in the rotation window. **When did costs erase an advantage?** lists only periods where a strategy beat all industries gross but tied or fell behind net. Both portfolios pay on their own turnover before earning the holding return. The first entry always has identical purchase turnover. The window JSON includes `lost_edges` with gaps as decimal returns, while the table displays percentage points.
+
+### Check dependence on a single period
+
+Open **Dependence on a single holding period** in `examples/compare.html`. Sort by remaining gap to find entries whose removal changes the sign of the strategy’s lead over all industries. Each omission excludes both net observations and keeps the rest as recorded. This sensitivity check does not rebuild trades or estimate statistical significance.
