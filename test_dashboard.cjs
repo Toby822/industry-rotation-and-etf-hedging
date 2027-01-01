@@ -98,8 +98,8 @@ for (const [ticker,expected] of [["QQQ",5],["SPY",3]]) {
   assert.equal(improved,expected)
   choose("phase","all")
 }
-assert.equal(get("policies").children.length,2)
-assert.equal(scores().length,2)
+assert.equal(get("policies").children.length,4)
+assert.deepEqual(scores(),[62.73,52.25,51.18,51.79])
 assert.match(get("coverage").textContent,/326 paths · 10 of 1630/)
 
 async function checkPathExport() {
@@ -116,7 +116,8 @@ async function checkPathExport() {
     assert.equal(download,"hedges-"+ticker+"-0-worst.csv")
     const lines = (await file.text()).trim().split("\r\n")
     assert.equal(lines.length,selected.length+1)
-    assert.equal(lines[0].includes("limit_bp"),ticker==="QQQ")
+    assert(lines[0].includes("forest_bp") && lines[0].includes("limit_bp"))
+    assert.equal(lines[1].split(",").length,9)
     assert(lines[1].includes(sorted[0][0]))
     choose("order","better")
     assert(Number(cells("paths",0)[4])<0)

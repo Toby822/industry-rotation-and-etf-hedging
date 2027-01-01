@@ -123,7 +123,7 @@ function renderHedges() {
   byId("order").onchange = () => inspectPaths(ticker,phase,cases)
   byId("order").onchange()
   const n = cases.length
-  byId("coverage").textContent = n + " paths · " + sum(cases.map(r=>r[2])) + " of " + (5*n) +
+  byId("coverage").textContent = cases[0][0]+" to "+cases.at(-1)[0]+" signals · "+n + " paths · " + sum(cases.map(r=>r[2])) + " of " + (5*n) +
     " decisions used previous delta because the afternoon update was unavailable."
   const errors = byId("errors"), body = byId("policies")
   errors.replaceChildren()
@@ -166,8 +166,7 @@ function inspectPaths(ticker,phase,cases) {
   const save = byId("save-paths")
   save.disabled = !ranked.length
   save.textContent = "Download "+ranked.length+" matching paths (CSV)"
-  const fields = ["ticker","origin","phase","fallbacks","delta_bp","update_bp"]
-  if (ticker==="QQQ") fields.push("forest_bp","limit_bp")
+  const fields = ["ticker","origin","phase","fallbacks","delta_bp","update_bp","forest_bp","limit_bp"]
   save.onclick = () => saveCsv("hedges-"+ticker+"-"+phase+"-"+mode+".csv",
     [...fields,"absolute_error_change_bp"],ranked.map(r=>[ticker,r[0],r[1],r[2],...r[3],change(r)]))
 }
