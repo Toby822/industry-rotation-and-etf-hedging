@@ -1,7 +1,10 @@
 // Exercise the script in the generated historical dashboard with a minimal DOM.
 const fs = require("node:fs"), assert = require("node:assert/strict")
 const page = fs.readFileSync("historical/dashboard.html","utf8")
+let download, file
 class Element {
+  click() { download = this.download }
+  remove() {}
   children = []
   value = ""
   append(...items) { this.children.push(...items) }
@@ -12,8 +15,9 @@ const elements = new Map(Array.from(page.matchAll(/ id="([^"]+)"/g),m=>[m[1],new
 const get = key => elements.get(key)
 get("universe").value = "49"
 get("rate").value = "5"
-const api = new Function("document",page.split("<script>")[1].split("</script>")[0] +
-  "\nreturn {records,portfolio}")({getElementById:get,createElement:()=>new Element(),createElementNS:()=>new Element()})
+const api = new Function("document","URL","setTimeout",page.split("<script>")[1].split("</script>")[0] +
+  "\nreturn {records,portfolio}")({body:new Element(),getElementById:get,createElement:()=>new Element(),createElementNS:()=>new Element()},
+    {createObjectURL(blob){file = blob;return "blob:test"},revokeObjectURL(){}},fn=>fn())
 const cells = (key,i) => get(key).children[i].children.map(c=>c.textContent)
 function choose(key,value) {
   get(key).value = value
@@ -54,3 +58,25 @@ assert(!get("comparison").hidden)
 get("reset").onclick()
 assert.equal(cells("summary",1)[2],"7.55%")
 assert.equal(get("cursor").max,192)
+
+async function checkRotationExport() {
+  choose("first","2025")
+  rate("7.5")
+  get("save").onclick()
+  assert.equal(download,"rotation-23-2025-2025.csv")
+  const lines = (await file.text()).trim().split("\r\n")
+  assert.equal(lines.length,25)
+  const fields = lines[2].slice(1,-1).split('","')
+  assert.equal(fields[2],lastYear[0][0])
+  assert.equal(fields[3],"Difference")
+  const [, , , , bps, opening, gross, turnover, cost, net, closing] = fields.map(Number)
+  assert.equal(bps,7.5)
+  assert.equal(opening,100)
+  assert.equal(turnover,lastYear[0][4])
+  assert(Math.abs((opening-cost)*(1+gross)-closing)<1e-10)
+  assert(Math.abs(opening*(1+net)-closing)<1e-10)
+  rate("")
+  assert.equal(get("save").onclick,null)
+  get("reset").onclick()
+}
+checkRotationExport().catch(err=>{console.error(err);process.exitCode=1})

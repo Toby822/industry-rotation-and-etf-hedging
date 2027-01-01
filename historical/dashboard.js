@@ -32,11 +32,24 @@ function svg(parent, tag, attrs) {
   parent.append(node)
   return node
 }
+function saveCsv(filename, fields, rows) {
+  const field = value => '"' + String(value).replaceAll('"','""') + '"'
+  const csv = [fields,...rows].map(r=>r.map(field).join(",")).join("\r\n") + "\r\n"
+  const url = URL.createObjectURL(new Blob([csv], {type:"text/csv;charset=utf-8"}))
+  const link = document.createElement("a")
+  link.href = url
+  link.download = filename
+  document.body.append(link)
+  link.click()
+  link.remove()
+  setTimeout(()=>URL.revokeObjectURL(url),1000)
+}
 function render() {
   const key = byId("universe").value
   const from = byId("first").value, to = byId("last").value
   const rate = byId("rate"), bps = Number(rate.value)
   const rows = records[key].filter(r=>r[0].slice(0,4) >= from && r[0].slice(0,4) <= to)
+  byId("save").onclick = null
   byId("comparison").hidden = true
   if (!rows.length || !rate.value.trim() || !Number.isFinite(bps) || bps < 0 || bps > 100) {
     byId("sample").textContent = !rows.length ? "Select the first year on or before the last." : "Enter 0 to 100 bps."
@@ -50,6 +63,13 @@ function render() {
   body.replaceChildren()
   series.forEach((s,i)=>row(body,[names[i],s.path.at(-1).toFixed(2),pct(s.cagr),
     s.vol === null ? "—" : pct(s.vol),pct(s.drawdown),s.turnover.toFixed(2)+"×"]))
+  byId("save").onclick = () => saveCsv("rotation-" + key + "-" + from + "-" + to + ".csv",
+    ["source","assets","entry","portfolio","bps_per_side","opening","gross_return","turnover","cost","net_return","closing"],
+    rows.flatMap((r,i)=>series.map((s,j)=>{
+      const turnover = r[2+2*j]
+      return [key === "23" ? "etfs.csv.gz" : "industries.csv.gz",key,r[0],names[j],bps,
+        s.path[i],r[1+2*j],turnover,s.path[i]*bps*turnover/10000,s.returns[i],s.path[i+1]]
+    })))
   const plot = byId("plot")
   plot.replaceChildren()
   const maximum = Math.max(...series.flatMap(s=>s.path))
