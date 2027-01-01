@@ -429,3 +429,7 @@ Use **Download monthly ledger (CSV)** to reconcile the historical comparison. It
 In the historical dashboard select **ETF put hedges** and switch between QQQ and SPY. Choose schedule 1 for SPY to see a case where the gamma update increases RMSE. Compare mean signed P&L with mean absolute error to distinguish profits from proximity to zero. The bars start at zero and scale to the largest error in each selection. The five schedules overlap.
 
 Use **Which paths drive the error?** to inspect large residuals, improvements, deteriorations or paths with fallback decisions. The concentration figure divides the displayed rows' squared gamma errors by the total for the selected ETF and schedule. The CSV includes every match in the chosen order, with all available policy outcomes at ledger precision.
+
+### Test a minimum hedge order
+
+In **Minimum trade size**, set QQQ to all schedules and compare one share with five. The four intermediate decisions per path trade 19,980 shares at five, down from 23,284. Move the slider to explore other thresholds. Share targets suffice to calculate orders and volume. Only the recorded one-share and five-share policies have net outcomes for this comparison.

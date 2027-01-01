@@ -66,6 +66,14 @@ output{display:block;font-variant-numeric:tabular-nums;margin:8px 0;font-weight:
 <p>Smaller counts paths with lower absolute errors than previous delta. A smaller error can still mean a loss. Schedules share trading dates. The forest was fitted on SPY paths ending before 2020. The two ETFs cover different periods. IWM has no afternoon sample.</p>
 </section>
 <section>
+<h2>Minimum trade size</h2>
+<p>For each gamma hedge, trade only if the new target differs from shares actually held by at least the minimum. Counts exclude opening and closing trades. The four decisions per path use the ETF and schedule above.</p>
+<label>Minimum change in shares<input type="range" min="1" max="100" step="1" value="5" id="minimum"></label>
+<output id="volume" for="minimum"></output>
+<p id="band-error"></p>
+<button id="five" type="button">Restore five shares</button>
+</section>
+<section>
 <h2>Which paths drive the error?</h2>
 <p>Uses the ETF and schedule above. Outcomes are signed bps. Change is the absolute gamma error minus the absolute delta error. Negative values favour gamma.</p>
 <label>Ten paths to inspect<select id="order">

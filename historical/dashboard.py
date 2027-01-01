@@ -26,11 +26,16 @@ def build():
     data = {n: monthly([r for r in industries if r["assets"] == n], "classifier", "difference")
             for n in ("49", "30")}
     data["23"] = monthly(etfs, "equal", "difference")
+    def targets(row):
+        verify_cv.rebalance(row, 1)  # Validate all five share counts for both symbols.
+        return [int(v) for v in row["positions"].split()]
+
     data["hedges"] = {}
     for ticker in ("QQQ", "SPY"):
         policies = ["delta_bp", "update_bp", "forest_bp", "limit_bp"]
         data["hedges"][ticker] = [
-            [r["origin"], int(r["phase"]), int(r["fallbacks"]), [float(r[k]) for k in policies]]
+            [r["origin"], int(r["phase"]), int(r["fallbacks"]), [float(r[k]) for k in policies],
+             targets(r)]
             for r in hedges if r["ticker"] == ticker and r["phase"]
         ]
     payload = json.dumps(data, separators=(",", ":"), allow_nan=False).replace("<", r"\u003c")

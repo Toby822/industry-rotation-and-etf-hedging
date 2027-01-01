@@ -15,11 +15,12 @@ const elements = new Map(Array.from(page.matchAll(/ id="([^"]+)"/g),m=>[m[1],new
 const get = key => elements.get(key)
 get("universe").value = "49"
 get("rate").value = "5"
+get("minimum").value = "5"
 get("order").value = "worst"
 get("ticker").value = "QQQ"
 get("phase").value = "all"
 const api = new Function("document","URL","setTimeout",page.split("<script>")[1].split("</script>")[0] +
-  "\nreturn {records,portfolio}")({body:new Element(),getElementById:get,createElement:()=>new Element(),createElementNS:()=>new Element()},
+  "\nreturn {records,portfolio,activity}")({body:new Element(),getElementById:get,createElement:()=>new Element(),createElementNS:()=>new Element()},
     {createObjectURL(blob){file = blob;return "blob:test"},revokeObjectURL(){}},fn=>fn())
 const cells = (key,i) => get(key).children[i].children.map(c=>c.textContent)
 function choose(key,value) {
@@ -84,6 +85,16 @@ async function checkRotationExport() {
 }
 checkRotationExport().catch(err=>{console.error(err);process.exitCode=1})
 
+assert.deepEqual(api.activity([50,52,54,55,50],5),[10,2])
+assert.deepEqual(api.activity([50,52,54,55,50],1),[10,4])
+assert.match(get("volume").textContent,/19980 of 23284 shares.*14.19%/)
+assert.match(get("band-error").textContent,/39.9642/)
+get("minimum").value = "100"
+get("minimum").oninput()
+assert.match(get("volume").textContent,/0 of 23284 shares/)
+assert.match(get("band-error").textContent,/unavailable/)
+get("five").onclick()
+assert.match(get("volume").textContent,/19980 of 23284/)
 const scores = () => get("errors").children.filter((_,i)=>i%2===0).map(el=>Number(el.textContent.split(" · ").at(-1)))
 assert.deepEqual(scores(),[51.19,39.90,41.30,39.96])
 assert.match(get("coverage").textContent,/987 paths · 35 of 4935/)
@@ -99,6 +110,7 @@ for (const [ticker,expected] of [["QQQ",5],["SPY",3]]) {
   choose("phase","all")
 }
 assert.equal(get("policies").children.length,4)
+assert.match(get("volume").textContent,/6173 of 7338/)
 assert.deepEqual(scores(),[62.73,52.25,51.18,51.79])
 assert.match(get("coverage").textContent,/326 paths · 10 of 1630/)
 

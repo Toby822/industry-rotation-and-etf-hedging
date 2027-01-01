@@ -120,6 +120,8 @@ const rmse = values => Math.sqrt(sum(values.map(v=>v*v))/values.length)
 function renderHedges() {
   const ticker = byId("ticker").value, phase = byId("phase").value
   const cases = records.hedges[ticker].filter(r=>phase === "all" || r[1] === Number(phase))
+  byId("minimum").oninput = () => showVolume(cases)
+  byId("minimum").oninput()
   byId("order").onchange = () => inspectPaths(ticker,phase,cases)
   byId("order").onchange()
   const n = cases.length
@@ -169,4 +171,34 @@ function inspectPaths(ticker,phase,cases) {
   const fields = ["ticker","origin","phase","fallbacks","delta_bp","update_bp","forest_bp","limit_bp"]
   save.onclick = () => saveCsv("hedges-"+ticker+"-"+phase+"-"+mode+".csv",
     [...fields,"absolute_error_change_bp"],ranked.map(r=>[ticker,r[0],r[1],r[2],...r[3],change(r)]))
+}
+
+function activity(targets,minimum) {
+  let held = targets[0], shares = 0, trades = 0
+  for (const next of targets.slice(1)) {
+    const gap = Math.abs(next-held)
+    if (gap < minimum) continue
+    held = next
+    shares += gap
+    trades++
+  }
+  return [shares,trades]
+}
+function showVolume(cases) {
+  const minimum = Number(byId("minimum").value)
+  const totals = k => cases.reduce(([shares,trades],r)=>{
+    const [volume,orders] = activity(r[4],k)
+    return [shares+volume,trades+orders]
+  },[0,0])
+  const [base,count] = totals(1), [volume,orders] = totals(minimum)
+  const saved = base ? pct(1-volume/base) : "—"
+  byId("volume").textContent = "Minimum "+minimum+" · "+volume+" of "+base+" shares · "+
+    saved+" volume saved · "+orders+" of "+count+" orders"
+  byId("band-error").textContent = minimum===5 || minimum===1 ?
+    "Recorded RMSE "+rmse(cases.map(r=>r[3][minimum===5?3:1])).toFixed(4)+" bps" :
+    "RMSE unavailable. Only the one-share and five-share policies have recorded outcomes."
+}
+byId("five").onclick = () => {
+  byId("minimum").value = "5"
+  byId("minimum").oninput()
 }
