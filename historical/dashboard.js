@@ -34,7 +34,15 @@ function svg(parent, tag, attrs) {
 }
 function render() {
   const key = byId("universe").value
-  const rows = records[key], bps = 5
+  const from = byId("first").value, to = byId("last").value
+  const rate = byId("rate"), bps = Number(rate.value)
+  const rows = records[key].filter(r=>r[0].slice(0,4) >= from && r[0].slice(0,4) <= to)
+  byId("comparison").hidden = true
+  if (!rows.length || !rate.value.trim() || !Number.isFinite(bps) || bps < 0 || bps > 100) {
+    byId("sample").textContent = !rows.length ? "Select the first year on or before the last." : "Enter 0 to 100 bps."
+    return
+  }
+  byId("comparison").hidden = false
   const names = [key === "23" ? "Equal weight" : "Classifier","Difference"]
   const series = [1,3].map(offset=>portfolio(rows,offset,bps))
   byId("sample").textContent = rows.length + " entries · " + bps + " bps per side before holding returns"
@@ -64,5 +72,25 @@ function render() {
   }
   cursor.oninput()
 }
-byId("universe").onchange = render
-render()
+function resetWindow() {
+  const years = [...new Set(records[byId("universe").value].map(r=>r[0].slice(0,4)))]
+  for (const name of ["first","last"]) {
+    const select = byId(name)
+    select.replaceChildren()
+    for (const year of years) {
+      const option = document.createElement("option")
+      option.value = option.textContent = year
+      select.append(option)
+    }
+    select.value = name === "first" ? years[0] : years.at(-1)
+  }
+  render()
+}
+byId("universe").onchange = resetWindow
+byId("first").onchange = byId("last").onchange = render
+byId("rate").oninput = render
+byId("reset").onclick = () => {
+  byId("rate").value = "5"
+  resetWindow()
+}
+resetWindow()

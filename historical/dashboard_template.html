@@ -27,8 +27,14 @@ output{display:block;font-variant-numeric:tabular-nums;margin:8px 0;font-weight:
 <div class="controls"><label>Universe<select id="universe">
 <option value="49">49 industries · 1985–2025</option>
 <option value="30">30 industries · 1940–1971</option>
-<option value="23">23 ETFs · 2010–2025</option></select></label></div>
-<p id="sample"></p>
+<option value="23">23 ETFs · 2010–2025</option></select></label>
+<label>First entry year<select id="first"></select></label>
+<label>Last entry year<select id="last"></select></label>
+<label>Cost per side (bps)<input type="number" min="0" max="100" step="any" id="rate" value="5"></label>
+<button type="button" id="reset">Restore sample and 5 bps</button></div>
+<p id="sample" role="status"></p>
+<div id="comparison">
+<p>Selected years rebase wealth to 100 and retain recorded turnover, including the first entry. Changing costs holds those trades fixed. It does not rerun portfolio formation.</p>
 <div class="scroll" tabindex="0" role="region" aria-label="Net return comparison">
 <table><thead><tr><th>Portfolio</th><th>End value</th><th>CAGR</th><th>Annual volatility</th><th>Max drawdown</th><th>Annual turnover</th></tr></thead>
 <tbody id="summary"></tbody></table></div>
@@ -38,7 +44,7 @@ output{display:block;font-variant-numeric:tabular-nums;margin:8px 0;font-weight:
 <output id="reading" for="cursor"></output>
 <p>Difference ranks by top probability minus bottom probability. Classifier uses top probability alone. The ETF comparison uses equal weights across 23 candidates and the difference strategy can hold SHY.</p>
 <p>Entries label holding periods, not exit dates. The final December 2025 entry runs into January 2026. Volatility uses the sample standard deviation of monthly net returns times √12. Drawdown includes starting wealth. The ETF universe was selected retrospectively.</p>
-</section>
+</div></section>
 </main>
 <script>
 "use strict"

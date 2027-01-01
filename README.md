@@ -419,3 +419,5 @@ In **Stock execution costs**, compare the order minimum with the original propor
 ### Measure how long the band holds a gap
 
 Open **Time away from the rounded hedge target**. In the synthetic example with a five-share band, three extra shares from Friday to Monday contribute nine absolute share-days. Opposite deviations do not cancel. The $1 move column is a per-interval sensitivity of the stock difference only.
+
+In the historical dashboard, select both entry years and try a cost between 0 and 100 bps per side. A shorter window compounds the recorded observations from a base of 100. It retains the turnover inherited from the prior month, so this view is not a fresh purchase from cash. Restore the full sample at 5 bps for the published comparison.

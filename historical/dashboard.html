@@ -27,8 +27,14 @@ output{display:block;font-variant-numeric:tabular-nums;margin:8px 0;font-weight:
 <div class="controls"><label>Universe<select id="universe">
 <option value="49">49 industries · 1985–2025</option>
 <option value="30">30 industries · 1940–1971</option>
-<option value="23">23 ETFs · 2010–2025</option></select></label></div>
-<p id="sample"></p>
+<option value="23">23 ETFs · 2010–2025</option></select></label>
+<label>First entry year<select id="first"></select></label>
+<label>Last entry year<select id="last"></select></label>
+<label>Cost per side (bps)<input type="number" min="0" max="100" step="any" id="rate" value="5"></label>
+<button type="button" id="reset">Restore sample and 5 bps</button></div>
+<p id="sample" role="status"></p>
+<div id="comparison">
+<p>Selected years rebase wealth to 100 and retain recorded turnover, including the first entry. Changing costs holds those trades fixed. It does not rerun portfolio formation.</p>
 <div class="scroll" tabindex="0" role="region" aria-label="Net return comparison">
 <table><thead><tr><th>Portfolio</th><th>End value</th><th>CAGR</th><th>Annual volatility</th><th>Max drawdown</th><th>Annual turnover</th></tr></thead>
 <tbody id="summary"></tbody></table></div>
@@ -38,7 +44,7 @@ output{display:block;font-variant-numeric:tabular-nums;margin:8px 0;font-weight:
 <output id="reading" for="cursor"></output>
 <p>Difference ranks by top probability minus bottom probability. Classifier uses top probability alone. The ETF comparison uses equal weights across 23 candidates and the difference strategy can hold SHY.</p>
 <p>Entries label holding periods, not exit dates. The final December 2025 entry runs into January 2026. Volatility uses the sample standard deviation of monthly net returns times √12. Drawdown includes starting wealth. The ETF universe was selected retrospectively.</p>
-</section>
+</div></section>
 </main>
 <script>
 "use strict"
@@ -79,7 +85,15 @@ function svg(parent, tag, attrs) {
 }
 function render() {
   const key = byId("universe").value
-  const rows = records[key], bps = 5
+  const from = byId("first").value, to = byId("last").value
+  const rate = byId("rate"), bps = Number(rate.value)
+  const rows = records[key].filter(r=>r[0].slice(0,4) >= from && r[0].slice(0,4) <= to)
+  byId("comparison").hidden = true
+  if (!rows.length || !rate.value.trim() || !Number.isFinite(bps) || bps < 0 || bps > 100) {
+    byId("sample").textContent = !rows.length ? "Select the first year on or before the last." : "Enter 0 to 100 bps."
+    return
+  }
+  byId("comparison").hidden = false
   const names = [key === "23" ? "Equal weight" : "Classifier","Difference"]
   const series = [1,3].map(offset=>portfolio(rows,offset,bps))
   byId("sample").textContent = rows.length + " entries · " + bps + " bps per side before holding returns"
@@ -109,7 +123,27 @@ function render() {
   }
   cursor.oninput()
 }
-byId("universe").onchange = render
-render()
+function resetWindow() {
+  const years = [...new Set(records[byId("universe").value].map(r=>r[0].slice(0,4)))]
+  for (const name of ["first","last"]) {
+    const select = byId(name)
+    select.replaceChildren()
+    for (const year of years) {
+      const option = document.createElement("option")
+      option.value = option.textContent = year
+      select.append(option)
+    }
+    select.value = name === "first" ? years[0] : years.at(-1)
+  }
+  render()
+}
+byId("universe").onchange = resetWindow
+byId("first").onchange = byId("last").onchange = render
+byId("rate").oninput = render
+byId("reset").onclick = () => {
+  byId("rate").value = "5"
+  resetWindow()
+}
+resetWindow()
 
 </script></html>
