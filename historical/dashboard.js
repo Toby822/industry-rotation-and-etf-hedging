@@ -63,6 +63,16 @@ function render() {
   body.replaceChildren()
   series.forEach((s,i)=>row(body,[names[i],s.path.at(-1).toFixed(2),pct(s.cagr),
     s.vol === null ? "—" : pct(s.vol),pct(s.drawdown),s.turnover.toFixed(2)+"×"]))
+  const costs = byId("costs")
+  costs.replaceChildren()
+  series.forEach((s,j)=>{
+    const free = portfolio(rows,1+2*j,0).path.at(-1)
+    const fees = rows.map((r,i)=>s.path[i]*bps*r[2+2*j]/10000)
+    const largest = Math.max(...fees), paid = sum(fees)
+    const gap = free-s.path.at(-1)
+    row(costs,[names[j],free.toFixed(2),paid.toFixed(2),(gap-paid).toFixed(2),gap.toFixed(2),
+      largest ? rows[fees.indexOf(largest)][0]+" · "+largest.toFixed(2) : "—"])
+  })
   byId("save").onclick = () => saveCsv("rotation-" + key + "-" + from + "-" + to + ".csv",
     ["source","assets","entry","portfolio","bps_per_side","opening","gross_return","turnover","cost","net_return","closing"],
     rows.flatMap((r,i)=>series.map((s,j)=>{

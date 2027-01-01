@@ -46,6 +46,11 @@ output{display:block;font-variant-numeric:tabular-nums;margin:8px 0;font-weight:
 <svg id="plot" viewBox="0 0 800 220" preserveAspectRatio="none" role="img" aria-label="Net wealth paths with common linear scale"></svg>
 <label>Inspect period end<input type="range" id="cursor" min="0" step="1"></label>
 <output id="reading" for="cursor"></output>
+<h3>Where trading costs went</h3>
+<p>Amounts per 100 invested. The end gap compares the same gross returns with and without costs. It includes fees paid and the gains or losses those fees would have earned. This growth effect can be negative.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Cost breakdown">
+<table><thead><tr><th>Portfolio</th><th>End without costs</th><th>Fees paid</th><th>Growth effect</th><th>End gap</th><th>Largest fee entry</th></tr></thead>
+<tbody id="costs"></tbody></table></div>
 <p>Difference ranks by top probability minus bottom probability. Classifier uses top probability alone. The ETF comparison uses equal weights across 23 candidates and the difference strategy can hold SHY.</p>
 <p>Entries label holding periods, not exit dates. The final December 2025 entry runs into January 2026. Volatility uses the sample standard deviation of monthly net returns times √12. Drawdown includes starting wealth. The ETF universe was selected retrospectively.</p>
 </div></section>
@@ -157,6 +162,16 @@ function render() {
   body.replaceChildren()
   series.forEach((s,i)=>row(body,[names[i],s.path.at(-1).toFixed(2),pct(s.cagr),
     s.vol === null ? "—" : pct(s.vol),pct(s.drawdown),s.turnover.toFixed(2)+"×"]))
+  const costs = byId("costs")
+  costs.replaceChildren()
+  series.forEach((s,j)=>{
+    const free = portfolio(rows,1+2*j,0).path.at(-1)
+    const fees = rows.map((r,i)=>s.path[i]*bps*r[2+2*j]/10000)
+    const largest = Math.max(...fees), paid = sum(fees)
+    const gap = free-s.path.at(-1)
+    row(costs,[names[j],free.toFixed(2),paid.toFixed(2),(gap-paid).toFixed(2),gap.toFixed(2),
+      largest ? rows[fees.indexOf(largest)][0]+" · "+largest.toFixed(2) : "—"])
+  })
   byId("save").onclick = () => saveCsv("rotation-" + key + "-" + from + "-" + to + ".csv",
     ["source","assets","entry","portfolio","bps_per_side","opening","gross_return","turnover","cost","net_return","closing"],
     rows.flatMap((r,i)=>series.map((s,j)=>{

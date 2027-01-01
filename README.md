@@ -433,3 +433,5 @@ Use **Which paths drive the error?** to inspect large residuals, improvements, d
 ### Test a minimum hedge order
 
 In **Minimum trade size**, set QQQ to all schedules and compare one share with five. The four intermediate decisions per path trade 19,980 shares at five, down from 23,284. Move the slider to explore other thresholds. Share targets suffice to calculate orders and volume. Only the recorded one-share and five-share policies have net outcomes for this comparison.
+
+**Where trading costs went** separates direct charges from the growth effect. To check the two amounts, sum the CSV cost column for one portfolio and compare its last closing wealth with the same window at zero bps. Subtract direct charges from that end gap to obtain the growth effect. The display rounds each amount separately.

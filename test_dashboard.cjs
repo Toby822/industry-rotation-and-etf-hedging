@@ -63,6 +63,17 @@ get("reset").onclick()
 assert.equal(cells("summary",1)[2],"7.55%")
 assert.equal(get("cursor").max,192)
 
+assert.deepEqual(cells("costs",1).slice(1,5),["354.20","17.32","16.66","33.97"])
+assert.deepEqual(cells("costs",0).slice(1,5),["414.58","0.59","0.66","1.25"])
+rate("0")
+assert.deepEqual(cells("costs",1).slice(2),["0.00","0.00","0.00","—"])
+choose("first","2025")
+rate("12.5")
+const fees = lastYear.map((r,i)=>api.portfolio(lastYear,3,12.5).path[i]*r[4]*.00125)
+assert.equal(cells("costs",1)[2],fees.reduce((a,b)=>a+b,0).toFixed(2))
+assert(cells("costs",1)[5].startsWith(lastYear[fees.indexOf(Math.max(...fees))][0]))
+get("reset").onclick()
+
 async function checkRotationExport() {
   choose("first","2025")
   rate("7.5")
