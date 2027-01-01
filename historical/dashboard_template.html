@@ -19,6 +19,8 @@ output{display:block;font-variant-numeric:tabular-nums;margin:8px 0;font-weight:
 .bar{background:#e4edf1;margin:4px 0 12px;border-radius:4px;overflow:hidden}
 .bar span{display:block;height:12px;background:#007260}
 .bar:first-of-type span{background:#42617a}
+.mix{display:flex;height:18px;border-radius:4px;overflow:hidden;margin:7px 0;background:#dde6ea}
+.mix span:first-child{background:#006858}.mix span:last-child{background:#b14914}
 </style>
 <main>
 <header><small>HISTORICAL STUDIES / SIMULATED TRADES</small>
@@ -46,6 +48,13 @@ output{display:block;font-variant-numeric:tabular-nums;margin:8px 0;font-weight:
 <svg id="plot" viewBox="0 0 800 220" preserveAspectRatio="none" role="img" aria-label="Net wealth paths with common linear scale"></svg>
 <label>Inspect period end<input type="range" id="cursor" min="0" step="1"></label>
 <output id="reading" for="cursor"></output>
+<div id="tails" hidden>
+<h3>Where the selected industries finished</h3>
+<p id="groups"></p>
+<p>These bars compare the classifier with a separate rank forecast. The ledger has no tail counts for the difference portfolio. Each bar shows mean holdings per month, ordered from top (teal) through middle (grey) to bottom (orange).</p>
+<div id="counts"></div>
+<output id="month-hits" for="cursor"></output>
+</div>
 <h3>Where trading costs went</h3>
 <p>Amounts per 100 invested. The end gap compares the same gross returns with and without costs. It includes fees paid and the gains or losses those fees would have earned. This growth effect can be negative.</p>
 <div class="scroll" tabindex="0" role="region" aria-label="Cost breakdown">

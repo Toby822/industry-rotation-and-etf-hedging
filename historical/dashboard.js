@@ -63,6 +63,8 @@ function render() {
   body.replaceChildren()
   series.forEach((s,i)=>row(body,[names[i],s.path.at(-1).toFixed(2),pct(s.cagr),
     s.vol === null ? "—" : pct(s.vol),pct(s.drawdown),s.turnover.toFixed(2)+"×"]))
+  byId("tails").hidden = key === "23"
+  if (key !== "23") renderTails(rows)
   const costs = byId("costs")
   costs.replaceChildren()
   series.forEach((s,j)=>{
@@ -98,6 +100,9 @@ function render() {
     line.setAttribute("x2",x(i))
     const label = i ? "Entry " + rows[i-1][0] : "Start"
     byId("reading").textContent = [label,...series.map((s,j)=>names[j]+" "+s.path[i].toFixed(2))].join(" · ")
+    const hits = i && rows[i-1][5]
+    byId("month-hits").textContent = hits ? "Entry "+rows[i-1][0]+" · Top / bottom counts · Classifier "+
+      hits[1]+" / "+hits[2]+" · Rank forecast "+hits[3]+" / "+hits[4] : ""
     cursor.setAttribute("aria-valuetext",byId("reading").textContent)
   }
   cursor.oninput()
@@ -211,4 +216,27 @@ function showVolume(cases) {
 byId("five").onclick = () => {
   byId("minimum").value = "5"
   byId("minimum").oninput()
+}
+
+function renderTails(rows) {
+  const counts = byId("counts"), slots = rows[0][5][0]
+  counts.replaceChildren()
+  byId("groups").textContent = slots+" holdings per month · Top and bottom "+slots+" by realised return"
+  for (const [name,k] of [["Classifier",1],["Rank forecast",3]]) {
+    const top = sum(rows.map(r=>r[5][k]))/rows.length
+    const bottom = sum(rows.map(r=>r[5][k+1]))/rows.length
+    const both = rows.filter(r=>r[5][k] && r[5][k+1]).length
+    const label = document.createElement("strong")
+    label.textContent = name+" · "+top.toFixed(2)+" top · "+(slots-top-bottom).toFixed(2)+
+      " middle · "+bottom.toFixed(2)+" bottom · Both extremes in "+both+" of "+rows.length+" months"
+    const mix = document.createElement("div")
+    mix.className = "mix"
+    mix.setAttribute("aria-hidden","true")
+    for (const v of [top,slots-top-bottom,bottom]) {
+      const part = document.createElement("span")
+      part.setAttribute("style","flex:"+Math.max(0,v))
+      mix.append(part)
+    }
+    counts.append(label,mix)
+  }
 }

@@ -25,6 +25,13 @@ def build():
     verify_cv.hedging(hedges)
     data = {n: monthly([r for r in industries if r["assets"] == n], "classifier", "difference")
             for n in ("49", "30")}
+    for n in ("49", "30"):
+        for month, r in zip(data[n], (r for r in industries if r["assets"] == n), strict=True):
+            slots = int(r["slots"])
+            hits = [int(r[f"{model}_{side}"]) for model in ("classifier", "rank")
+                    for side in ("top", "bottom")]
+            verify_cv.check(all(sum(hits[i:i+2]) <= slots for i in (0, 2)), "Overlapping tails")
+            month.append([slots, *hits])
     data["23"] = monthly(etfs, "equal", "difference")
     def targets(row):
         verify_cv.rebalance(row, 1)  # Validate all five share counts for both symbols.
