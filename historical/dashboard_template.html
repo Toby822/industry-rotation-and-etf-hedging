@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Historical studies · Portfolio rotation</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f0f4f6;color:#172e42;font:16px/1.5 system-ui,sans-serif}
+main{max-width:1000px;margin:auto;padding:clamp(10px,3vw,30px)}
+header,section{padding:clamp(14px,3vw,28px);border-radius:15px;margin-bottom:18px;background:white}
+header{background:#142d42;color:white}h1,h2,p{margin:0 0 12px}h1{font-size:clamp(1.7rem,5vw,2.6rem)}
+small{letter-spacing:.09em;font-weight:700;color:#92e3ca}p{font-size:.94rem}
+label{display:grid;gap:6px;font-weight:600;min-width:0}
+input,select,button{min-width:0;width:100%;font:inherit;border:1px solid #98acb7;border-radius:7px;padding:8px;color:inherit;background:white;accent-color:#007260}
+button{background:#006858;color:white;cursor:pointer;border:none}button:disabled{opacity:.45}
+.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,175px),1fr));gap:12px;align-items:end;margin:16px 0}
+.scroll{overflow:auto;margin:14px 0}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:10px;text-align:right;border-bottom:1px solid #d9e2e8;white-space:nowrap}th:first-child,td:first-child{text-align:left}
+thead{background:#eff4f6}svg{display:block;width:100%;height:clamp(150px,26vw,260px);background:#f6f9fa}
+output{display:block;font-variant-numeric:tabular-nums;margin:8px 0;font-weight:600}
+</style>
+<main>
+<header><small>HISTORICAL STUDIES / SIMULATED TRADES</small>
+<h1>Portfolio rotation</h1>
+<p>Public historical ledgers · Monthly entries · No live quotes</p></header>
+<noscript>Enable JavaScript locally to view these records.</noscript>
+<section>
+<h2>Growth of 100 after trading costs</h2>
+<div class="controls"><label>Universe<select id="universe">
+<option value="49">49 industries · 1985–2025</option>
+<option value="30">30 industries · 1940–1971</option>
+<option value="23">23 ETFs · 2010–2025</option></select></label></div>
+<p id="sample"></p>
+<div class="scroll" tabindex="0" role="region" aria-label="Net return comparison">
+<table><thead><tr><th>Portfolio</th><th>End value</th><th>CAGR</th><th>Annual volatility</th><th>Max drawdown</th><th>Annual turnover</th></tr></thead>
+<tbody id="summary"></tbody></table></div>
+<p id="legend"></p>
+<svg id="plot" viewBox="0 0 800 220" preserveAspectRatio="none" role="img" aria-label="Net wealth paths with common linear scale"></svg>
+<label>Inspect period end<input type="range" id="cursor" min="0" step="1"></label>
+<output id="reading" for="cursor"></output>
+<p>Difference ranks by top probability minus bottom probability. Classifier uses top probability alone. The ETF comparison uses equal weights across 23 candidates and the difference strategy can hold SHY.</p>
+<p>Entries label holding periods, not exit dates. The final December 2025 entry runs into January 2026. Volatility uses the sample standard deviation of monthly net returns times √12. Drawdown includes starting wealth. The ETF universe was selected retrospectively.</p>
+</section>
+</main>
+<script>
+"use strict"
+const records = /*DATA*/
+/*SCRIPT*/
+</script></html>

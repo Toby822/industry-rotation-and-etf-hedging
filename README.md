@@ -17,6 +17,12 @@ python historical/verify_cv.py
 
 This recalculates the comparisons from [monthly and per-hedge records](historical/ledgers/README.md). For a full refit from the original historical inputs see the [reproduction guide](historical/README.md) and [data sources](historical/SOURCES.md). The public checkout includes the research code and derived records. The full refit also needs the source data.
 
+## Historical dashboard
+
+[Download the historical dashboard](historical/dashboard.html) with **Download raw file** and open it locally in a browser with JavaScript enabled. Switch between the two industry samples and the ETF universe. Move the chart slider to read both portfolios at the same entry. The file uses the public derived ledgers and needs no network connection.
+
+Run `python -m historical.dashboard` from the repository root to verify the published comparisons and rebuild the page. Run `node test_dashboard.cjs` for the interactive checks. This does not refit the forests.
+
 ## Interactive examples
 
 The HTML reports and CSV files in `examples/` use synthetic inputs to illustrate how individual trades work. They run separately from the historical calculations above.
