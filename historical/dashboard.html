@@ -65,6 +65,21 @@ output{display:block;font-variant-numeric:tabular-nums;margin:8px 0;font-weight:
 <tbody id="policies"></tbody></table></div>
 <p>Smaller counts paths with lower absolute errors than previous delta. A smaller error can still mean a loss. Schedules share trading dates. Only QQQ has forest and five-share outcomes. IWM has no afternoon sample.</p>
 </section>
+<section>
+<h2>Which paths drive the error?</h2>
+<p>Uses the ETF and schedule above. Outcomes are signed bps. Change is the absolute gamma error minus the absolute delta error. Negative values favour gamma.</p>
+<label>Ten paths to inspect<select id="order">
+<option value="worst">Largest absolute gamma error</option>
+<option value="worse">Largest increase in absolute error</option>
+<option value="better">Largest decrease in absolute error</option>
+<option value="fallback">Updates with missing observations</option>
+</select></label>
+<p id="impact" role="status"></p>
+<div class="scroll" tabindex="0" role="region" aria-label="Hedge paths by signal date">
+<table><thead><tr><th>Signal date</th><th>Schedule</th><th>Delta</th><th>Gamma</th><th>Change</th><th>Fallbacks</th></tr></thead>
+<tbody id="paths"></tbody></table></div>
+<button type="button" id="save-paths"></button>
+</section>
 </main>
 <script>
 "use strict"
@@ -191,6 +206,8 @@ const rmse = values => Math.sqrt(sum(values.map(v=>v*v))/values.length)
 function renderHedges() {
   const ticker = byId("ticker").value, phase = byId("phase").value
   const cases = records.hedges[ticker].filter(r=>phase === "all" || r[1] === Number(phase))
+  byId("order").onchange = () => inspectPaths(ticker,phase,cases)
+  byId("order").onchange()
   const n = cases.length
   byId("coverage").textContent = n + " paths · " + sum(cases.map(r=>r[2])) + " of " + (5*n) +
     " decisions used previous delta because the afternoon update was unavailable."
@@ -215,5 +232,30 @@ function renderHedges() {
 }
 byId("ticker").onchange = byId("phase").onchange = renderHedges
 renderHedges()
+
+function inspectPaths(ticker,phase,cases) {
+  const mode = byId("order").value
+  const change = r => Math.abs(r[3][1])-Math.abs(r[3][0])
+  const include = r => mode==="fallback" ? r[2]>0 : mode==="better" ? change(r)<0 :
+    mode==="worse" ? change(r)>0 : true
+  const score = r => mode==="better" || mode==="worse" ? Math.abs(change(r)) : Math.abs(r[3][1])
+  const ranked = cases.filter(include).sort((a,b)=>score(b)-score(a))
+  const top = ranked.slice(0,10)
+  const squared = rows => sum(rows.map(r=>r[3][1]**2))
+  const total = squared(cases)
+  const contribution = total ? pct(squared(top)/total) : "—"
+  byId("impact").textContent = ticker+" · Showing "+top.length+" of "+ranked.length+
+    " matches · Share of gamma squared error across all "+cases.length+" selected paths "+contribution
+  const body = byId("paths")
+  body.replaceChildren()
+  top.forEach(r=>row(body,[r[0],r[1],r[3][0].toFixed(2),r[3][1].toFixed(2),change(r).toFixed(2),r[2]]))
+  const save = byId("save-paths")
+  save.disabled = !ranked.length
+  save.textContent = "Download "+ranked.length+" matching paths (CSV)"
+  const fields = ["ticker","origin","phase","fallbacks","delta_bp","update_bp"]
+  if (ticker==="QQQ") fields.push("forest_bp","limit_bp")
+  save.onclick = () => saveCsv("hedges-"+ticker+"-"+phase+"-"+mode+".csv",
+    [...fields,"absolute_error_change_bp"],ranked.map(r=>[ticker,r[0],r[1],r[2],...r[3],change(r)]))
+}
 
 </script></html>

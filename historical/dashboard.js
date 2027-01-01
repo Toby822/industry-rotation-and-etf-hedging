@@ -120,6 +120,8 @@ const rmse = values => Math.sqrt(sum(values.map(v=>v*v))/values.length)
 function renderHedges() {
   const ticker = byId("ticker").value, phase = byId("phase").value
   const cases = records.hedges[ticker].filter(r=>phase === "all" || r[1] === Number(phase))
+  byId("order").onchange = () => inspectPaths(ticker,phase,cases)
+  byId("order").onchange()
   const n = cases.length
   byId("coverage").textContent = n + " paths · " + sum(cases.map(r=>r[2])) + " of " + (5*n) +
     " decisions used previous delta because the afternoon update was unavailable."
@@ -144,3 +146,28 @@ function renderHedges() {
 }
 byId("ticker").onchange = byId("phase").onchange = renderHedges
 renderHedges()
+
+function inspectPaths(ticker,phase,cases) {
+  const mode = byId("order").value
+  const change = r => Math.abs(r[3][1])-Math.abs(r[3][0])
+  const include = r => mode==="fallback" ? r[2]>0 : mode==="better" ? change(r)<0 :
+    mode==="worse" ? change(r)>0 : true
+  const score = r => mode==="better" || mode==="worse" ? Math.abs(change(r)) : Math.abs(r[3][1])
+  const ranked = cases.filter(include).sort((a,b)=>score(b)-score(a))
+  const top = ranked.slice(0,10)
+  const squared = rows => sum(rows.map(r=>r[3][1]**2))
+  const total = squared(cases)
+  const contribution = total ? pct(squared(top)/total) : "—"
+  byId("impact").textContent = ticker+" · Showing "+top.length+" of "+ranked.length+
+    " matches · Share of gamma squared error across all "+cases.length+" selected paths "+contribution
+  const body = byId("paths")
+  body.replaceChildren()
+  top.forEach(r=>row(body,[r[0],r[1],r[3][0].toFixed(2),r[3][1].toFixed(2),change(r).toFixed(2),r[2]]))
+  const save = byId("save-paths")
+  save.disabled = !ranked.length
+  save.textContent = "Download "+ranked.length+" matching paths (CSV)"
+  const fields = ["ticker","origin","phase","fallbacks","delta_bp","update_bp"]
+  if (ticker==="QQQ") fields.push("forest_bp","limit_bp")
+  save.onclick = () => saveCsv("hedges-"+ticker+"-"+phase+"-"+mode+".csv",
+    [...fields,"absolute_error_change_bp"],ranked.map(r=>[ticker,r[0],r[1],r[2],...r[3],change(r)]))
+}

@@ -427,3 +427,5 @@ Use **Download monthly ledger (CSV)** to reconcile the historical comparison. It
 ### Compare historical ETF put hedges
 
 In the historical dashboard select **ETF put hedges** and switch between QQQ and SPY. Choose schedule 1 for SPY to see a case where the gamma update increases RMSE. Compare mean signed P&L with mean absolute error to distinguish profits from proximity to zero. The bars start at zero and scale to the largest error in each selection. The five schedules overlap.
+
+Use **Which paths drive the error?** to inspect large residuals, improvements, deteriorations or paths with fallback decisions. The concentration figure divides the displayed rows' squared gamma errors by the total for the selected ETF and schedule. The CSV includes every match in the chosen order, with all available policy outcomes at ledger precision.

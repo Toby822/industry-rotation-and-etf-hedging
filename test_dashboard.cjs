@@ -15,6 +15,7 @@ const elements = new Map(Array.from(page.matchAll(/ id="([^"]+)"/g),m=>[m[1],new
 const get = key => elements.get(key)
 get("universe").value = "49"
 get("rate").value = "5"
+get("order").value = "worst"
 get("ticker").value = "QQQ"
 get("phase").value = "all"
 const api = new Function("document","URL","setTimeout",page.split("<script>")[1].split("</script>")[0] +
@@ -100,3 +101,30 @@ for (const [ticker,expected] of [["QQQ",5],["SPY",3]]) {
 assert.equal(get("policies").children.length,2)
 assert.equal(scores().length,2)
 assert.match(get("coverage").textContent,/326 paths · 10 of 1630/)
+
+async function checkPathExport() {
+  for (const ticker of ["SPY","QQQ"]) {
+    choose("ticker",ticker)
+    choose("phase","0")
+    choose("order","worst")
+    const selected = api.records.hedges[ticker].filter(r=>r[1]===0)
+    const sorted = selected.slice().sort((a,b)=>b[3][1]**2-a[3][1]**2)
+    assert.equal(cells("paths",0)[0],sorted[0][0])
+    const squares = rows=>rows.reduce((s,r)=>s+r[3][1]**2,0)
+    assert(get("impact").textContent.endsWith((100*squares(sorted.slice(0,10))/squares(selected)).toFixed(2)+"%"))
+    get("save-paths").onclick()
+    assert.equal(download,"hedges-"+ticker+"-0-worst.csv")
+    const lines = (await file.text()).trim().split("\r\n")
+    assert.equal(lines.length,selected.length+1)
+    assert.equal(lines[0].includes("limit_bp"),ticker==="QQQ")
+    assert(lines[1].includes(sorted[0][0]))
+    choose("order","better")
+    assert(Number(cells("paths",0)[4])<0)
+    choose("order","worse")
+    assert(Number(cells("paths",0)[4])>0)
+    choose("order","fallback")
+    assert.equal(get("paths").children.length,Math.min(10,selected.filter(r=>r[2]>0).length))
+    choose("phase","all")
+  }
+}
+checkPathExport().catch(err=>{console.error(err);process.exitCode=1})
