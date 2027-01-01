@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Historical studies · Portfolio rotation</title>
+<title>Portfolio rotation and ETF put hedging</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f0f4f6;color:#172e42;font:16px/1.5 system-ui,sans-serif}
 main{max-width:1000px;margin:auto;padding:clamp(10px,3vw,30px)}
@@ -16,11 +16,14 @@ button{background:#006858;color:white;cursor:pointer;border:none}button:disabled
 th,td{padding:10px;text-align:right;border-bottom:1px solid #d9e2e8;white-space:nowrap}th:first-child,td:first-child{text-align:left}
 thead{background:#eff4f6}svg{display:block;width:100%;height:clamp(150px,26vw,260px);background:#f6f9fa}
 output{display:block;font-variant-numeric:tabular-nums;margin:8px 0;font-weight:600}
+.bar{background:#e4edf1;margin:4px 0 12px;border-radius:4px;overflow:hidden}
+.bar span{display:block;height:12px;background:#007260}
+.bar:first-of-type span{background:#42617a}
 </style>
 <main>
 <header><small>HISTORICAL STUDIES / SIMULATED TRADES</small>
-<h1>Portfolio rotation</h1>
-<p>Public historical ledgers · Monthly entries · No live quotes</p></header>
+<h1>Portfolio rotation and ETF put hedging</h1>
+<p>Public historical ledgers · Monthly portfolios and five-session hedges · No live quotes</p></header>
 <noscript>Enable JavaScript locally to view these records.</noscript>
 <section>
 <h2>Growth of 100 after trading costs</h2>
@@ -46,6 +49,22 @@ output{display:block;font-variant-numeric:tabular-nums;margin:8px 0;font-weight:
 <p>Difference ranks by top probability minus bottom probability. Classifier uses top probability alone. The ETF comparison uses equal weights across 23 candidates and the difference strategy can hold SHY.</p>
 <p>Entries label holding periods, not exit dates. The final December 2025 entry runs into January 2026. Volatility uses the sample standard deviation of monthly net returns times √12. Drawdown includes starting wealth. The ETF universe was selected retrospectively.</p>
 </div></section>
+<section>
+<h2>ETF put hedges · Afternoon sample</h2>
+<p>Compare policies on identical five-session paths. Values are net P&amp;L in basis points of 100 shares at entry, using the recorded costs. Portfolio filters above do not apply.</p>
+<div class="controls">
+<label>ETF<select id="ticker"><option>QQQ</option><option>SPY</option></select></label>
+<label>Start schedule<select id="phase"><option value="all">All schedules</option>
+<option>0</option><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
+</div>
+<p role="status" id="coverage"></p>
+<h3>Root mean square error (bps)</h3>
+<div id="errors"></div>
+<div class="scroll" tabindex="0" role="region" aria-label="Paired hedge errors in basis points">
+<table><thead><tr><th>Policy</th><th>Mean P&amp;L</th><th>Mean absolute error</th><th>Smaller than delta</th><th>Ties</th></tr></thead>
+<tbody id="policies"></tbody></table></div>
+<p>Smaller counts paths with lower absolute errors than previous delta. A smaller error can still mean a loss. Schedules share trading dates. Only QQQ has forest and five-share outcomes. IWM has no afternoon sample.</p>
+</section>
 </main>
 <script>
 "use strict"

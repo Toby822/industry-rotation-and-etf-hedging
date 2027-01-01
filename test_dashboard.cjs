@@ -15,6 +15,8 @@ const elements = new Map(Array.from(page.matchAll(/ id="([^"]+)"/g),m=>[m[1],new
 const get = key => elements.get(key)
 get("universe").value = "49"
 get("rate").value = "5"
+get("ticker").value = "QQQ"
+get("phase").value = "all"
 const api = new Function("document","URL","setTimeout",page.split("<script>")[1].split("</script>")[0] +
   "\nreturn {records,portfolio}")({body:new Element(),getElementById:get,createElement:()=>new Element(),createElementNS:()=>new Element()},
     {createObjectURL(blob){file = blob;return "blob:test"},revokeObjectURL(){}},fn=>fn())
@@ -80,3 +82,21 @@ async function checkRotationExport() {
   get("reset").onclick()
 }
 checkRotationExport().catch(err=>{console.error(err);process.exitCode=1})
+
+const scores = () => get("errors").children.filter((_,i)=>i%2===0).map(el=>Number(el.textContent.split(" · ").at(-1)))
+assert.deepEqual(scores(),[51.19,39.90,41.30,39.96])
+assert.match(get("coverage").textContent,/987 paths · 35 of 4935/)
+assert(Number(cells("policies",1)[1])<0)
+for (const [ticker,expected] of [["QQQ",5],["SPY",3]]) {
+  choose("ticker",ticker)
+  let improved = 0
+  for (let phase=0; phase<5; phase++) {
+    choose("phase",String(phase))
+    if (scores()[1]<scores()[0]) improved++
+  }
+  assert.equal(improved,expected)
+  choose("phase","all")
+}
+assert.equal(get("policies").children.length,2)
+assert.equal(scores().length,2)
+assert.match(get("coverage").textContent,/326 paths · 10 of 1630/)

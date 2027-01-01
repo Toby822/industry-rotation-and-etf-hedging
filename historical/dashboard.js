@@ -114,3 +114,33 @@ byId("reset").onclick = () => {
   resetWindow()
 }
 resetWindow()
+
+const policies = ["Previous delta","Gamma update","Forest fitted on SPY","Gamma · 5 shares"]
+const rmse = values => Math.sqrt(sum(values.map(v=>v*v))/values.length)
+function renderHedges() {
+  const ticker = byId("ticker").value, phase = byId("phase").value
+  const cases = records.hedges[ticker].filter(r=>phase === "all" || r[1] === Number(phase))
+  const n = cases.length
+  byId("coverage").textContent = n + " paths · " + sum(cases.map(r=>r[2])) + " of " + (5*n) +
+    " decisions used previous delta because the afternoon update was unavailable."
+  const errors = byId("errors"), body = byId("policies")
+  errors.replaceChildren()
+  body.replaceChildren()
+  const results = cases[0][3].map((_,i)=>cases.map(r=>r[3][i]))
+  const scale = Math.max(...results.map(rmse),Number.EPSILON)
+  results.forEach((values,i)=>{
+    const name = policies[i], score = rmse(values)
+    const label = document.createElement("strong")
+    label.textContent = name + " · " + score.toFixed(2)
+    const track = document.createElement("div"), bar = document.createElement("span")
+    track.className = "bar"
+    bar.setAttribute("style","width:"+pct(score/scale))
+    track.append(bar)
+    errors.append(label,track)
+    const gaps = values.map((v,k)=>Math.abs(v)-Math.abs(results[0][k]))
+    row(body,[name,(sum(values)/n).toFixed(2),(sum(values.map(Math.abs))/n).toFixed(2),
+      i ? pct(gaps.filter(g=>g<0).length/n) : "—",i ? gaps.filter(g=>g===0).length : "—"])
+  })
+}
+byId("ticker").onchange = byId("phase").onchange = renderHedges
+renderHedges()

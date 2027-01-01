@@ -26,6 +26,15 @@ def build():
     data = {n: monthly([r for r in industries if r["assets"] == n], "classifier", "difference")
             for n in ("49", "30")}
     data["23"] = monthly(etfs, "equal", "difference")
+    data["hedges"] = {}
+    for ticker in ("QQQ", "SPY"):
+        policies = ["delta_bp", "update_bp"]
+        if ticker == "QQQ":
+            policies.extend(["forest_bp", "limit_bp"])
+        data["hedges"][ticker] = [
+            [r["origin"], int(r["phase"]), int(r["fallbacks"]), [float(r[k]) for k in policies]]
+            for r in hedges if r["ticker"] == ticker and r["phase"]
+        ]
     payload = json.dumps(data, separators=(",", ":"), allow_nan=False).replace("<", r"\u003c")
     page = (ROOT / "dashboard_template.html").read_text(encoding="utf-8")
     script = (ROOT / "dashboard.js").read_text(encoding="utf-8")

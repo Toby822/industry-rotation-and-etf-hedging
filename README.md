@@ -423,3 +423,7 @@ Open **Time away from the rounded hedge target**. In the synthetic example with 
 In the historical dashboard, select both entry years and try a cost between 0 and 100 bps per side. A shorter window compounds the recorded observations from a base of 100. It retains the turnover inherited from the prior month, so this view is not a fresh purchase from cash. Restore the full sample at 5 bps for the published comparison.
 
 Use **Download monthly ledger (CSV)** to reconcile the historical comparison. It writes two rows per selected entry with the source file, cost assumption, turnover, gross and net returns in decimals and unrounded wealth. For each portfolio, subtract cost from opening wealth before multiplying by one plus gross return.
+
+### Compare historical ETF put hedges
+
+In the historical dashboard select **ETF put hedges** and switch between QQQ and SPY. Choose schedule 1 for SPY to see a case where the gamma update increases RMSE. Compare mean signed P&L with mean absolute error to distinguish profits from proximity to zero. The bars start at zero and scale to the largest error in each selection. The five schedules overlap.
