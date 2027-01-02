@@ -123,6 +123,12 @@ output{display:block;font-variant-numeric:tabular-nums;margin:8px 0;font-weight:
 <output id="volume" for="minimum"></output>
 <p id="band-error"></p>
 <button id="five" type="button">Restore five shares</button>
+<h3>Inspect one hedge</h3>
+<label>Signal date<select id="signal"></select></label>
+<p id="trace-note" role="status"></p>
+<div class="scroll" tabindex="0" role="region" aria-label="Stock trades by decision">
+<table><thead><tr><th>Step</th><th>Before</th><th>Target</th><th>Trade (+ buy)</th><th>Held</th><th>Target minus held</th></tr></thead>
+<tbody id="trace"></tbody></table></div>
 </section>
 <section>
 <h2>Which paths drive the error?</h2>

@@ -451,3 +451,5 @@ Open **Monthly returns by entry year** for a calendar of net returns or their sp
 ### Compare like dates
 
 **Same-day ETF comparison** joins the afternoon records by signal date. The 326 matched dates exclude 661 QQQ paths with no SPY counterpart. Download the paired ledger to inspect all four policies in entry-value bps. The last column counts a win only when absolute errors fall for both funds on the same signal.
+
+In **Inspect one hedge**, select QQQ on 2020-01-02. The five-share minimum skips the move from 53 to 52 and trades from 53 to 48 at the next decision. The table shows signed orders and outstanding gaps, including skipped trades.

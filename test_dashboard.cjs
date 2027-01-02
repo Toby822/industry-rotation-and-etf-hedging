@@ -136,6 +136,21 @@ file.text().then(csv=>{
   assert(lines.at(-1).includes("2021-04-28"))
 }).catch(err=>{console.error(err);process.exitCode=1})
 
+choose("ticker","QQQ")
+assert.equal(get("signal").children.length,987)
+choose("signal","2020-01-02")
+assert.deepEqual(cells("trace",0),["1","53","52","0","53","-1"])
+assert.deepEqual(cells("trace",1),["2","53","48","-5","48","0"])
+assert.match(get("trace-note").textContent,/14 shares traded in 2 orders/)
+get("minimum").value = "1"
+get("minimum").oninput()
+assert.match(get("trace-note").textContent,/17 shares traded in 4 orders/)
+get("five").onclick()
+choose("phase","1")
+assert.notEqual(get("signal").value,"2020-01-02")
+assert.match(get("trace-note").textContent,/Schedule 1/)
+choose("phase","all")
+
 async function checkRotationExport() {
   choose("first","2025")
   rate("7.5")

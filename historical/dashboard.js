@@ -141,7 +141,11 @@ const rmse = values => Math.sqrt(sum(values.map(v=>v*v))/values.length)
 function renderHedges() {
   const ticker = byId("ticker").value, phase = byId("phase").value
   const cases = records.hedges[ticker].filter(r=>phase === "all" || r[1] === Number(phase))
-  byId("minimum").oninput = () => showVolume(cases)
+  populateSignals(cases)
+  byId("minimum").oninput = () => {
+    showVolume(cases)
+    byId("signal").onchange()
+  }
   byId("minimum").oninput()
   byId("order").onchange = () => inspectPaths(ticker,phase,cases)
   byId("order").onchange()
@@ -194,14 +198,14 @@ function inspectPaths(ticker,phase,cases) {
     [...fields,"absolute_error_change_bp"],ranked.map(r=>[ticker,r[0],r[1],r[2],...r[3],change(r)]))
 }
 
-function activity(targets,minimum) {
+function activity(targets,minimum,record) {
   let held = targets[0], shares = 0, trades = 0
   for (const next of targets.slice(1)) {
-    const gap = Math.abs(next-held)
-    if (gap < minimum) continue
-    held = next
-    shares += gap
-    trades++
+    const trade = Math.abs(next-held) >= minimum ? next-held : 0
+    if (record) record(held,next,trade,held+trade)
+    held += trade
+    shares += Math.abs(trade)
+    if (trade) trades++
   }
   return [shares,trades]
 }
@@ -374,3 +378,24 @@ function pairedErrors() {
     pairs.map(pair=>[pair[0][0],...pair.flatMap(r=>[r[1],r[2],...r[3]])]))
 }
 pairedErrors()
+
+function populateSignals(cases) {
+  const select = byId("signal"), previous = select.value
+  select.replaceChildren()
+  for (const [date] of cases) {
+    const option = document.createElement("option")
+    option.value = option.textContent = date
+    select.append(option)
+  }
+  select.value = cases.some(r=>r[0]===previous) ? previous : cases[0][0]
+  select.onchange = ()=>{
+    const [date,phase,fallbacks,,targets] = cases.find(r=>r[0]===select.value)
+    const body = byId("trace")
+    body.replaceChildren()
+    const [shares,trades] = activity(targets,Number(byId("minimum").value),(before,target,trade,after)=>{
+      row(body,[body.children.length+1,before,target,trade,after,target-after])
+    })
+    byId("trace-note").textContent = date+" · Schedule "+phase+" · Start "+targets[0]+
+      " shares · "+shares+" shares traded in "+trades+" orders · "+fallbacks+" fallback decisions"
+  }
+}
