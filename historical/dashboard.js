@@ -91,6 +91,8 @@ function render() {
     stroke:j ? "#b14914" : "#006858",fill:"none","stroke-dasharray":j?"7 4":"none",
     "stroke-width":2,"vector-effect":"non-scaling-stroke"}))
   const line = svg(plot,"line",{y1:0,y2:220,stroke:"#142d42","stroke-width":2})
+  byId("horizon").onchange = () => renderWindows(rows,series,names[0])
+  byId("horizon").onchange()
   const inspectDepth = drawdowns(series,rows,names)
   const cursor = byId("cursor")
   cursor.max = rows.length
@@ -318,5 +320,29 @@ function calendar(rows,series,names,cursor) {
     total.textContent = format(value(...series.map(s=>s.path[start+12]/s.path[start]-1)))
     tr.append(total)
     body.append(tr)
+  }
+}
+
+function rolling(series,months) {
+  const samples = []
+  for (let end=months;end<series[0].path.length;end++) {
+    const [a,b] = series.map(s=>s.path[end]/s.path[end-months]-1)
+    samples.push({start:end-months,last:end-1,a,b,gap:b-a})
+  }
+  return samples.sort((x,y)=>x.gap-y.gap)
+}
+function renderWindows(rows,series,name) {
+  const body = byId("windows"), note = byId("rolling-note")
+  body.replaceChildren()
+  byId("base-label").textContent = name
+  const samples = rolling(series,Number(byId("horizon").value)), n = samples.length
+  if (!n) {
+    note.textContent = "Select more entry years or shorten the holding period."
+    return
+  }
+  const wins = samples.filter(r=>r.gap>0).length
+  note.textContent = "Difference beat "+name+" in "+wins+" of "+n+" windows ("+pct(wins/n)+")."
+  for (const [title,r] of [["Lowest",samples[0]],["Median",samples[Math.floor((n-1)/2)]],["Highest",samples.at(-1)]]) {
+    row(body,[title,rows[r.start][0],rows[r.last][0],pct(r.a),pct(r.b),(r.gap*100).toFixed(2)+" pp"])
   }
 }

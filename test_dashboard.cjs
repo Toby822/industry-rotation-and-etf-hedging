@@ -15,6 +15,7 @@ class Element {
 const elements = new Map(Array.from(page.matchAll(/ id="([^"]+)"/g),m=>[m[1],new Element()]))
 const get = key => elements.get(key)
 get("universe").value = "49"
+get("horizon").value = "12"
 get("metric").value = "gap"
 get("rate").value = "5"
 get("minimum").value = "5"
@@ -22,7 +23,7 @@ get("order").value = "worst"
 get("ticker").value = "QQQ"
 get("phase").value = "all"
 const api = new Function("document","URL","setTimeout",page.split("<script>")[1].split("</script>")[0] +
-  "\nreturn {records,portfolio,activity,episode}")({body:new Element(),getElementById:get,createElement:()=>new Element(),createElementNS:()=>new Element()},
+  "\nreturn {records,portfolio,activity,episode,rolling}")({body:new Element(),getElementById:get,createElement:()=>new Element(),createElementNS:()=>new Element()},
     {createObjectURL(blob){file = blob;return "blob:test"},revokeObjectURL(){}},fn=>fn())
 const cells = (key,i) => get(key).children[i].children.map(c=>c.textContent)
 function choose(key,value) {
@@ -107,6 +108,20 @@ assert.equal(parseFloat(cells("calendar",0)[13]),Number(((compounded(3)-1)*100).
 get("calendar").children[0].children[12].children[0].onclick()
 assert.equal(get("cursor").value,12)
 assert(get("reading").textContent.includes(lastYear.at(-1)[0]))
+get("reset").onclick()
+
+assert.match(get("rolling-note").textContent,/of 181 windows/)
+choose("horizon","60")
+assert.match(get("rolling-note").textContent,/of 133 windows/)
+choose("first","2025")
+assert.equal(get("windows").children.length,0)
+choose("horizon","12")
+assert.equal(cells("windows",1)[1],lastYear[0][0])
+assert.equal(cells("windows",1)[2],lastYear.at(-1)[0])
+assert.equal(cells("windows",1)[4],cells("summary",1)[2])
+const spans = api.rolling([{path:[100,110,99]},{path:[100,95,105]}],1)
+assert.equal(spans[0].start,0)
+assert(Math.abs(spans[1].gap-(105/95-.9))<1e-12)
 get("reset").onclick()
 
 async function checkRotationExport() {

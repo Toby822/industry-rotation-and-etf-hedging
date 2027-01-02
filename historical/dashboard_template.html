@@ -69,6 +69,13 @@ output{display:block;font-variant-numeric:tabular-nums;margin:8px 0;font-weight:
 <div class="scroll" tabindex="0" role="region" aria-label="Monthly return grid">
 <table class="month-grid"><thead><tr><th>Year</th><th>Jan</th><th>Feb</th><th>Mar</th><th>Apr</th><th>May</th><th>Jun</th><th>Jul</th><th>Aug</th><th>Sep</th><th>Oct</th><th>Nov</th><th>Dec</th><th>Year</th></tr></thead>
 <tbody id="calendar"></tbody></table></div></details>
+<details><summary>Rolling holding periods</summary>
+<label>Months held<select id="horizon"><option>12</option><option>36</option><option>60</option></select></label>
+<p id="rolling-note" role="status"></p>
+<div class="scroll" tabindex="0" role="region" aria-label="Net holding returns">
+<table><thead><tr><th>Gap</th><th>First entry</th><th>Last entry</th><th id="base-label"></th><th>Difference</th><th>Spread</th></tr></thead>
+<tbody id="windows"></tbody></table></div>
+<p>Returns cover the full holding period. Adjacent windows overlap and retain the recorded starting trades. The median row uses the lower middle observed spread.</p></details>
 <div id="tails" hidden>
 <h3>Where the selected industries finished</h3>
 <p id="groups"></p>
