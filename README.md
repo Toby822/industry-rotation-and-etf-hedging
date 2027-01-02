@@ -439,3 +439,7 @@ In **Minimum trade size**, set QQQ to all schedules and compare one share with f
 ### Check both extremes of industry selection
 
 Select 49 or 30 industries in the historical dashboard. **Where the selected industries finished** compares the classifier with the rank forecast for the chosen years. Move the period slider to inspect one month. In the full 49-industry sample the classifier held at least one top-ten and one bottom-ten industry together in 440 of 492 months. This measures selection frequency, independent of the cost setting.
+
+### Inspect portfolio losses
+
+Use **Drawdown and recovery** with the period slider. Both lines share a percentage scale. The table dates the deepest decline from the latest equal or higher peak and records the first return to that peak. Filtering years restarts the high at 100. An open decline has no observed recovery in the selection.

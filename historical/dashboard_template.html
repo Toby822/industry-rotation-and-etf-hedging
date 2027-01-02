@@ -48,6 +48,15 @@ output{display:block;font-variant-numeric:tabular-nums;margin:8px 0;font-weight:
 <svg id="plot" viewBox="0 0 800 220" preserveAspectRatio="none" role="img" aria-label="Net wealth paths with common linear scale"></svg>
 <label>Inspect period end<input type="range" id="cursor" min="0" step="1"></label>
 <output id="reading" for="cursor"></output>
+<details open><summary>Drawdown and recovery</summary>
+<p id="depth"></p>
+<svg id="underwater" viewBox="0 0 800 220" preserveAspectRatio="none" role="img" aria-label="Decline from running high, zero at the top"></svg>
+<output id="dip" for="cursor"></output>
+<div class="scroll" tabindex="0" role="region" aria-label="Deepest drawdown by portfolio">
+<table><thead><tr><th>Portfolio</th><th>Peak</th><th>Trough</th><th>Recovery</th><th>Months from peak</th></tr></thead>
+<tbody id="episodes"></tbody></table></div>
+<p>Dates identify the entry whose holding period produced each value. Open episodes run to the sample end.</p>
+</details>
 <div id="tails" hidden>
 <h3>Where the selected industries finished</h3>
 <p id="groups"></p>

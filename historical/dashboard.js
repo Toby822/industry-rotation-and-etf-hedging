@@ -91,11 +91,13 @@ function render() {
     stroke:j ? "#b14914" : "#006858",fill:"none","stroke-dasharray":j?"7 4":"none",
     "stroke-width":2,"vector-effect":"non-scaling-stroke"}))
   const line = svg(plot,"line",{y1:0,y2:220,stroke:"#142d42","stroke-width":2})
+  const inspectDepth = drawdowns(series,rows,names)
   const cursor = byId("cursor")
   cursor.max = rows.length
   cursor.value = rows.length
   cursor.oninput = () => {
     const i = Number(cursor.value)
+    inspectDepth(i)
     line.setAttribute("x1",x(i))
     line.setAttribute("x2",x(i))
     const label = i ? "Entry " + rows[i-1][0] : "Start"
@@ -238,5 +240,45 @@ function renderTails(rows) {
       mix.append(part)
     }
     counts.append(label,mix)
+  }
+}
+
+function episode(path) {
+  let high = 0, peak = 0, trough = 0, worst = 0
+  const depths = path.map((wealth,i)=>{
+    if (wealth >= path[high]) high = i
+    const depth = wealth/path[high]-1
+    if (depth < worst) {
+      worst = depth
+      peak = high
+      trough = i
+    }
+    return depth
+  })
+  const recovery = path.findIndex((v,i)=>i>trough && v>=path[peak])
+  return {depths,peak,trough,recovery,worst}
+}
+
+function drawdowns(series,rows,names) {
+  const plot = byId("underwater"), body = byId("episodes")
+  plot.replaceChildren()
+  body.replaceChildren()
+  const dips = series.map(s=>episode(s.path))
+  const floor = Math.min(-0.01,...dips.map(d=>d.worst))
+  const date = i => i ? rows[i-1][0] : "Start"
+  byId("depth").textContent = "From 0% to "+pct(floor)+" · Solid "+names[0]+" · Dashed "+names[1]
+  const x = i => 800*i/rows.length
+  dips.forEach(({depths,peak,trough,recovery,worst},j)=>{
+    svg(plot,"polyline",{points:depths.map((d,i)=>x(i)+","+(4+212*d/floor)).join(" "),
+      stroke:j?"#b14914":"#006858",fill:"none","stroke-width":2,
+      "stroke-dasharray":j?"7 4":"none","vector-effect":"non-scaling-stroke"})
+    row(body,worst ? [names[j],date(peak),date(trough),recovery<0?"Open":date(recovery),
+      (recovery<0?rows.length:recovery)-peak] : [names[j],"—","—","—",0])
+  })
+  const marker = svg(plot,"line",{y1:0,y2:220,stroke:"#142d42","stroke-width":2})
+  return i=>{
+    marker.setAttribute("x1",x(i))
+    marker.setAttribute("x2",x(i))
+    byId("dip").textContent = [date(i),...dips.map((d,j)=>names[j]+" "+pct(d.depths[i]))].join(" · ")
   }
 }

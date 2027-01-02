@@ -20,7 +20,7 @@ get("order").value = "worst"
 get("ticker").value = "QQQ"
 get("phase").value = "all"
 const api = new Function("document","URL","setTimeout",page.split("<script>")[1].split("</script>")[0] +
-  "\nreturn {records,portfolio,activity}")({body:new Element(),getElementById:get,createElement:()=>new Element(),createElementNS:()=>new Element()},
+  "\nreturn {records,portfolio,activity,episode}")({body:new Element(),getElementById:get,createElement:()=>new Element(),createElementNS:()=>new Element()},
     {createObjectURL(blob){file = blob;return "blob:test"},revokeObjectURL(){}},fn=>fn())
 const cells = (key,i) => get(key).children[i].children.map(c=>c.textContent)
 function choose(key,value) {
@@ -85,6 +85,16 @@ const fees = lastYear.map((r,i)=>api.portfolio(lastYear,3,12.5).path[i]*r[4]*.00
 assert.equal(cells("costs",1)[2],fees.reduce((a,b)=>a+b,0).toFixed(2))
 assert(cells("costs",1)[5].startsWith(lastYear[fees.indexOf(Math.max(...fees))][0]))
 get("reset").onclick()
+
+const crash = api.episode([100,100,75,90,100,99])
+assert.deepEqual([crash.peak,crash.trough,crash.recovery,crash.worst],[1,2,4,-.25])
+assert.equal(api.episode([100,80,99]).recovery,-1)
+assert.equal(api.episode([100,101]).worst,0)
+assert.equal(get("underwater").children.length,3)
+get("cursor").value = 0
+get("cursor").oninput()
+assert.match(get("dip").textContent,/Start · Equal weight 0.00% · Difference 0.00%/)
+assert.equal(get("underwater").children[2].x1,"0")
 
 async function checkRotationExport() {
   choose("first","2025")
