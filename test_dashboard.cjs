@@ -23,7 +23,7 @@ get("order").value = "worst"
 get("ticker").value = "QQQ"
 get("phase").value = "all"
 const api = new Function("document","URL","setTimeout",page.split("<script>")[1].split("</script>")[0] +
-  "\nreturn {records,portfolio,activity,episode,rolling}")({body:new Element(),getElementById:get,createElement:()=>new Element(),createElementNS:()=>new Element()},
+  "\nreturn {records,portfolio,activity,episode,rolling,matchSignals}")({body:new Element(),getElementById:get,createElement:()=>new Element(),createElementNS:()=>new Element()},
     {createObjectURL(blob){file = blob;return "blob:test"},revokeObjectURL(){}},fn=>fn())
 const cells = (key,i) => get(key).children[i].children.map(c=>c.textContent)
 function choose(key,value) {
@@ -123,6 +123,18 @@ const spans = api.rolling([{path:[100,110,99]},{path:[100,95,105]}],1)
 assert.equal(spans[0].start,0)
 assert(Math.abs(spans[1].gap-(105/95-.9))<1e-12)
 get("reset").onclick()
+
+assert.deepEqual(api.matchSignals([["a"],["b"]],[["b"],["c"]]),[[["b"],["b"]]])
+assert.match(get("paired").textContent,/326 common dates.*QQQ 661/)
+assert.deepEqual(cells("paired-errors",1).slice(1,3),["52.25","54.81"])
+get("save-pairs").onclick()
+assert.equal(download,"matched-hedges.csv")
+file.text().then(csv=>{
+  const lines = csv.trim().split("\r\n")
+  assert.equal(lines.length,327)
+  assert.equal(lines[1].split(",").length,13)
+  assert(lines.at(-1).includes("2021-04-28"))
+}).catch(err=>{console.error(err);process.exitCode=1})
 
 async function checkRotationExport() {
   choose("first","2025")

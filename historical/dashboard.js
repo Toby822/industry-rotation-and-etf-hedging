@@ -346,3 +346,31 @@ function renderWindows(rows,series,name) {
     row(body,[title,rows[r.start][0],rows[r.last][0],pct(r.a),pct(r.b),(r.gap*100).toFixed(2)+" pp"])
   }
 }
+
+function matchSignals(spy,qqq) {
+  const other = new Map(qqq.map(r=>[r[0],r]))
+  return spy.filter(r=>other.has(r[0])).map(r=>[r,other.get(r[0])])
+}
+
+function pairedErrors() {
+  const {SPY,QQQ} = records.hedges
+  const pairs = matchSignals(SPY,QQQ)
+  const save = byId("save-pairs")
+  save.disabled = !pairs.length
+  if (!pairs.length) {
+    byId("paired").textContent = "No shared signal dates."
+    return
+  }
+  byId("paired").textContent = pairs.length+" common dates · "+pairs[0][0][0]+" to "+pairs.at(-1)[0][0]+
+    " · Excluded SPY "+(SPY.length-pairs.length)+" and QQQ "+(QQQ.length-pairs.length)
+  policies.forEach((name,k)=>{
+    const errors = [0,1].map(j=>rmse(pairs.map(pair=>pair[j][3][k])).toFixed(2))
+    const both = pairs.filter(pair=>pair.every(r=>Math.abs(r[3][k])<Math.abs(r[3][0])))
+    row(byId("paired-errors"),[name,...errors,k ? pct(both.length/pairs.length) : "—"])
+  })
+  const fields = ["phase","fallbacks","delta_bp","update_bp","forest_bp","limit_bp"]
+  save.onclick = ()=>saveCsv("matched-hedges.csv",
+    ["origin",...["SPY","QQQ"].flatMap(t=>fields.map(f=>t+"_"+f))],
+    pairs.map(pair=>[pair[0][0],...pair.flatMap(r=>[r[1],r[2],...r[3]])]))
+}
+pairedErrors()

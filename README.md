@@ -447,3 +447,7 @@ Use **Drawdown and recovery** with the period slider. Both lines share a percent
 Open **Monthly returns by entry year** for a calendar of net returns or their spread. The final column compounds each portfolio separately over its 12 entries. Select a cell to inspect the same month on the wealth and drawdown charts.
 
 **Rolling holding periods** compares every complete 12, 36 or 60 month window inside the selected years. The table ranks the strategy minus comparator spread in percentage points. The comparison is descriptive because windows share observations.
+
+### Compare like dates
+
+**Same-day ETF comparison** joins the afternoon records by signal date. The 326 matched dates exclude 661 QQQ paths with no SPY counterpart. Download the paired ledger to inspect all four policies in entry-value bps. The last column counts a win only when absolute errors fall for both funds on the same signal.

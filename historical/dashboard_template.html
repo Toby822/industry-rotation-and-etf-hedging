@@ -92,6 +92,15 @@ output{display:block;font-variant-numeric:tabular-nums;margin:8px 0;font-weight:
 <p>Entries label holding periods, not exit dates. The final December 2025 entry runs into January 2026. Volatility uses the sample standard deviation of monthly net returns times √12. Drawdown includes starting wealth. The ETF universe was selected retrospectively.</p>
 </div></section>
 <section>
+<h2>Same-day ETF comparison</h2>
+<p>Both funds must have an afternoon path on the signal date. This comparison uses all schedules independently of the single-fund filters below. Fills and stock exposures can differ.</p>
+<p id="paired" role="status"></p>
+<div class="scroll" tabindex="0" role="region" aria-label="Matched signal dates">
+<table><thead><tr><th>Policy</th><th>SPY RMSE (bps)</th><th>QQQ RMSE (bps)</th><th>Both |P&amp;L| below delta</th></tr></thead>
+<tbody id="paired-errors"></tbody></table></div>
+<button type="button" id="save-pairs">Download paired outcomes (CSV)</button>
+</section>
+<section>
 <h2>ETF put hedges · Afternoon sample</h2>
 <p>Compare policies on identical five-session paths. Values are net P&amp;L in basis points of 100 shares at entry, using the recorded costs. Portfolio filters above do not apply.</p>
 <div class="controls">
