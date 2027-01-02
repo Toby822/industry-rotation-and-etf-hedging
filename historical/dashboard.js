@@ -108,6 +108,8 @@ function render() {
     cursor.setAttribute("aria-valuetext",byId("reading").textContent)
   }
   cursor.oninput()
+  byId("metric").onchange = () => calendar(rows,series,names,cursor)
+  byId("metric").onchange()
 }
 function resetWindow() {
   const years = [...new Set(records[byId("universe").value].map(r=>r[0].slice(0,4)))]
@@ -280,5 +282,41 @@ function drawdowns(series,rows,names) {
     marker.setAttribute("x1",x(i))
     marker.setAttribute("x2",x(i))
     byId("dip").textContent = [date(i),...dips.map((d,j)=>names[j]+" "+pct(d.depths[i]))].join(" · ")
+  }
+}
+
+function calendar(rows,series,names,cursor) {
+  const body = byId("calendar"), metric = byId("metric").value
+  body.replaceChildren()
+  const value = (a,b) => metric==="gap" ? b-a : metric==="base" ? a : b
+  const label = metric==="gap" ? " pp" : "%"
+  const format = v => (v>0?"+":"")+(100*v).toFixed(2)+label
+  byId("month-key").textContent = "Comparator · "+names[0]+
+    ". Teal is positive, orange negative. Annual gaps subtract compounded returns. Select a month to focus the chart slider."
+  for (let start=0;start<rows.length;start+=12) {
+    const tr = document.createElement("tr"), year = document.createElement("th")
+    year.textContent = rows[start][0].slice(0,4)
+    year.scope = "row"
+    tr.append(year)
+    for (let i=start;i<start+12;i++) {
+      const v = value(...series.map(s=>s.returns[i]))
+      const cell = document.createElement("td"), button = document.createElement("button")
+      button.type = "button"
+      button.textContent = format(v)
+      button.setAttribute("aria-label",rows[i][0]+" "+button.textContent)
+      const hue = v>0 ? "167" : "25"
+      button.setAttribute("style","background:hsl("+hue+" 62% "+(97-Math.min(25,250*Math.abs(v)))+"%)")
+      button.onclick = ()=>{
+        cursor.value = i+1
+        cursor.oninput()
+        cursor.focus()
+      }
+      cell.append(button)
+      tr.append(cell)
+    }
+    const total = document.createElement("td")
+    total.textContent = format(value(...series.map(s=>s.path[start+12]/s.path[start]-1)))
+    tr.append(total)
+    body.append(tr)
   }
 }

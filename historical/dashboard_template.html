@@ -21,6 +21,11 @@ output{display:block;font-variant-numeric:tabular-nums;margin:8px 0;font-weight:
 .bar:first-of-type span{background:#42617a}
 .mix{display:flex;height:18px;border-radius:4px;overflow:hidden;margin:7px 0;background:#dde6ea}
 .mix span:first-child{background:#006858}.mix span:last-child{background:#b14914}
+.month-grid{font-size:.86rem}
+.month-grid td,.month-grid th{padding:5px;text-align:center}
+.month-grid button{font-size:inherit;padding:7px 4px;min-width:62px;color:#122b3b}
+.month-grid button:focus-visible{outline:3px solid #132c40}
+.month-grid th:first-child{position:sticky;left:0;background:#eff4f6}
 </style>
 <main>
 <header><small>HISTORICAL STUDIES / SIMULATED TRADES</small>
@@ -57,6 +62,13 @@ output{display:block;font-variant-numeric:tabular-nums;margin:8px 0;font-weight:
 <tbody id="episodes"></tbody></table></div>
 <p>Dates identify the entry whose holding period produced each value. Open episodes run to the sample end.</p>
 </details>
+<details><summary>Monthly returns by entry year</summary>
+<label>Show<select id="metric"><option value="gap">Difference minus comparator (percentage points)</option>
+<option value="base">Comparator return (%)</option><option value="strategy">Difference return (%)</option></select></label>
+<p id="month-key"></p>
+<div class="scroll" tabindex="0" role="region" aria-label="Monthly return grid">
+<table class="month-grid"><thead><tr><th>Year</th><th>Jan</th><th>Feb</th><th>Mar</th><th>Apr</th><th>May</th><th>Jun</th><th>Jul</th><th>Aug</th><th>Sep</th><th>Oct</th><th>Nov</th><th>Dec</th><th>Year</th></tr></thead>
+<tbody id="calendar"></tbody></table></div></details>
 <div id="tails" hidden>
 <h3>Where the selected industries finished</h3>
 <p id="groups"></p>

@@ -5,6 +5,7 @@ let download, file
 class Element {
   click() { download = this.download }
   remove() {}
+  focus() {}
   children = []
   value = ""
   append(...items) { this.children.push(...items) }
@@ -14,6 +15,7 @@ class Element {
 const elements = new Map(Array.from(page.matchAll(/ id="([^"]+)"/g),m=>[m[1],new Element()]))
 const get = key => elements.get(key)
 get("universe").value = "49"
+get("metric").value = "gap"
 get("rate").value = "5"
 get("minimum").value = "5"
 get("order").value = "worst"
@@ -95,6 +97,17 @@ get("cursor").value = 0
 get("cursor").oninput()
 assert.match(get("dip").textContent,/Start · Equal weight 0.00% · Difference 0.00%/)
 assert.equal(get("underwater").children[2].x1,"0")
+
+assert.equal(get("calendar").children.length,16)
+choose("first","2025")
+const compounded = k=>lastYear.reduce((v,r)=>v*(1+r[k])*(1-.0005*r[k+1]),1)
+assert.equal(parseFloat(cells("calendar",0)[13]),Number(((compounded(3)-compounded(1))*100).toFixed(2)))
+choose("metric","strategy")
+assert.equal(parseFloat(cells("calendar",0)[13]),Number(((compounded(3)-1)*100).toFixed(2)))
+get("calendar").children[0].children[12].children[0].onclick()
+assert.equal(get("cursor").value,12)
+assert(get("reading").textContent.includes(lastYear.at(-1)[0]))
+get("reset").onclick()
 
 async function checkRotationExport() {
   choose("first","2025")

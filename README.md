@@ -443,3 +443,5 @@ Select 49 or 30 industries in the historical dashboard. **Where the selected ind
 ### Inspect portfolio losses
 
 Use **Drawdown and recovery** with the period slider. Both lines share a percentage scale. The table dates the deepest decline from the latest equal or higher peak and records the first return to that peak. Filtering years restarts the high at 100. An open decline has no observed recovery in the selection.
+
+Open **Monthly returns by entry year** for a calendar of net returns or their spread. The final column compounds each portfolio separately over its 12 entries. Select a cell to inspect the same month on the wealth and drawdown charts.
