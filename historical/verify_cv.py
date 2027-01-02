@@ -6,6 +6,7 @@ import gzip
 import io
 import math
 from collections import Counter
+from datetime import date
 from pathlib import Path
 from statistics import mean, stdev
 
@@ -88,7 +89,25 @@ def rmse(rows, model):
     return math.sqrt(mean(float(r[model + "_bp"]) ** 2 for r in rows))
 
 
+def validate_paths(hedges):
+    previous = {}
+    extra = ("update_bp", "forest_bp", "limit_bp", "positions", "fallbacks")
+    for row in hedges:
+        ticker, origin = row["ticker"], row["origin"]
+        check(date.fromisoformat(origin).isoformat() == origin, "Non-canonical signal date")
+        check(previous.get(ticker, "") < origin, f"Signal order for {ticker} on {origin}")
+        previous[ticker] = origin
+        if not row["phase"]:
+            check(all(row[k] == "" for k in extra), "Partial afternoon record")
+            continue
+        check(ticker in ("SPY", "QQQ") and row["phase"] in set("01234"), "Invalid schedule")
+        check(row["fallbacks"] in set("012345"), "Invalid fallback count")
+        check(all(math.isfinite(float(row[k])) for k in extra[:3]), "Invalid policy outcome")
+        rebalance(row, 1)
+
+
 def hedging(hedges):
+    validate_paths(hedges)
     counts = Counter(r["ticker"] for r in hedges)
     check(counts == {"IWM": 1462, "SPY": 1482, "QQQ": 1470}, "Baseline cases")
     check(len({(r["ticker"], r["origin"]) for r in hedges}) == 4414, "Unique hedge cases")

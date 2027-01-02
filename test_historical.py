@@ -13,6 +13,19 @@ from historical import reproduce, verify_cv
 
 
 class HistoricalTests(unittest.TestCase):
+    def test_afternoon_records_fail_closed(self):
+        row = dict(origin="2020-01-02", ticker="SPY", phase="0", fallbacks="0",
+                   update_bp="1", limit_bp="-2", forest_bp="3", positions="1 2 3 4 5")
+        verify_cv.validate_paths([row, dict(row, ticker="QQQ")])
+        for field, value in [("phase", ""), ("phase", "10"), ("ticker", "IWM"),
+                             ("origin", "2020-02-30"), ("forest_bp", "nan"),
+                             ("limit_bp", "inf"), ("fallbacks", "6"),
+                             ("fallbacks", "-1"), ("positions", "10 10 5 4 101")]:
+            with self.subTest(field=field, value=value), self.assertRaises(ValueError):
+                verify_cv.validate_paths([dict(row, **{field: value})])
+        with self.assertRaisesRegex(ValueError, "Signal order"):
+            verify_cv.validate_paths([row, dict(row, origin="2020-01-01")])
+
     def test_public_ledgers(self):
         check = subprocess.run(
             [sys.executable, "-B", str(reproduce.HERE / "verify_cv.py")],
